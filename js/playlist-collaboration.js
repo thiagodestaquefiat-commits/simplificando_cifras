@@ -86,8 +86,11 @@
     busy = true;
     const account = authOwner(), owner = localOwner(), gen = generation;
     try {
+      if (repo().confirmWrites && !await repo().confirmWrites()) return;
+      guard(account, owner, gen);
       for (const playlist of repo().all(owner).filter(p => p.collaboration)) {
         for (;;) {
+          if (repo().confirmWrites && !await repo().confirmWrites()) return;
           guard(account, owner, gen);
           const current = repo().all(owner).find(p => p.id === playlist.id);
           const op = current?.collaboration.pending?.[0];

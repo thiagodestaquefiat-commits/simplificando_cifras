@@ -4,6 +4,9 @@
   "private": true,
   "description": "PWA para organizar, estudar e apresentar repertórios musicais.",
   "scripts": {
+    "test:assistant-retired": "node -r ./tests/support/browser-env.js tests/assistant-retired-ui.test.js",
+    "test:performance-progressive": "node -r ./tests/support/browser-env.js tests/performance-progressive-ui.test.js",
+    "test:chord-preview": "node tests/chord-preview.test.js && node -r ./tests/support/browser-env.js tests/chord-preview-ui.test.js",
     "test:song-metadata": "node tests/song-metadata.test.js && node tests/study-metronome.test.js && node tests/complete-song-metadata-ui.test.js",
     "test:culto": "node -r ./tests/support/browser-env.js tests/culto-path-ui.test.js && node -r ./tests/support/browser-env.js tests/large-storage-indexeddb-ui.test.js && node -r ./tests/support/browser-env.js tests/inline-edit-display-key-ui.test.js",
     "test:ui": "node scripts/test-ui.js",

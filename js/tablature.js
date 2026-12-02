@@ -82,9 +82,21 @@
     }
     return {content:lines.filter((_line,i)=>!removed.has(i)).join('\n').trim(),sections};
   }
+  // Cópias de evento e playlist podem compartilhar o mesmo texto, sem compartilhar dados editáveis.
+  const presentationCache=new Map();
+  function presentationParts(content){
+    if(presentationCache.has(content))return presentationCache.get(content);
+    const parts=extract(content);
+    if(typeof content==='string'&&content.length<=24000){
+      if(presentationCache.size>=3)presentationCache.delete(presentationCache.keys().next().value);
+      presentationCache.set(content,parts);
+    }
+    return parts;
+  }
+  function warmPresentation(content){if(typeof content==='string'&&content.length>0&&content.length<=12000)presentationParts(content);}
   function prepareSong(song){
     if(!song||!song.fullChordSheet?.content)return song;
-    const result=extract(song.fullChordSheet.content);if(!result.sections.length)return song;
+    const result=presentationParts(song.fullChordSheet.content);if(!result.sections.length)return song;
     const previous=normalize(song.tablature),sections=[...(previous?.sections||[])],seen=new Map();
     for(const section of result.sections){const key=JSON.stringify([section.title,section.content]),count=(seen.get(key)||0)+1;seen.set(key,count);if((previous?.sections||[]).filter(s=>s.content===section.content&&s.title===section.title).length<count)sections.push(section);}
     const capo=previous?.capo??Number(String(song.capo||'').match(/\d{1,2}/)?.[0]||0);
@@ -98,5 +110,5 @@
     const sections=tab.sections.filter(s=>(s.instrument||tab.instrument)===wanted);
     return sections.length?{...tab,instrument:wanted,tuning:sections[0].tuning||tab.tuning,sections}:null;
   }
-  global.tablature=Object.freeze({normalize,parseEditor,serializeEditor,extract,prepareSong,compatible,identify});
+  global.tablature=Object.freeze({normalize,parseEditor,serializeEditor,extract,prepareSong,warmPresentation,compatible,identify});
 })(window);

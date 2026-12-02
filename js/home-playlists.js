@@ -191,13 +191,12 @@
     toast(playlist.pinned ? "Playlist desafixada." : "Playlist fixada.");
   }
 
-  function deleteFromHome(id) {
+  async function deleteFromHome(id) {
     const playlist = global.userPlaylists.get(owner(), id);
     if (!playlist || !global.appConfirm(`Apagar a playlist “${playlist.name}”?${playlist.collaboration ? ' Ela será excluída para todos os integrantes.' : ''}`)) return;
-    global.userPlaylists.remove(owner(), id);
+    if (!global.userPlaylists.remove(owner(), id) || !await global.userPlaylists.confirmWrites()) return;
     closeActionSheet();
     renderHome();
-    toast("Playlist apagada.");
   }
 
   function closeActionSheet() {
@@ -239,19 +238,34 @@
     if (!playlist) { setView("home"); return; }
     const entries = playlist.items.map((item) => ({ item, song: itemSong(item) })).sort(byTitle);
     const available = entries.filter((entry) => entry.song);
-    const rows = entries.map(({ item, song }, index) => {
+    const renderRow = ({ item, song }) => {
       if (!song) return `<div class="home-playlist-song-swipe" data-item-id="${esc(item.id)}"><button type="button" class="home-playlist-song-delete" onclick="homePlaylists.removeItem(${js(item.id)})" aria-label="Tirar música indisponível da playlist">${trashIcon()}</button><div class="home-playlist-song is-missing"><span class="home-playlist-song-copy"><strong>Música indisponível</strong><small>Ela não está mais na sua biblioteca</small></span><button type="button" class="home-playlist-song-more" onclick="homePlaylists.itemMenu(${js(item.id)})" aria-label="Opções">⋯</button></div></div>`;
       const key = itemKey(song, item);
       const capo = Number(itemPlayback(song, item).capo) || 0;
       return `<div class="home-playlist-song-swipe" data-item-id="${esc(item.id)}"><button type="button" class="home-playlist-song-delete" onclick="homePlaylists.removeItem(${js(item.id)})" aria-label="Tirar ${esc(song.title)} da playlist">${trashIcon()}</button><div class="home-playlist-song"><button type="button" class="home-playlist-song-open" onclick="homePlaylists.openSong(${js(item.id)})"><span class="home-playlist-song-copy"><strong>${esc(song.title)}</strong><small>${esc(song.artist || "Artista não informado")}${capo ? ` · Capo ${capo}` : ""}${item.notes ? ` · ${esc(item.notes)}` : ""}</small></span></button><button type="button" class="home-playlist-song-more" onclick="homePlaylists.itemMenu(${js(item.id)})" aria-label="Opções de ${esc(song.title)}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button></div></div>`;
-    }).join("");
+    };
+    const previousSongs = target.querySelector(".home-playlist-songs");
+    const playlistKey = JSON.stringify([owner(), playlist.id]);
+    const retainCount = previousSongs?.dataset.playlistKey === playlistKey ? previousSongs.querySelectorAll(".home-playlist-song-swipe").length : 0;
+    global.roudyProgressiveList?.cancel(previousSongs);
     const memberName = String((typeof appCurrentUser !== "undefined" && appCurrentUser?.name) || "Você");
     const memberAvatar = typeof appCurrentUser !== "undefined" && appCurrentUser?.avatarUrl;
     const memberInitial = memberName.trim().charAt(0).toUpperCase() || "V";
     applyPlaylistBackdrop(target, playlist.coverImage, available.map((entry) => entry.song));
     target.innerHTML = `<div class="home-playlist-detail-hero"><button type="button" class="home-playlist-back" onclick="homePlaylists.back()" aria-label="Voltar para as playlists"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button><div class="home-playlist-cover">${artwork(playlist.name, playlist.coverImage, available.map((entry) => entry.song))}<button type="button" class="home-playlist-cover-edit" onclick="homePlaylists.chooseCover()" aria-label="Adicionar ou alterar foto da playlist"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l4.2-1 10.6-10.6a2.4 2.4 0 0 0-3.4-3.4L4.8 15.6 4 20Z"/></svg></button></div><div class="home-playlist-heading"><h2>${esc(playlist.name)}</h2><div class="home-playlist-member"><button type="button" class="home-playlist-member-add" onclick="homePlaylists.share()" aria-label="Adicionar pessoa à playlist">＋</button><span class="home-playlist-member-avatar${memberAvatar ? " has-image" : ""}">${memberAvatar ? `<img src="${esc(memberAvatar)}" alt="">` : esc(memberInitial)}</span><strong>${esc(memberName)}</strong></div><small>Playlist · ${esc(countLabel(available.length))}${playlist.sharedFrom ? " · recebida" : ""}</small></div></div>
       <div class="home-playlist-actions"><button type="button" class="home-playlist-action-round" onclick="homePlaylists.renameCurrent()" aria-label="Editar nome da playlist"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l4.2-1 10.6-10.6a2.4 2.4 0 0 0-3.4-3.4L4.8 15.6 4 20Z"/></svg></button><button type="button" class="home-playlist-action-round" onclick="homePlaylists.share()" aria-label="Compartilhar playlist"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0-11 4 4m-4-4L8 8M5 12v7h14v-7"/></svg></button><button type="button" class="home-playlist-play" onclick="homePlaylists.play()" ${available.length ? "" : "disabled"} aria-label="Abrir primeira música no Estudo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10-6.5z"/></svg></button><button type="button" class="home-playlist-action-round home-playlist-tone-action" onclick="homePlaylists.openKeys()" ${available.length ? "" : "disabled"} aria-label="Ajustar tons das músicas"><span aria-hidden="true">Tom</span></button><button type="button" class="home-playlist-action-round" onclick="homePlaylists.useInEvent()" aria-label="Adicionar playlist a um evento"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16M12 13v5M9.5 15.5h5"/></svg></button></div>
-      <button type="button" class="home-playlist-add-row" onclick="homePlaylists.openAddSongs()"><span aria-hidden="true">＋</span><strong>Adicionar uma música</strong></button><div class="home-playlist-songs">${rows || `<div class="home-playlist-empty"><strong>Playlist vazia</strong><span>Adicione músicas da sua biblioteca. Cada uma fica com o tom desta playlist.</span><button type="button" onclick="homePlaylists.openAddSongs()">Adicionar músicas</button></div>`}</div>`;
+      <button type="button" class="home-playlist-add-row" onclick="homePlaylists.openAddSongs()"><span aria-hidden="true">＋</span><strong>Adicionar uma música</strong></button><div class="home-playlist-songs">${entries.length ? "" : `<div class="home-playlist-empty"><strong>Playlist vazia</strong><span>Adicione músicas da sua biblioteca. Cada uma fica com o tom desta playlist.</span><button type="button" onclick="homePlaylists.openAddSongs()">Adicionar músicas</button></div>`}</div>`;
+    if (entries.length) {
+      const songs = target.querySelector(".home-playlist-songs");
+      songs.dataset.playlistKey = playlistKey;
+      const appendRows = (start, end, marker) => {
+        const html = entries.slice(start, end).map(renderRow).join("");
+        if (marker) marker.insertAdjacentHTML("beforebegin", html);
+        else songs.innerHTML = html;
+      };
+      if (global.roudyProgressiveList) global.roudyProgressiveList.render(songs, entries.length, appendRows, { retainCount });
+      else appendRows(0, entries.length, null);
+    }
     const members = target.querySelector('.home-playlist-member');
     members.querySelector('.home-playlist-member-add').setAttribute('onclick', 'playlistInvites.open(homePlaylists.currentPlaylistId)');
     if (playlist.collaboration?.members?.length) {
@@ -301,7 +315,7 @@
       gesture.row.classList.toggle("is-armed", gesture.armed);
       event.preventDefault();
     });
-    const finish = (event) => {
+    const finish = async (event) => {
       const gesture = playlistSwipeGesture;
       if (!gesture || event.pointerId !== gesture.pointerId) return;
       playlistSwipeGesture = null;
@@ -311,10 +325,11 @@
         navigator.vibrate?.(10);
         // 22/11: deslizar para o lado pergunta antes de tirar a música da playlist.
         if (confirmRemoveItem(gesture.row.dataset.itemId)) {
-          gesture.row.classList.add("is-removing");
-          global.userPlaylists.removeItem(owner(), currentPlaylistId, gesture.row.dataset.itemId);
-          setTimeout(renderPlaylist, 260);
-          return;
+          if (global.userPlaylists.removeItem(owner(), currentPlaylistId, gesture.row.dataset.itemId) && await global.userPlaylists.confirmWrites()) {
+            gesture.row.classList.add("is-removing");
+            setTimeout(renderPlaylist, 260);
+            return;
+          }
         }
       }
       gesture.song.style.removeProperty("transform");
@@ -517,14 +532,14 @@
     return entry ? { song: itemVariant(entry.song, entry.item), item: { playlistId: playlist.id, itemId: entry.item.id, ownerId: owner() } } : null;
   }
 
-  function shiftKey(itemId, direction) {
+  async function shiftKey(itemId, direction) {
     const playlist = global.userPlaylists.get(owner(), currentPlaylistId);
     const item = playlist && playlist.items.find((value) => value.id === String(itemId));
     const song = item && itemSong(item);
     if (!song) return;
     const semitones = (Number(itemPlayback(song, item).semitones) || 0) + (direction < 0 ? -1 : 1);
     const normalized = ((semitones % 12) + 18) % 12 - 6;
-    global.userPlaylists.setItemPlayback(owner(), playlist.id, item.id, { semitones: normalized });
+    if (!global.userPlaylists.setItemPlayback(owner(), playlist.id, item.id, { semitones: normalized }) || !await global.userPlaylists.confirmWrites()) return;
     if (document.getElementById("home-playlist-keys")) renderKeysSheet();
     else renderPlaylist();
   }
@@ -673,13 +688,11 @@
     if (copy) { toast("Playlist duplicada."); open(copy.id); }
   }
 
-  function deleteCurrent() {
+  async function deleteCurrent() {
     const playlist = global.userPlaylists.get(owner(), currentPlaylistId);
-    global.closeEventAdminSheet();
     if (!playlist || !global.appConfirm(`Apagar a playlist “${playlist.name}”? ${playlist.collaboration ? 'Ela será excluída para todos os integrantes. ' : ''}As músicas continuam na sua biblioteca.`)) return;
-    global.userPlaylists.remove(owner(), playlist.id);
-    toast("Playlist apagada.");
-    back();
+    if (!global.userPlaylists.remove(owner(), playlist.id) || !await global.userPlaylists.confirmWrites()) return;
+    if (currentPlaylistId === playlist.id) { global.closeEventAdminSheet(); back(); }
   }
 
   function itemMenu(itemId) {
@@ -719,8 +732,8 @@
   }
 
 
-  function moveItem(itemId, direction) {
-    global.userPlaylists.moveItem(owner(), currentPlaylistId, itemId, direction);
+  async function moveItem(itemId, direction) {
+    if (!global.userPlaylists.moveItem(owner(), currentPlaylistId, itemId, direction) || !await global.userPlaylists.confirmWrites()) return;
     global.closeEventAdminSheet();
     renderPlaylist();
   }
@@ -733,9 +746,9 @@
     const title = song ? `"${song.title}"` : "esta música";
     return global.appConfirm ? global.appConfirm(`Tirar ${title} da playlist?`) : global.confirm(`Tirar ${title} da playlist?`);
   }
-  function removeItem(itemId) {
+  async function removeItem(itemId) {
     if (!confirmRemoveItem(itemId)) { global.closeEventAdminSheet(); renderPlaylist(); return; }
-    global.userPlaylists.removeItem(owner(), currentPlaylistId, itemId);
+    if (!global.userPlaylists.removeItem(owner(), currentPlaylistId, itemId) || !await global.userPlaylists.confirmWrites()) return;
     global.closeEventAdminSheet();
     renderPlaylist();
   }
@@ -809,11 +822,16 @@
     }).join("") || `<div class="event-admin-empty">${addQuery ? "Nenhuma música encontrada." : musicas.length ? "Todas as músicas já estão nesta playlist." : "Sua biblioteca está vazia."}</div>`;
   }
 
-  function addSong(songId, button) {
+  async function addSong(songId, button) {
     const song = songById(songId);
     if (!song) return;
-    global.userPlaylists.addSong(owner(), currentPlaylistId, song.id, global.userPlaylists.cleanPlayback(song.playbackSettings));
-    if (button) { button.disabled = true; button.classList.add("is-added"); }
+    if (button?.disabled) return;
+    if (button) button.disabled = true;
+    if (!global.userPlaylists.addSong(owner(), currentPlaylistId, song.id, global.userPlaylists.cleanPlayback(song.playbackSettings)) || !await global.userPlaylists.confirmWrites()) {
+      if (button) button.disabled = false;
+      return;
+    }
+    if (button) button.classList.add("is-added");
     renderPlaylist();
     setTimeout(renderAddList, 180);
   }
@@ -916,19 +934,26 @@
       }
       updateConfirm();
     });
-    confirmButtons.forEach(button => { button.onclick = () => {
+    let saving = false;
+    confirmButtons.forEach(button => { button.onclick = async () => {
       if (owner() !== account || !songById(song.id)) { global.closeEventAdminSheet(); return; }
+      if (saving) return;
+      saving = true;
       const playback = repository.cleanPlayback(song.playbackSettings);
-      const removing = [...changes.values()].includes(false);
-      for (const [id, checked] of changes) {
-        const playlist = repository.get(account, id);
-        if (!playlist) { changes.delete(id); continue; }
-        const done = checked
-          ? containsSong(playlist) || repository.addSong(account, id, song.id, playback)
-          : playlist.items.filter(item => String(item.songId) === String(song.id))
-            .every(item => repository.removeItem(account, id, item.id));
-        if (done) changes.delete(id);
+      try {
+        for (const [id, checked] of [...changes]) {
+          if (owner() !== account) return;
+          const playlist = repository.get(account, id);
+          if (!playlist) { changes.delete(id); continue; }
+          const done = checked
+            ? containsSong(playlist) || repository.addSong(account, id, song.id, playback)
+            : playlist.items.filter(matchesSong).every(item => repository.removeItem(account, id, item.id));
+          if (done && await repository.confirmWrites() && changes.get(id) === checked) changes.delete(id);
+        }
+      } finally {
+        saving = false;
       }
+      if (owner() !== account || !picker.isConnected) return;
       if (view === "home") renderHome();
       else if (view === "playlist") renderPlaylist();
       if (changes.size) {
@@ -937,7 +962,6 @@
         return;
       }
       global.closeEventAdminSheet();
-      toast(removing ? "Playlists atualizadas." : "Música adicionada às playlists selecionadas.");
     }; });
     render();
   }
@@ -996,7 +1020,7 @@
     }));
   }
 
-  function addPlaylistToEvent(playlistId, eventId, trigger) {
+  async function addPlaylistToEvent(playlistId, eventId, trigger) {
     const playlist = global.userPlaylists.get(owner(), playlistId);
     let event = global.findEvent(eventId);
     if (!playlist || !event) return;
@@ -1007,8 +1031,7 @@
     event = global.eventModel.create({ ...event, repertoire: [...event.repertoire, ...items], syncState: "pending", pendingShared: true });
     event = global.eventModel.withSharedChange(event, global.eventPermissionActor(event), "repertoire.song.added", `adicionou a playlist ${playlist.name} ao repertório oficial`, { changeType: "SONG_ADDED", after: { count: items.length } });
     const nextEvents = global.eventRepository.upsert(setlists, event).events;
-    if (!global.eventRepository.save(nextEvents)) { toast("Não foi possível adicionar a playlist ao evento."); return; }
-    setlists = nextEvents;
+    if (!await global.commitEvents(nextEvents)) return;
     global.renderSetlists();
     const icon = trigger?.querySelector(".playlist-picker-status");
     if (icon) {
@@ -1157,9 +1180,10 @@
   }
 
   // Salva na conta de quem recebeu: reaproveita músicas iguais da biblioteca e adiciona só as que faltam.
-  function saveReceived() { saveReceivedFrom(receivedPlaylist); }
-  function saveReceivedFrom(data) {
+  function saveReceived() { return saveReceivedFrom(receivedPlaylist); }
+  async function saveReceivedFrom(data) {
     if (!data) return;
+    const account = owner();
     const byIdentity = new Map(musicas.map((song) => [identity(song), song]));
     const newSongs = [], completed = new Map();
     const items = data.items.map((item) => {
@@ -1178,12 +1202,13 @@
       return { songId: song.id, playback, notes: item.notes || "" };
     });
     const library = completed.size ? musicas.map((song) => completed.get(song.id) || song) : musicas;
-    if ((newSongs.length || completed.size) && !global.commitSongs([...library, ...newSongs])) { toast("⚠️ Não foi possível salvar as músicas desta playlist."); return; }
-    const playlist = global.userPlaylists.create(owner(), data.name, items, { description: data.description, sharedFrom: data.id });
+    if ((newSongs.length || completed.size) && !await global.commitSongs([...library, ...newSongs])) return;
+    if (owner() !== account) return;
+    const playlist = global.userPlaylists.create(account, data.name, items, { description: data.description, sharedFrom: data.id });
+    if (!playlist) { toast("⚠️ Não foi possível salvar a playlist."); return; }
+    if (!await global.userPlaylists.confirmWrites() || owner() !== account) return;
     global.closeEventAdminSheet();
     receivedPlaylist = null;
-    if (!playlist) { toast("⚠️ Não foi possível salvar a playlist."); return; }
-    toast((newSongs.length ? `Playlist salva. ${newSongs.length} ${newSongs.length === 1 ? "música nova entrou" : "músicas novas entraram"} na sua biblioteca.` : "Playlist salva na sua conta.") + (completed.size ? ` ${completed.size} ${completed.size === 1 ? "música ganhou" : "músicas ganharam"} a Letra + Cifras.` : ""));
     global.switchTab && global.switchTab("musicas");
     open(playlist.id);
   }

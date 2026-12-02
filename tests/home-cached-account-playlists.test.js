@@ -4,7 +4,8 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 
 const html = fs.readFileSync("index.html", "utf8");
-assert.match(html, /showCachedAccountPlaylists\(\);\nappAuth\.initialize\(\)/, "mostra as playlists guardadas antes de esperar o login");
+const bootstrap = html.match(/^[ \t]*showCachedAccountPlaylists\(\);\r?\n(?:[ \t]*\/\/[^\r\n]*\r?\n)*[ \t]*(?:\(window\.storage\?\.ready[^\r\n]*?\.then\(\(\)=>)?appAuth\.initialize\(\)/m);
+assert.ok(bootstrap, "mostra as playlists guardadas antes de esperar o login");
 assert.match(html, /rememberCachedAccountOwner\(state\.user\.id,appCurrentUser\.id\);homePlaylists\.setProvisionalOwner\(null\)/, "ao confirmar a conta, lembra e usa a conta real");
 assert.match(html, /if\(!savedLoginUserId\(\)\)\{forgetCachedAccountOwner\(\);homePlaylists\.setProvisionalOwner\(null\);\}/, "ao sair (sessão apagada), esquece a conta; falha de rede não");
 assert.match(html, /cachedAccountOwner\(\)\?\.authUserId!==String\(state\.user\.id\)\)homePlaylists\.setProvisionalOwner\(null\)/, "conta diferente: não mostra as playlists da outra");
@@ -15,7 +16,7 @@ assert.match(source, /const owner = \(\) => provisionalOwner \|\| /, "a conta pr
 
 // Funções auxiliares, executadas de verdade.
 const start = html.indexOf("const CACHED_ACCOUNT_OWNER_KEY");
-const end = html.indexOf("showCachedAccountPlaylists();\nappAuth.initialize()");
+const end = bootstrap.index;
 const helpers = html.slice(start, end);
 function run(storage, authenticated = false) {
   const calls = [];

@@ -28,8 +28,8 @@ assert.match(loader, /roudy-list-skeleton/, 'o gerador de skeleton precisa exist
 assert.match(loader, /data-roudy-artwork-image/, 'a imagem individual precisa iniciar sobre o placeholder');
 assert.match(loader, /is-loaded/, 'a capa deve aparecer somente após carregar');
 assert.match(loader, /settle\(event\.target, false\)/, 'falha de imagem deve manter o fallback');
-assert.match(search, /roudyListLoading\?\.skeleton\(5\)/, 'a busca assíncrona deve reservar o layout com skeleton');
-assert.match(search, /roudyListLoading\?\.artwork\(song\)/, 'as listas locais devem usar o placeholder de arte');
+assert.match(search, /feedback\('Buscando músicas…'\);target\.setAttribute\('aria-busy','true'\)/, 'a busca assíncrona sinaliza carregamento sem esvaziar os resultados locais');
+assert.match(search, /roudyListLoading\?\.artwork\(item\)/, 'as listas locais devem usar o placeholder de arte');
 assert.match(page, /js\/list-loading\.js\?v=10/, 'o novo módulo deve carregar antes das listas');
 assert.match(worker, /const CACHE_NAME = "simplificando-cifras-v[0-9]+-[^"]+"/, 'o cache deve invalidar recursos antigos');
 assert.match(worker, /\.\/js\/list-loading\.js\?v=10/, 'o service worker deve pré-cachear o módulo');

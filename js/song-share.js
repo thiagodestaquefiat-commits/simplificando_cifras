@@ -107,21 +107,23 @@
     }
   }
 
-  function save() {
+  async function save() {
     const data = received;
     if (!data) return;
     const candidate = global.songModel.create({ ...data.song, id: "shared_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 8), librarySync: undefined, playbackSettings: undefined });
     const existing = global.songModel.findDuplicate(musicas, candidate); // eslint-disable-line no-undef
-    global.closeEventAdminSheet();
-    received = null;
     if (existing) {
+      global.closeEventAdminSheet();
+      received = null;
       toast("Você já tem esta música na sua biblioteca.");
       global.openDetail && global.openDetail(existing.id);
       return;
     }
-    if (!global.commitSongs([...musicas, candidate])) return; // eslint-disable-line no-undef
+    if (!await global.commitSongs([...musicas, candidate])) return; // eslint-disable-line no-undef
+    if (received !== data) return;
+    global.closeEventAdminSheet();
+    received = null;
     global.renderMusicas && global.renderMusicas();
-    toast("✅ Música salva na sua biblioteca.");
     global.openDetail && global.openDetail(candidate.id);
   }
 

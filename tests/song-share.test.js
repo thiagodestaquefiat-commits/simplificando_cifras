@@ -77,7 +77,7 @@ require("../js/song-share.js");
   assert.match(sheetHtml, /Tom A/);
   assert.match(sheetHtml, /C G Am F/, "mostra a cifra antes de salvar");
 
-  window.songShare.save();
+  await window.songShare.save();
   assert.equal(global.musicas.length, 1);
   const saved = global.musicas[0];
   assert.match(saved.id, /^shared_/, "a cópia ganha id próprio de quem recebeu");
@@ -88,7 +88,7 @@ require("../js/song-share.js");
   global.location.href = sharedUrl;
   window.songShare.checkLink();
   await new Promise((resolve) => setTimeout(resolve, 0));
-  window.songShare.save();
+  await window.songShare.save();
   assert.equal(global.musicas.length, 1, "não duplica");
   assert.match(toastMessage, /já tem/);
 

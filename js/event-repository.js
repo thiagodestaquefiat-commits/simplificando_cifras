@@ -56,9 +56,13 @@
     return value && typeof value === "object" && !Array.isArray(value) ? value : {};
   }
 
-  function saveOwnerCache(ownerId, events) {
+  function saveOwnerCache(ownerId, events, confirmed = false) {
+    const normalized = global.eventModel.normalizeCollection(events);
+    if (confirmed && global.storage.setConfirmed) {
+      return global.storage.setConfirmed(OWNER_CACHES_KEY, latest => ({ ...(latest || {}), [String(ownerId)]: normalized }));
+    }
     const caches = ownerCaches();
-    caches[String(ownerId)] = global.eventModel.normalizeCollection(events);
+    caches[String(ownerId)] = normalized;
     return global.storage.set(OWNER_CACHES_KEY, caches);
   }
 
@@ -157,10 +161,10 @@
     return true;
   }
 
-  function save(events) {
+  function save(events, { confirmed = false } = {}) {
     requireDependencies();
     const normalized = global.eventModel.normalizeCollection(events);
-    if (activeOwnerId && activeOwnerId !== legacyCandidateOwnerId) return saveOwnerCache(activeOwnerId, normalized);
+    if (activeOwnerId && activeOwnerId !== legacyCandidateOwnerId) return saveOwnerCache(activeOwnerId, normalized, confirmed);
     if (global.storage.setMany) return global.storage.setMany([[STORAGE_KEY, normalized], [LEGACY_KEY, normalized]]);
     const currentSaved = global.storage.set(STORAGE_KEY, normalized);
     const legacySaved = global.storage.set(LEGACY_KEY, normalized);

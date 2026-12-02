@@ -48,8 +48,7 @@
     };
     const queue = allPersonalOperations().filter((item) => !(item.ownerId === operation.ownerId && String(item.eventId) === operation.eventId && String(item.itemId) === operation.itemId));
     queue.push(operation);
-    global.storage.set(PERSONAL_QUEUE_KEY, queue);
-    return operation;
+    return global.storage.set(PERSONAL_QUEUE_KEY, queue) !== false ? operation : null;
   }
 
   function clearPersonalOperation(eventId, itemId, ownerId = personalQueueOwner()) {

@@ -87,12 +87,13 @@ const server = http.createServer((req, res) => {
     await ana.evaluate(() => playlistCollaboration.refresh(true));
     assert.equal(await ana.evaluate(id => userPlaylists.get(homePlaylists.ownerId, id).items[0].playback.semitones, playlistId), 1);
     assert.equal(await ana.evaluate(() => JSON.stringify(musicas)), before, 'shared edits must not affect personal songs');
-    assert.ok(await ana.evaluate(() => playlistCollaboration.getInbox().notifications.some(n => n.actorName === 'Bruno' && n.summary.includes('tom'))));
+    assert.equal(await ana.evaluate(() => playlistCollaboration.getInbox().notifications.some(n => n.actorName === 'Bruno' && n.summary.includes('tom'))), false, 'o ajuste de estudo sincroniza sem notificar colaboradores');
     await ana.getByRole('button', { name: 'Compartilhar playlist', exact: true }).click();
+    await ana.getByRole('button', { name: 'Copiar link', exact: true }).click();
     await ana.waitForFunction(() => window.copiedInvite?.includes('?playlist='));
     assert.equal(await ana.locator('#playlist-invite-layer').count(), 0, 'Share must not open collaboration invitations');
     assert.equal(await ana.evaluate(() => copiedInvite.includes('playlistInvite=')), false, 'Share grants a copy, not coownership');
-    await ana.evaluate(() => { window.copiedInvite = null; });
+    await ana.evaluate(() => { window.copiedInvite = null; homePlaylists.closeActionSheet(); });
     await ana.getByRole('button', { name: 'Adicionar pessoa à playlist' }).click();
     await ana.locator('[data-playlist-copy]').click();
     await ana.waitForFunction(() => window.copiedInvite);

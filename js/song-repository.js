@@ -123,11 +123,15 @@
     });
   }
 
-  function saveOwnerCache(ownerId, collection) {
+  function saveOwnerCache(ownerId, collection, confirmed = false) {
+    const compact = forStorage(filterDeleted(ownerId, collection));
+    if (confirmed && global.storage.setConfirmed) {
+      return global.storage.setConfirmed(OWNER_CACHES_KEY, latest => ({ ...(latest || {}), [String(ownerId)]: compact }));
+    }
     const caches = ownerCaches();
     // Compacta todas as contas guardadas, não só a ativa: o espaço é um só para o site todo.
     Object.keys(caches).forEach((key) => { if (Array.isArray(caches[key])) caches[key] = forStorage(caches[key]); });
-    caches[String(ownerId)] = forStorage(filterDeleted(ownerId, collection));
+    caches[String(ownerId)] = compact;
     return global.storage.set(OWNER_CACHES_KEY, caches);
   }
 
@@ -336,7 +340,7 @@
     return songs;
   }
 
-  function save(collection) {
+  function save(collection, { confirmed = false } = {}) {
     requireDependencies();
     const songs = activeOwnerId ? filterDeleted(activeOwnerId, collection) : global.songModel.normalizeCollection(collection);
     const previous = activeOwnerId && activeOwnerId !== legacyCandidateOwnerId
@@ -349,6 +353,9 @@
       if (!(recovery.shrink && recovery.shrink(recoveryOwner) && recovery.beforeSave(recoveryOwner, forStorage(previous), forStorage(songs)))) {
         console.warn("Cópia de segurança local não coube; salvando a biblioteca sem ela.");
       }
+    }
+    if (confirmed && activeOwnerId && activeOwnerId !== legacyCandidateOwnerId && global.storage.setConfirmed) {
+      return saveOwnerCache(activeOwnerId, songs, true);
     }
     const write = () => {
       if (activeOwnerId && activeOwnerId !== legacyCandidateOwnerId) return saveOwnerCache(activeOwnerId, songs);

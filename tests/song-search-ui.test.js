@@ -43,7 +43,11 @@ const server = http.createServer((request, response) => {
   assert.ok(metrics.scroll<=metrics.width,`${width}: horizontal overflow`);assert.ok(metrics.touch.every(h=>h>=44));
   if(width===390&&process.env.REVIEW_SCREENSHOT)await page.screenshot({path:process.env.REVIEW_SCREENSHOT});
   assert.equal(await button.locator('svg').evaluate(svg=>svg.getBoundingClientRect().width),20);
-  assert.equal(await button.locator('path').evaluate(check=>getComputedStyle(check).stroke),'rgb(3, 4, 5)');
+  const themeBackground=await button.evaluate(el=>{
+   const sample=document.createElement('span');sample.hidden=true;sample.style.color='var(--ui-background)';el.append(sample);
+   const color=getComputedStyle(sample).color;sample.remove();return color;
+  });
+  assert.equal(await button.locator('path').evaluate(check=>getComputedStyle(check).stroke),themeBackground);
   page.once('dialog',dialog=>dialog.dismiss());
   await button.click();
   assert.equal(await button.getAttribute('data-state'),'saved');
