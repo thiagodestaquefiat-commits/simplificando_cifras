@@ -1944,7 +1944,7 @@ function showSongScrollPressedState(){songScrollPlayButton.classList.remove('is-
 songScrollPlayButton.addEventListener('pointerdown',showSongScrollPressedState,{passive:true});
 songScrollPlayButton.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' ')showSongScrollPressedState()});
 songScrollPlayButton.addEventListener('animationend',event=>{if(event.animationName==='song-scroll-press')songScrollPlayButton.classList.remove('is-pressed')});
-function maybeShowSongScaleHint(){if(!matchMedia('(pointer: coarse)').matches)return;const key=`sc_song_pinch_hint_v1:${appCurrentUser?.id||'local'}`;if(storage.get(key,false))return;storage.set(key,true);setTimeout(()=>showToast('Use dois dedos sobre a cifra para ajustar o tamanho'),350)}
+function maybeShowSongScaleHint(){if(!matchMedia('(pointer: coarse)').matches)return;const key=`sc_song_pinch_hint_v1:${appCurrentUser?.id||'local'}`;if(storage.get(key,false))return;storage.set(key,true);setTimeout(()=>showToast('Use dois dedos sobre a cifra para ajustar o tamanho'),350);return true}
 new MutationObserver(updateSongControls).observe(document.getElementById('metronome-bpm'),{childList:true,subtree:true});
 document.getElementById('metronome-meter').addEventListener('change',updateSongControls);
 let setlists=[];
@@ -2183,6 +2183,21 @@ function getChordData(name){
   return multiInstrumentChordLibrary.resolve(currentInstrument,name)?.diagram||null;
 }
 
+let chordAudioHintTimer=0;
+function chordAudioHintKey(){return `sc_chord_audio_hint_v1:${appCurrentUser?.id||'local'}`;}
+function maybeShowChordAudioHint(){
+  clearTimeout(chordAudioHintTimer);
+  const key=chordAudioHintKey(),songId=currentDetailId;
+  if(stageMode||storage.get(key,false)||(!window.AudioContext&&!window.webkitAudioContext))return;
+  chordAudioHintTimer=setTimeout(()=>{
+    chordAudioHintTimer=0;
+    const grade=document.querySelector('#chord-strip [data-chord-preview]');
+    if(document.hidden||stageMode||key!==chordAudioHintKey()||songId!==currentDetailId||storage.get(key,false)||!grade?.getClientRects().length)return;
+    storage.set(key,true);
+    showToast('Toque em um acorde para ouvir como ele soa.');
+  },350);
+}
+
 function chordPreviewFigure(markup,name){
   if(!window.AudioContext&&!window.webkitAudioContext)return markup;
   return `<button type="button" class="chord-figure chord-preview-play" data-chord-preview="${eventEsc(name)}" aria-label="Selecionar e ouvir acorde ${eventEsc(name)}" aria-pressed="false">${markup}</button>`;
@@ -2199,6 +2214,8 @@ function toggleChordSound(){
 document.getElementById('chord-strip').addEventListener('click',async event=>{
   const button=event.target.closest('.chord-preview-play');
   if(!button)return;
+  storage.set(chordAudioHintKey(),true);
+  clearTimeout(chordAudioHintTimer);
   document.querySelectorAll('#chord-strip .chord-preview-play').forEach(item=>{const selected=item===button;item.classList.toggle('is-selected',selected);item.setAttribute('aria-pressed',String(selected));});
   if(!chordSoundEnabled)return;
   if(button.classList.contains('is-playing')||button.classList.contains('is-loading')){chordPreview.stop();return;}
@@ -3357,7 +3374,7 @@ function openDetail(id,options={}){
   document.getElementById('event-chat-fab').hidden=true;
   vd.style.display='flex'; vd.style.zIndex='20';
   if(stageMode)youtubePlayerUI.hide();else youtubePlayerUI.showSong(m);
-  toggleSongControls(false);closeSongQuickPicker();setSongScrolling(false);renderSongReviewControl();maybeShowSongScaleHint();
+  toggleSongControls(false);closeSongQuickPicker();setSongScrolling(false);renderSongReviewControl();if(!maybeShowSongScaleHint())maybeShowChordAudioHint();
   window.studyPreparation?.beginCurrent();
   if(stageMode)warmNextStageSong();
 }
