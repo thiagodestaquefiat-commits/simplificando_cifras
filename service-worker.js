@@ -2,7 +2,7 @@ const NAVIGATION_TIMEOUT_MS = 3000;
 // MANUTENÇÃO: Cache dos arquivos do PWA: instalação, troca de versão e atendimento offline.
 // MANUTENÇÃO: Não é o banco da playlist; mudanças de cache não devem apagar dados pessoais.
 // MANUTENÇÃO: Atualize a versão e os recursos necessários quando mudar arquivos carregados pela interface.
-const CACHE_NAME = "simplificando-cifras-v950-gravacao-local";
+const CACHE_NAME = "simplificando-cifras-v951-pr140-ajustes-aprovados";
 const APP_CACHE_PREFIX = "simplificando-cifras-v";
 // Compatibility marker: simplificando-cifras-v645-seletor-artes-evento
 // Compatibility marker: simplificando-cifras-v630-biblioteca-compacta
@@ -54,6 +54,17 @@ const APP_CACHE_PREFIX = "simplificando-cifras-v";
 // Compatibility marker: simplificando-cifras-v427-voz-direta
 // Compatibility marker: simplificando-cifras-v480-temas-cores-1012
 const ASSETS = [
+  "./assets/search/playlists-editorial-20261202.webp",
+  "./assets/search/playlists-editorial-20261202.jpg",
+  "./assets/search/musicas-editorial-20261202.webp",
+  "./assets/search/musicas-editorial-20261202.jpg",
+  "./assets/search/medley-editorial-20261202.webp",
+  "./assets/search/medley-editorial-20261202.jpg",
+  "./assets/search/eventos-editorial-20261202.webp",
+  "./assets/search/eventos-editorial-20261202.jpg",
+  "./js/song-title-marquee.js?v=1",
+  "./js/context-card-reveal.js?v=1",
+  "./js/context-card-presentation.js?v=1",
   "./css/event-share-variants.css?v=7",
   "./js/event-detail-refactor.css?v=151",
   "./assets/chat-wallpaper-roudy-revised.svg",
@@ -65,10 +76,10 @@ const ASSETS = [
   "./assets/icons/icone-teclado-musical.svg",
   "./assets/icons/icone-check-duplo-roudy.svg",
   "./assets/icons/icone-fone-mais.svg",
-  "./css/search-menu.css?v=87",
+  "./css/search-menu.css?v=98",
   "./css/stage-mode-reference.css?v=20",
   "./css/song-section-heading.css?v=1",
-  "./js/search-menu.js?v=28",
+  "./js/search-menu.js?v=97",
   "./js/list-loading.js?v=10",
   "./js/progressive-list.js?v=1",
   "./assets/search/musicas.svg?v=7",
@@ -78,9 +89,9 @@ const ASSETS = [
   "./assets/search/rd.svg",
   "./assets/search/nota_musical_suave.svg",
   "./assets/search/nota_musical_vermelha_suave.svg",
-  "./css/home-playlists.css?v=48",
-  "./js/home-playlists.js?v=47",
-  "./js/user-playlists.js?v=9",
+  "./css/home-playlists.css?v=62",
+  "./js/home-playlists.js?v=60",
+  "./js/user-playlists.js?v=10",
   "./js/notification-center.js?v=9",
   "./js/playlist-collaboration.js?v=4",
   "./js/personal-playlist-sync.js?v=6",
@@ -92,7 +103,7 @@ const ASSETS = [
   "./css/qr-stage-light.css?v=3",
   "./js/account-drawer.css?v=17",
   "./js/account-profile.css?v=5",
-  "./css/song-reading.css?v=20",
+  "./css/song-reading.css?v=ambient3",
   "./js/ai/ai-harmonic-summary.js?v=21",
   "./css/topbar-labels.css?v=17",
   "./js/youtube-player-ui.js?v=27",
@@ -131,7 +142,7 @@ const ASSETS = [
   "./js/editor/song-editor.css?v=2",
   "./js/account-tools.css?v=4",
   "./js/account-contribution.css?v=14",
-  "./css/editorial-typography.css?v=4",
+  "./css/editorial-typography.css?v=6",
   "./css/roudy-color-system-preview.css?v=26",
   "./js/medley-editor.css?v=33",
   "./css/login-gate.css?v=23",
@@ -227,7 +238,7 @@ const ASSETS = [
   "./js/event-chat-selection.js?v=4",
   "./js/song-search.js?v=2",
   "./js/android-back.js?v=4",
-  "./js/pull-refresh.js?v=3",
+  "./js/pull-refresh.js?v=4",
   "./assets/search/musicas-album.webp",
   "./assets/search/playlists-album.webp",
   "./assets/search/medley-album.webp",

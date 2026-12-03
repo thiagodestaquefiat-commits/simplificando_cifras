@@ -98,6 +98,7 @@
 
   // ── Visões da aba Home ──────────────────────────────────────────────
   function setView(next, options = {}) {
+    if (next === "playlist" && view !== "playlist") { playlistQuery = ""; playlistSearchProgress = 0; }
     view = next;
     const element = pane();
     if (!element) return;
@@ -143,6 +144,26 @@
     const sortLabel = { recent: "Recentes", added: "Adicionado recentemente", name: "Alfabeticamente", creator: "Por criador" }[sortMode];
     target.innerHTML = `<button type="button" class="home-playlists-sort" onclick="homePlaylists.openSortSheet()" aria-label="Classificar playlists; ordem atual: ${esc(sortLabel)}"><img src="assets/icons/icone-ajuste-vertical.svg" alt="" aria-hidden="true"><span>${esc(sortLabel)}</span></button>${rows}${empty}`;
     installPlaylistLongPress(target);
+    measureHomeLight(target);
+
+  }
+
+  let homeLightObserver = null;
+  function measureHomeLight(list) {
+    homeLightObserver?.disconnect();
+    const update = () => {
+      const main = document.getElementById("view-main");
+      const rows = list.querySelectorAll(".home-playlist-row");
+      const last = rows[Math.min(1, rows.length - 1)] || list;
+      if (!main || view !== "home") return;
+      const extent = Math.max(300, last.getBoundingClientRect().bottom - main.getBoundingClientRect().top + 24);
+      main.style.setProperty("--home-light-height", `${extent}px`);
+    };
+    requestAnimationFrame(update);
+    if (typeof ResizeObserver !== "undefined") {
+      homeLightObserver = new ResizeObserver(update);
+      homeLightObserver.observe(list);
+    }
   }
 
   function installPlaylistLongPress(target) {
@@ -230,16 +251,141 @@
     renderHome();
   }
 
+  let playlistQuery = "";
+  let playlistSearchProgress = 0;
+  const searchText = value => String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase();
+
+  let playlistSearchController = null;
+  let playlistSearchOnScroll = null;
+  function bindPlaylistSearch(target, entries, renderRow) {
+    playlistSearchController?.abort();
+    const controller = new AbortController();
+    playlistSearchController = controller;
+    const signal = controller.signal;
+    let dragFrame = 0, pendingProgress = 0;
+    const scrollOffset = () => {
+      let offset = Math.max(0, global.scrollY || 0);
+      for (let node = target; node; node = node.parentElement) offset = Math.max(offset, node.scrollTop || 0);
+      return offset;
+    };
+    let revealOrigin = scrollOffset(), revealed = playlistSearchProgress === 1;
+    controller.signal.addEventListener('abort', () => cancelAnimationFrame(dragFrame), {once:true});
+    const region = target.querySelector(".home-playlist-search-reveal");
+    const input = region.querySelector("input");
+    const list = target.querySelector(".home-playlist-songs");
+    const setProgress = value => {
+      playlistSearchProgress = Math.max(0, Math.min(1, value));
+      region.style.setProperty("--search-reveal", playlistSearchProgress);
+      input.tabIndex = playlistSearchProgress === 1 ? 0 : -1;
+      region.inert = playlistSearchProgress === 0;
+    };
+    const filter = () => {
+      playlistQuery = input.value;
+      const query = searchText(playlistQuery.trim());
+      const matches = entries.filter(({song}) => song && searchText(song.title + " " + (song.artist || "")).includes(query));
+      global.roudyProgressiveList?.cancel(list);
+      list.innerHTML = matches.map(renderRow).join("") || '<p class="home-playlist-search-empty" role="status">Nenhuma música encontrada nesta playlist.</p>';
+    };
+    input.value = playlistQuery;
+    input.addEventListener("input", filter);
+    region.querySelector("button").onclick = () => { input.value = ""; filter(); input.focus(); };
+    setProgress(playlistSearchProgress);
+    if (playlistQuery) filter();
+    const atTop = () => {
+      for (let node = target; node; node = node.parentElement) if (node.scrollTop > 1) return false;
+      return (global.scrollY || 0) <= 1;
+    };
+    let gesture = null, suppressClickUntil = 0;
+    target.addEventListener("click", event => {
+      if (Date.now() < suppressClickUntil) { event.preventDefault(); event.stopImmediatePropagation(); }
+    }, {capture:true,signal});
+    playlistSearchOnScroll = offset => {
+      if (signal.aborted || gesture || !revealed || playlistQuery || document.activeElement === input) return;
+      region.classList.add("is-scroll-linked");
+      setProgress(1 - Math.max(0, offset - revealOrigin) / 92);
+    };
+    target.addEventListener("touchstart", event => {
+      gesture = null;
+      if (event.touches.length !== 1 || !atTop() || event.target.closest("input,textarea,select,.home-playlist-search-field")) return;
+      const touch = event.touches[0];
+      region.classList.remove("is-scroll-linked");
+      gesture = {x:touch.clientX,y:touch.clientY,initial:playlistSearchProgress};
+    }, {passive:true,signal});
+    target.addEventListener("touchmove", event => {
+      if (!gesture || event.touches.length !== 1) return;
+      const touch = event.touches[0], dy = touch.clientY - gesture.y;
+      if (Math.max(Math.abs(touch.clientX - gesture.x), Math.abs(dy)) < 5) return;
+      if (Math.abs(touch.clientX - gesture.x) > Math.abs(dy)) { gesture = null; return; }
+      if (dy <= 0 && gesture.initial === 0) return;
+      if (event.cancelable) event.preventDefault();
+      suppressClickUntil = Date.now() + 400;
+      region.classList.add("is-dragging");
+      pendingProgress = gesture.initial + dy / 110;
+      if (!dragFrame) dragFrame = requestAnimationFrame(() => { dragFrame = 0; setProgress(pendingProgress); });
+    }, {passive:false,signal});
+    const finish = () => {
+      if (!gesture) return;
+      if (dragFrame) { cancelAnimationFrame(dragFrame); dragFrame = 0; setProgress(pendingProgress); }
+      gesture = null;
+      region.classList.remove("is-dragging");
+      revealed = Boolean(playlistQuery || playlistSearchProgress >= .45);
+      revealOrigin = scrollOffset();
+      setProgress(revealed ? 1 : 0);
+    };
+    target.addEventListener("touchend", finish, {signal});
+    target.addEventListener("touchcancel", finish, {signal});
+    target.addEventListener("wheel", event => { if (event.deltaY < 0 && atTop()) setProgress(1); }, {passive:true,signal});
+    target.addEventListener("keydown", event => {
+      if (event.key === "/" && !event.target.matches("input,textarea")) { event.preventDefault(); setProgress(1); input.focus(); }
+      if (event.key === "Escape" && event.target === input) { input.value = ""; filter(); input.blur(); setProgress(0); }
+    }, {signal});
+  }
+
   // ── Playlist aberta ─────────────────────────────────────────────────
+  let playlistToneController = null;
+  function bindPlaylistScrollTone(target) {
+    playlistToneController?.abort();
+    const controller = new AbortController();
+    playlistToneController = controller;
+    let frame = 0, previousOffset = -1;
+    const paint = () => {
+      if (controller.signal.aborted || view !== "playlist" || !target.isConnected) return;
+      let offset = Math.max(0, global.scrollY || 0);
+      for (let node = target; node; node = node.parentElement) offset = Math.max(offset, node.scrollTop || 0);
+      playlistSearchOnScroll?.(offset);
+      if (offset !== previousOffset) {
+        previousOffset = offset;
+        const value = Math.min(1, offset / 560);
+        const progress = value * value * (3 - 2 * value);
+        target.style.setProperty("--playlist-scroll-surface", `rgb(${11 - 6 * progress},${11 - 5 * progress},${12 - 4 * progress})`);
+      }
+      // iOS may defer scroll events during a touch: sample the actual position
+      // each frame, including inertial scrolling, without trailing interpolation.
+      frame = requestAnimationFrame(paint);
+    };
+    controller.signal.addEventListener('abort', () => cancelAnimationFrame(frame), {once:true});
+    paint();
+  }
+
+  let pendingPlaylistLoad = null;
   function renderPlaylist() {
     const target = document.getElementById("home-playlist-view");
     const playlist = currentPlaylistId && global.userPlaylists.get(owner(), currentPlaylistId);
     if (!target) return;
+    if (pendingPlaylistLoad?.id === currentPlaylistId && pendingPlaylistLoad.owner === owner()) {
+      global.roudyProgressiveList?.cancel(target.querySelector(".home-playlist-songs"));
+      playlistSearchController?.abort();
+      playlistToneController?.abort();
+      target.setAttribute("aria-busy", "true");
+      target.innerHTML = `<div class="home-playlist-detail-hero"><button type="button" class="home-playlist-back" onclick="homePlaylists.back()" aria-label="Voltar para as playlists"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>${playlist ? `<div class="home-playlist-cover">${artworkForPlaylist(playlist)}</div><div class="home-playlist-heading"><h2>${esc(playlist.name)}</h2></div>` : ""}</div><div class="home-playlist-songs">${global.roudyListLoading.skeleton(6)}</div>`;
+      return;
+    }
+    target.removeAttribute("aria-busy");
     if (!playlist) { setView("home"); return; }
     const entries = playlist.items.map((item) => ({ item, song: itemSong(item) })).sort(byTitle);
     const available = entries.filter((entry) => entry.song);
     const renderRow = ({ item, song }) => {
-      if (!song) return `<div class="home-playlist-song-swipe" data-item-id="${esc(item.id)}"><button type="button" class="home-playlist-song-delete" onclick="homePlaylists.removeItem(${js(item.id)})" aria-label="Tirar música indisponível da playlist">${trashIcon()}</button><div class="home-playlist-song is-missing"><span class="home-playlist-song-copy"><strong>Música indisponível</strong><small>Ela não está mais na sua biblioteca</small></span><button type="button" class="home-playlist-song-more" onclick="homePlaylists.itemMenu(${js(item.id)})" aria-label="Opções">⋯</button></div></div>`;
+      if (!song) return "";
       const key = itemKey(song, item);
       const capo = Number(itemPlayback(song, item).capo) || 0;
       return `<div class="home-playlist-song-swipe" data-item-id="${esc(item.id)}"><button type="button" class="home-playlist-song-delete" onclick="homePlaylists.removeItem(${js(item.id)})" aria-label="Tirar ${esc(song.title)} da playlist">${trashIcon()}</button><div class="home-playlist-song"><button type="button" class="home-playlist-song-open" onclick="homePlaylists.openSong(${js(item.id)})"><span class="home-playlist-song-copy"><strong>${esc(song.title)}</strong><small>${esc(song.artist || "Artista não informado")}${capo ? ` · Capo ${capo}` : ""}${item.notes ? ` · ${esc(item.notes)}` : ""}</small></span></button><button type="button" class="home-playlist-song-more" onclick="homePlaylists.itemMenu(${js(item.id)})" aria-label="Opções de ${esc(song.title)}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button></div></div>`;
@@ -252,7 +398,7 @@
     const memberAvatar = typeof appCurrentUser !== "undefined" && appCurrentUser?.avatarUrl;
     const memberInitial = memberName.trim().charAt(0).toUpperCase() || "V";
     applyPlaylistBackdrop(target, playlist.coverImage, available.map((entry) => entry.song));
-    target.innerHTML = `<div class="home-playlist-detail-hero"><button type="button" class="home-playlist-back" onclick="homePlaylists.back()" aria-label="Voltar para as playlists"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button><div class="home-playlist-cover">${artwork(playlist.name, playlist.coverImage, available.map((entry) => entry.song))}<button type="button" class="home-playlist-cover-edit" onclick="homePlaylists.chooseCover()" aria-label="Adicionar ou alterar foto da playlist"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l4.2-1 10.6-10.6a2.4 2.4 0 0 0-3.4-3.4L4.8 15.6 4 20Z"/></svg></button></div><div class="home-playlist-heading"><h2>${esc(playlist.name)}</h2><div class="home-playlist-member"><button type="button" class="home-playlist-member-add" onclick="homePlaylists.share()" aria-label="Adicionar pessoa à playlist">＋</button><span class="home-playlist-member-avatar${memberAvatar ? " has-image" : ""}">${memberAvatar ? `<img src="${esc(memberAvatar)}" alt="">` : esc(memberInitial)}</span><strong>${esc(memberName)}</strong></div><small>Playlist · ${esc(countLabel(available.length))}${playlist.sharedFrom ? " · recebida" : ""}</small></div></div>
+    target.innerHTML = `<div class="home-playlist-detail-hero"><button type="button" class="home-playlist-back" onclick="homePlaylists.back()" aria-label="Voltar para as playlists"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button><div class="home-playlist-search-reveal"><label class="home-playlist-search-field"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg><input type="search" placeholder="Buscar nesta playlist" aria-label="Buscar nesta playlist" autocomplete="off"><button type="button" aria-label="Limpar busca">×</button></label></div><div class="home-playlist-cover">${artwork(playlist.name, playlist.coverImage, available.map((entry) => entry.song))}<button type="button" class="home-playlist-cover-edit" onclick="homePlaylists.chooseCover()" aria-label="Adicionar ou alterar foto da playlist"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l4.2-1 10.6-10.6a2.4 2.4 0 0 0-3.4-3.4L4.8 15.6 4 20Z"/></svg></button></div><div class="home-playlist-heading"><h2>${esc(playlist.name)}</h2><div class="home-playlist-member"><button type="button" class="home-playlist-member-add" onclick="homePlaylists.share()" aria-label="Adicionar pessoa à playlist">＋</button><span class="home-playlist-member-avatar${memberAvatar ? " has-image" : ""}">${memberAvatar ? `<img src="${esc(memberAvatar)}" alt="">` : esc(memberInitial)}</span><strong>${esc(memberName)}</strong></div><small>Playlist · ${esc(countLabel(available.length))}${playlist.sharedFrom ? " · recebida" : ""}</small></div></div>
       <div class="home-playlist-actions"><button type="button" class="home-playlist-action-round" onclick="homePlaylists.renameCurrent()" aria-label="Editar nome da playlist"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l4.2-1 10.6-10.6a2.4 2.4 0 0 0-3.4-3.4L4.8 15.6 4 20Z"/></svg></button><button type="button" class="home-playlist-action-round" onclick="homePlaylists.share()" aria-label="Compartilhar playlist"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0-11 4 4m-4-4L8 8M5 12v7h14v-7"/></svg></button><button type="button" class="home-playlist-play" onclick="homePlaylists.play()" ${available.length ? "" : "disabled"} aria-label="Abrir primeira música no Estudo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10-6.5z"/></svg></button><button type="button" class="home-playlist-action-round home-playlist-tone-action" onclick="homePlaylists.openKeys()" ${available.length ? "" : "disabled"} aria-label="Ajustar tons das músicas"><span aria-hidden="true">Tom</span></button><button type="button" class="home-playlist-action-round" onclick="homePlaylists.useInEvent()" aria-label="Adicionar playlist a um evento"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16M12 13v5M9.5 15.5h5"/></svg></button></div>
       <button type="button" class="home-playlist-add-row" onclick="homePlaylists.openAddSongs()"><span aria-hidden="true">＋</span><strong>Adicionar uma música</strong></button><div class="home-playlist-songs">${entries.length ? "" : `<div class="home-playlist-empty"><strong>Playlist vazia</strong><span>Adicione músicas da sua biblioteca. Cada uma fica com o tom desta playlist.</span><button type="button" onclick="homePlaylists.openAddSongs()">Adicionar músicas</button></div>`}</div>`;
     if (entries.length) {
@@ -266,6 +412,8 @@
       if (global.roudyProgressiveList) global.roudyProgressiveList.render(songs, entries.length, appendRows, { retainCount });
       else appendRows(0, entries.length, null);
     }
+    bindPlaylistSearch(target, available, renderRow);
+    bindPlaylistScrollTone(target);
     const members = target.querySelector('.home-playlist-member');
     members.querySelector('.home-playlist-member-add').setAttribute('onclick', 'playlistInvites.open(homePlaylists.currentPlaylistId)');
     if (playlist.collaboration?.members?.length) {
@@ -303,6 +451,7 @@
       }
       const width = Math.max(1, gesture.row.getBoundingClientRect().width);
       const offset = Math.max(-width, Math.min(0, dx));
+      gesture.row.style.setProperty("--playlist-swipe-distance", `${Math.abs(offset)}px`);
       const progress = Math.abs(offset) / width;
       gesture.armed = progress >= .52;
       gesture.song.style.transform = `translate3d(${offset}px,0,0)`;
@@ -333,16 +482,30 @@
         }
       }
       gesture.song.style.removeProperty("transform");
-      ["--playlist-swipe-progress","--playlist-trash-right","--playlist-trash-opacity","--playlist-trash-scale","--playlist-trash-bars"].forEach(name=>gesture.row.style.removeProperty(name));
+      ["--playlist-swipe-distance","--playlist-swipe-progress","--playlist-trash-right","--playlist-trash-opacity","--playlist-trash-scale","--playlist-trash-bars"].forEach(name=>gesture.row.style.removeProperty(name));
       gesture.row.classList.remove("is-armed");
     };
     target.addEventListener("pointerup", finish);
     target.addEventListener("pointercancel", finish);
   }
 
-  function open(id) {
-    currentPlaylistId = String(id);
+  async function open(id) {
+    const request = {id:String(id),owner:owner()};
+    pendingPlaylistLoad = request;
+    currentPlaylistId = request.id;
     setView("playlist");
+    try {
+      await Promise.all([global.userPlaylists.ready, global.storage?.ready]);
+      if (pendingPlaylistLoad !== request || view !== "playlist" || currentPlaylistId !== request.id || owner() !== request.owner) return;
+      pendingPlaylistLoad = null;
+      renderPlaylist();
+    } catch (error) {
+      if (pendingPlaylistLoad !== request || view !== "playlist" || owner() !== request.owner) return;
+      pendingPlaylistLoad = null;
+      document.getElementById("home-playlist-view")?.removeAttribute("aria-busy");
+      setView("home");
+      global.showToast?.("Não foi possível carregar a playlist. Tente novamente.");
+    }
   }
 
   function openLibrary() {

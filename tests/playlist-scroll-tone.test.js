@@ -1,0 +1,14 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const source=fs.readFileSync('js/home-playlists.js','utf8');
+let frame, writes=[];
+const target={isConnected:true,scrollTop:0,parentElement:null,style:{setProperty:(name,value)=>writes.push(value)}};
+const context={AbortController,target,view:'playlist',playlistSearchOnScroll:()=>{},global:{scrollY:0},requestAnimationFrame:fn=>(frame=fn,1),cancelAnimationFrame:()=>{frame=null}};
+vm.createContext(context);
+vm.runInContext(source.slice(source.indexOf('  let playlistToneController = null;'),source.indexOf('\n  function renderPlaylist()'))+'\nbindPlaylistScrollTone(target);',context);
+assert.equal(writes.at(-1),'rgb(11,11,12)');
+context.global.scrollY=280;frame();assert.equal(writes.at(-1),'rgb(8,8.5,10)','updates mid-gesture without a scroll event');
+context.global.scrollY=560;frame();assert.equal(writes.at(-1),'rgb(5,6,8)');
+context.global.scrollY=0;frame();assert.equal(writes.at(-1),'rgb(11,11,12)','immediately follows reverse movement');
+const count=writes.length;frame();assert.equal(writes.length,count,'stationary frames do not mutate styles');
+context.view='home';const last=frame;frame=null;last();assert.equal(frame,null,'stops outside playlist');
+console.log('playlist-scroll-tone.test.js: OK');

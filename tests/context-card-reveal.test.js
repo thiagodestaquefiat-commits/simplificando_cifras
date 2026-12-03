@@ -1,0 +1,16 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const c={};c.window=c;vm.runInNewContext(fs.readFileSync('js/context-card-reveal.js','utf8'),c);
+const api=c.contextCardReveal,action={fingerprint:'revision-1',actionType:'REVIEW_CHANGED_SONG'};
+assert.equal(api.claim(null,'a'),null,'no information means no animation');
+assert.equal(api.claim(action,'a').important,true);
+assert.equal(api.claim(action,'a'),null,'rerenders and returning tabs do not replay');
+assert.ok(api.claim(action,'b'),'accounts have separate novelty');
+assert.ok(api.claim({...action,fingerprint:'revision-2'},'a'),'new revision reveals');
+assert.equal(api.claim({...action,fingerprint:'old'},'a',[{fingerprint:'old',presentedAt:'2026-12-02'}]),null,'persisted history prevents replay after reopening');
+assert.equal(api.claim({fingerprint:'reminder',actionType:'OPEN_UPCOMING_EVENT'},'a').important,false);
+const motions=[];
+c.matchMedia=()=>({matches:true});
+const copy={animate:(frames,options)=>{motions.push({frames,options});return {cancel(){},finished:Promise.resolve()}}};
+api.reveal({animate(){},querySelector:()=>copy},{fingerprint:'reduced',actionType:'OPEN_UPCOMING_EVENT'},'a',[]);
+assert.equal(motions.length,1);assert.deepEqual(Object.keys(motions[0].frames[0]),['opacity']);assert.equal(motions[0].options.duration,300);
+console.log('context-card-reveal.test.js: OK (novelty, history, accounts, importance, reduced motion)');

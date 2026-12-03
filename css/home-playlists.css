@@ -80,7 +80,7 @@
 .home-playlist-chip--icon svg{fill:currentColor;stroke:none}
 .home-playlist-chip:active{background:rgba(59,139,255,.2);font-weight:var(--weight-control)}
 .home-playlist-songs{padding:0 12px}
-.home-playlist-song-swipe{--playlist-swipe-progress:0;--playlist-trash-right:5px;--playlist-trash-opacity:.26;--playlist-trash-scale:.68;--playlist-trash-bars:2px;position:relative;max-height:62px;overflow:hidden;border-bottom:1px solid rgba(154,167,185,.105);opacity:1;transition:max-height .24s cubic-bezier(.4,0,.2,1),opacity .16s ease}
+.home-playlist-song-swipe{--playlist-swipe-progress:0;--playlist-trash-right:5px;--playlist-trash-opacity:.26;--playlist-trash-scale:.68;--playlist-trash-bars:2px;position:relative;max-height:62px;overflow:hidden;border-bottom:0;opacity:1;transition:max-height .24s cubic-bezier(.4,0,.2,1),opacity .16s ease}
 .home-playlist-song{position:relative;z-index:1;display:flex;min-height:62px;align-items:center;gap:6px;background:#050608;touch-action:pan-y;transform:translate3d(0,0,0);transition:transform .22s cubic-bezier(.2,.72,.3,1)}
 .home-playlist-song-swipe.is-armed .home-playlist-song-delete,.home-playlist-song-swipe.is-removing .home-playlist-song-delete{background:#ff413d}
 .home-playlist-song-swipe.is-removing{max-height:0;opacity:0;pointer-events:none}
@@ -192,7 +192,7 @@
 .home-playlist-action-round:active,.home-playlist-member-add:active{transform:scale(.94)}
 .home-playlist-actions .home-playlist-chip{background:transparent;font-weight:var(--weight-control)}
 .home-playlist-actions .home-playlist-chip--icon{width:46px;height:46px;font-weight:var(--weight-control)}
-.home-playlist-add-row{display:flex;width:calc(100% - 24px);min-height:62px;margin:0 12px;padding:0;align-items:center;gap:14px;border:0;border-bottom:1px solid rgba(154,167,185,.105);background:transparent;color:var(--text-primary);text-align:left;cursor:pointer}
+.home-playlist-add-row{display:flex;width:calc(100% - 24px);min-height:62px;margin:0 12px;padding:0;align-items:center;gap:14px;border:0;background:transparent;color:var(--text-primary);text-align:left;cursor:pointer}
 .home-playlist-add-row span{display:grid;width:50px;height:50px;flex:0 0 50px;place-items:center;border-radius:6px;background:var(--ui-control);font-size:34px;font-weight:300}
 .home-playlist-add-row strong{font-size:15px;font-weight:var(--weight-title)}
 .home-playlist-songs{padding-bottom:16px}
@@ -366,3 +366,53 @@
 .is-repertoire-picker .add-song-event-heading .event-song-artwork-frame{display:grid;position:relative;flex:0 0 52px;width:52px;height:52px;margin:0;overflow:hidden;border:0;border-radius:7px;background:var(--ui-artwork)}
 .is-repertoire-picker .add-song-event-heading .event-song-artwork-frame .roudy-artwork-placeholder{position:relative;display:grid;width:100%;height:100%;margin:0;place-items:center}
 .is-repertoire-picker .add-song-event-heading .event-song-artwork-frame .roudy-artwork-note{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%)}
+
+/* Pull down at the top to reveal the playlist-local search. */
+.home-playlist-search-reveal{--search-reveal:0;box-sizing:border-box;width:100%;height:calc(92px * var(--search-reveal));opacity:var(--search-reveal);overflow:visible;flex-shrink:0;transition:height 260ms cubic-bezier(.22,.8,.3,1),opacity 180ms ease;padding-top:0;overflow-anchor:none}
+.home-playlist-search-reveal.is-dragging,.home-playlist-search-reveal.is-scroll-linked{transition:none}
+.home-playlist-search-reveal[inert]{pointer-events:none}
+.home-playlist-search-field{transform:translateY(calc(-68px * (1 - var(--search-reveal)))) scale(calc(.97 + .03 * var(--search-reveal)));transform-origin:center top;transition:transform 260ms cubic-bezier(.22,.8,.3,1)}
+.is-dragging .home-playlist-search-field,.is-scroll-linked .home-playlist-search-field{transition:none}
+.home-playlist-view{overflow-anchor:none}
+.home-playlist-search-field{display:flex;align-items:center;gap:10px;height:44px;margin-top:24px;padding:0 12px;border-radius:8px;background:rgba(255,255,255,.1);color:var(--ui-text-primary,#f3f4f6)}
+.home-playlist-search-field svg{width:20px;height:20px;flex-shrink:0;fill:none;stroke:currentColor;stroke-width:1.8}
+.home-playlist-search-field input{width:100%;min-width:0;padding:0;border:0;background:transparent;color:inherit;font:inherit;font-size:16px;outline:none;box-shadow:none;-webkit-appearance:none}
+.home-playlist-search-field input::placeholder{color:inherit;opacity:.72}
+.home-playlist-search-field input::-webkit-search-cancel-button{display:none}
+.home-playlist-search-field button{border:0;background:transparent;color:inherit;min-width:32px;min-height:44px;font-size:24px}
+.home-playlist-search-field:focus-within{outline:1px solid rgba(255,255,255,.25);outline-offset:2px}
+.home-playlist-search-empty{padding:24px 20px;color:var(--ui-text-secondary,#a1a1a6);text-align:center}
+@media(prefers-reduced-motion:reduce){.home-playlist-search-reveal,.home-playlist-search-field{transition:none;transform:none}}
+
+/* One continuous playlist surface, gradually darkened by scroll position. */
+.home-playlist-view{background:var(--playlist-scroll-surface,var(--ui-background))}
+.home-playlist-song{background:transparent}
+.home-playlist-song-delete{clip-path:inset(0 0 0 calc(100% - var(--playlist-swipe-distance,0px)))}
+.home-playlist-song-swipe.is-removing .home-playlist-song-delete{clip-path:none}
+.home-playlist-view.has-cover::after{background:linear-gradient(180deg,rgba(4,5,7,.16) 0%,rgba(8,9,11,.32) 30%,rgba(10,10,11,.78) 52%,var(--playlist-scroll-surface,var(--ui-background)) 88%)}
+
+/* Home light reaches the second playlist and moves as one quiet background. */
+#view-main[data-active-tab="musicas"]:has(#pane-musicas[data-home-view="home"])>.playlist-hero-backdrop{
+  height:var(--home-light-height,540px);opacity:var(--playlist-backdrop-opacity,1);
+  -webkit-mask-image:linear-gradient(#000 0%,rgba(0,0,0,.9) 38%,rgba(0,0,0,.45) 72%,transparent 100%);
+  mask-image:linear-gradient(#000 0%,rgba(0,0,0,.9) 38%,rgba(0,0,0,.45) 72%,transparent 100%);
+}
+#view-main[data-active-tab="musicas"]:has(#pane-musicas[data-home-view="home"])>.playlist-hero-backdrop::before{
+  animation:roudy-home-light-drift 12s ease-in-out infinite alternate;
+}
+#pane-musicas[data-home-view="home"] .home-playlists{background:transparent}
+@keyframes roudy-home-light-drift{
+  from{transform:translate3d(-1%,var(--playlist-backdrop-y,0px),0) scale(1.04)}
+  to{transform:translate3d(1%,calc(var(--playlist-backdrop-y,0px) + 6px),0) scale(1.06)}
+}
+@media(prefers-reduced-motion:reduce){
+  #view-main[data-active-tab="musicas"]:has(#pane-musicas[data-home-view="home"])>.playlist-hero-backdrop::before{animation:none;transform:none}
+}
+
+/* Keep the playlist confirmation visible independently of list length. */
+.event-admin-sheet:has(>.playlist-picker){display:flex;flex-direction:column;overflow:hidden}
+.event-admin-sheet>.playlist-picker{height:0;min-height:0;flex:1 1 auto;overflow:hidden}
+.event-admin-sheet>.playlist-picker>.playlist-picker-header{flex-shrink:0}
+.event-admin-sheet>.playlist-picker>.playlist-picker-scroll{flex:1 1 auto;min-height:0;padding-bottom:24px;overflow-y:auto}
+.event-admin-sheet>.playlist-picker>.playlist-picker-footer{position:relative;inset:auto;flex:0 0 auto;padding:12px 16px max(12px,env(safe-area-inset-bottom));background:var(--picker-bg);z-index:2}
+.event-admin-sheet>.playlist-picker>.playlist-picker-footer button{min-width:136px;min-height:48px;background:var(--roudy-electric-blue,#0789e7);color:var(--text-primary);border:0}

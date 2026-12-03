@@ -284,6 +284,22 @@
     return update(owner, id, (playlist) => ({ ...playlist, items: playlist.items.filter((item) => item.id !== String(itemId)) }));
   }
 
+  // Embedded songs are independent copies (including shared playlists).
+  // Only library-backed references follow the library deletion.
+  function removeLibrarySong(owner, song) {
+    const ids = new Set([song?.id, song?.librarySync?.clientId].filter(value => value != null).map(String));
+    let changed = false;
+    const playlists = all(owner).map(playlist => {
+      const items = playlist.items.filter(item => item.song || !ids.has(String(item.songId)));
+      if (items.length === playlist.items.length) return playlist;
+      changed = true;
+      let next = normalizePlaylist({ ...playlist, items, updatedAt: now() });
+      if (playlist.collaboration && global.playlistCollaboration) next = global.playlistCollaboration.prepare(playlist, next);
+      return next;
+    });
+    return !changed || save(owner, playlists);
+  }
+
   function moveItem(owner, id, itemId, direction) {
     return update(owner, id, (playlist) => {
       const items = [...playlist.items];
@@ -326,6 +342,6 @@
     return () => listeners.delete(listener);
   }
 
-  global.userPlaylists = Object.freeze({ STORAGE_KEY, ready, flush: confirmWrites, confirmWrites, deletions, setDeletions, PLAYBACK_FIELDS, all, replace, list, get, create, setDetails, rename, remove, duplicate, addSong, removeItem, moveItem, setItemPlayback, setItemNotes, setItemContent, setCoverImage, setPinned, cleanPlayback, subscribe });
+  global.userPlaylists = Object.freeze({ STORAGE_KEY, ready, flush: confirmWrites, confirmWrites, deletions, setDeletions, PLAYBACK_FIELDS, all, replace, list, get, create, setDetails, rename, remove, duplicate, addSong, removeItem, removeLibrarySong, moveItem, setItemPlayback, setItemNotes, setItemContent, setCoverImage, setPinned, cleanPlayback, subscribe });
   init();
 })(window);

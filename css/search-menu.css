@@ -164,7 +164,7 @@ body[data-search-open]{overflow:hidden}@media(min-width:768px){.roudy-search-cam
 .roudy-search.is-header-compact:not(.is-active) .roudy-search-header{padding:max(24px,env(safe-area-inset-top)) var(--roudy-search-inline) 14px}
 .roudy-search.is-header-compact:not(.is-active) .roudy-search-title-row{min-height:58px;max-height:58px;overflow:visible;opacity:calc(1 - var(--roudy-search-header-progress));pointer-events:none;transform:translateY(calc(var(--roudy-search-header-progress) * -82px));transition:none}
 .roudy-search.is-header-compact:not(.is-active) .roudy-search-form{position:relative;z-index:1;max-height:none;margin-top:13px;overflow:visible;opacity:1;pointer-events:auto;transform:translateY(calc(var(--roudy-search-header-progress) * -82px));transition:none}
-.roudy-search.is-header-compact:not(.is-active) .roudy-search-form::before{position:absolute;z-index:-1;inset:-14px calc(var(--roudy-search-inline) * -1) -52px;background:linear-gradient(to bottom,var(--ui-background) calc(100% - 36px),rgba(11,11,12,0));pointer-events:none;content:""}
+.roudy-search.is-header-compact:not(.is-active) .roudy-search-form::before{position:absolute;z-index:-1;inset:-14px calc(var(--roudy-search-inline) * -1) -14px;background:var(--ui-background);pointer-events:none;content:""}
 .roudy-search.is-header-compact:not(.is-active) .roudy-search-camera{opacity:calc(1 - var(--roudy-search-header-progress));pointer-events:none;transform:translateY(calc(var(--roudy-search-header-progress) * -82px));transition:none}
 .roudy-search.is-active .roudy-search-header{position:relative;background:var(--ui-background)}
 .roudy-search.is-active .roudy-search-scroll{padding-top:8px}
@@ -257,11 +257,24 @@ body[data-search-open]{overflow:hidden}@media(min-width:768px){.roudy-search-cam
 
 /* Equal planes; a contact shadow below the header provides the depth. */
 .roudy-search.is-active,.roudy-search.is-active .roudy-search-scroll,.roudy-search.is-active .roudy-search-header{background:color-mix(in srgb,var(--ui-background) 60%,var(--ui-surface))}
-.roudy-search.is-active .roudy-search-header::after{
-  content:"";position:absolute;left:0;right:0;top:100%;height:16px;
-  background:linear-gradient(to bottom,rgba(0,0,0,.34) 0%,rgba(0,0,0,.25) 15%,rgba(0,0,0,.12) 40%,rgba(0,0,0,.04) 70%,transparent 100%);
+.roudy-search.is-active .roudy-search-header::after,
+.roudy-search.is-header-compact:not(.is-active) .roudy-search-form::after{
+  content:"";position:absolute;left:0;right:0;top:100%;height:clamp(76px,20vw,104px);
+  /* Long left penumbra, shallower middle and intermediate right falloff.
+     Each layer reaches zero on its own; no common mask flattens the contour. */
+  background:
+    radial-gradient(ellipse 78% 125% at 5% -25%,rgba(0,0,0,.94) 0%,rgba(0,0,0,.83) 20%,rgba(0,0,0,.53) 43%,rgba(0,0,0,.16) 68%,rgba(0,0,0,.025) 85%,rgba(0,0,0,0) 100%),
+    radial-gradient(ellipse 65% 64% at 66% -17%,rgba(0,0,0,.78) 0%,rgba(0,0,0,.49) 24%,rgba(0,0,0,.15) 51%,rgba(0,0,0,.025) 76%,rgba(0,0,0,0) 100%),
+    radial-gradient(ellipse 49% 92% at 109% -25%,rgba(0,0,0,.82) 0%,rgba(0,0,0,.57) 24%,rgba(0,0,0,.23) 49%,rgba(0,0,0,.045) 74%,rgba(0,0,0,0) 100%),
+    linear-gradient(to bottom,rgba(0,0,0,.96) 0%,rgba(0,0,0,.58) 7%,rgba(0,0,0,.17) 20%,rgba(0,0,0,.025) 38%,rgba(0,0,0,0) 60%);
+  -webkit-mask-image:none;
+  mask-image:none;
   pointer-events:none;
 }
+.roudy-search.is-header-compact:not(.is-active) .roudy-search-form::after{
+  left:calc(var(--roudy-search-inline) * -1);right:calc(var(--roudy-search-inline) * -1);top:calc(100% + 14px);
+}
+
 
 /* Local art-direction experiment: two progressively revealed real image layers. */
 .roudy-search-shortcut-blur--deep{
@@ -273,3 +286,34 @@ body[data-search-open]{overflow:hidden}@media(min-width:768px){.roudy-search-cam
 .roudy-search-shortcut--playlists{--card-transition-start:46%;--card-deep-blur:7px}
 .roudy-search-shortcut--medley{--card-transition-start:43%;--card-deep-blur:9px}
 .roudy-search-shortcut--events{--card-transition-start:34%;--card-deep-blur:12px}
+
+/* Full-bleed editorial covers: the artwork is the complete card surface. */
+.roudy-search-shortcut{background:#0b0b0c;grid-template-rows:auto 1fr;color:#fff}
+.roudy-search-shortcut>.roudy-search-shortcut-graphic{position:absolute;inset:0;z-index:0;width:100%;height:100%;object-fit:cover;object-position:center;pointer-events:none}
+.roudy-search-shortcut-art{aspect-ratio:3/2;background:transparent;overflow:visible}
+.roudy-search-shortcut-signature{left:10%;right:10%;bottom:6px;justify-content:flex-start;height:auto;color:#fff;font-size:6cqw;gap:.3em}
+.roudy-search-shortcut-copy{z-index:1;background:transparent;padding:9px 8%;row-gap:4px;column-gap:7px}
+.roudy-search-shortcut-copy small{grid-column:1 / -1;font-size:clamp(12px,3vw,16px);font-weight:var(--weight-control);line-height:1.25;align-items:center;gap:.4em}
+.roudy-search-shortcut-hint{font-size:clamp(11px,2.7vw,14px);color:#fff;line-height:1.3}
+.roudy-search-shortcut-play{width:clamp(21px,5.5vw,30px);color:#17171c}
+.roudy-editorial-count{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip-path:inset(50%);white-space:nowrap}
+
+/* Progressive definition loss in the artwork plane; content stays untouched. */
+.roudy-search-shortcut>.editorial-progressive-blur{position:absolute;inset:0;z-index:0;display:block;border-radius:inherit;pointer-events:none;background:transparent}
+.roudy-search-shortcut>.editorial-progressive-blur--soft{
+  -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
+  -webkit-mask-image:linear-gradient(to bottom,transparent 40%,rgba(0,0,0,.08) 48%,rgba(0,0,0,.32) 58%,rgba(0,0,0,.72) 70%,#000 86%);
+  mask-image:linear-gradient(to bottom,transparent 40%,rgba(0,0,0,.08) 48%,rgba(0,0,0,.32) 58%,rgba(0,0,0,.72) 70%,#000 86%);
+}
+.roudy-search-shortcut>.editorial-progressive-blur--deep{
+  -webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);
+  -webkit-mask-image:linear-gradient(to bottom,transparent 56%,rgba(0,0,0,.06) 64%,rgba(0,0,0,.24) 74%,rgba(0,0,0,.65) 88%,#000 100%);
+  mask-image:linear-gradient(to bottom,transparent 56%,rgba(0,0,0,.06) 64%,rgba(0,0,0,.24) 74%,rgba(0,0,0,.65) 88%,#000 100%);
+}
+.editorial-progressive-blur>img{display:none}
+.roudy-search-shortcut>.roudy-search-shortcut-art{z-index:1}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  .editorial-progressive-blur>img{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center}
+  .editorial-progressive-blur--soft>img{filter:blur(8px)}
+  .editorial-progressive-blur--deep>img{filter:blur(20px)}
+}

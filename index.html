@@ -39,7 +39,7 @@
 <link rel="stylesheet" href="js/account-settings-ui.css?v=2">
 <link rel="stylesheet" href="js/song-lyrics-typography.css?v=5">
 
-<link rel="stylesheet" href="css/song-reading.css?v=20">
+<link rel="stylesheet" href="css/song-reading.css?v=ambient3">
 <link rel="stylesheet" href="css/topbar-labels.css?v=17">
 <link rel="stylesheet" href="css/light-theme.css?v=1">
 <style>
@@ -1008,7 +1008,7 @@ button.song-control-cell{cursor:pointer}.song-control-cell+.song-control-cell{bo
 #view-main .app-account-btn img{box-shadow:0 0 0 1px rgba(255,255,255,.16)}
 .topbar-normal,.topbar-search-mode{display:flex;width:100%;align-items:center;gap:6px}.topbar-search-mode{gap:7px;animation:playlist-search-enter .2s ease-out}.topbar-normal[hidden],.topbar-search-mode[hidden]{display:none!important}
 #app-topbar:has(.topbar-search-mode:not([hidden])){padding-inline:4px 12px;background:#000;backdrop-filter:none;-webkit-backdrop-filter:none}
-#view-main:has(.topbar-search-mode:not([hidden]))>.playlist-hero-backdrop{opacity:0}
+#view-main:has(.topbar-search-mode:not([hidden]))>.playlist-hero-backdrop{display:none}
 .topbar-search-back,.topbar-search-clear{display:grid;width:25px;height:38px;flex:0 0 25px;padding:0;place-items:center;border:0;border-radius:0;background:transparent;color:#f4f5f7;cursor:pointer;transition:opacity .15s,transform .15s}.topbar-search-back:hover{opacity:.72}.topbar-search-back:active,.topbar-search-clear:active{transform:scale(.92)}.topbar-search-back svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}.topbar-search-clear{width:30px;height:30px;flex-basis:30px;color:#aeb6c1;font-size:22px;font-weight:300}.topbar-search-clear[hidden]{display:none}
 .topbar-search-field{display:flex;min-width:0;flex:1;align-items:center;border:0;border-radius:999px;background:#242427;box-shadow:inset 0 1px 0 rgba(255,255,255,.025);transition:background .18s}.topbar-search-field:focus-within{background:#2a2a2e}.topbar-search-input{width:100%;min-width:0;height:34px;padding:0 5px 0 12px;border:0;outline:0;background:transparent;color:#fff;font:inherit;font-size:14px;font-weight:450;caret-color:#fff}.topbar-search-input::placeholder{color:#a5a5aa;opacity:1}
 .topbar-search-input::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none}
@@ -1126,15 +1126,39 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}html{overscroll
 #pane-setlists .sl-info{grid-column:3;grid-row:1;min-width:0;max-width:100%}
 #pane-setlists .event-disclosure{grid-column:4;grid-row:1;min-width:0;max-width:100%}
 #pane-setlists .event-card-unread{position:absolute}
+
+/* One audio control in the heading; diagrams themselves are the touch targets. */
+#chord-strip .chord-figure.chord-preview-play{position:relative;inset:auto;left:auto;bottom:auto;transform:none;display:grid;place-items:center;width:auto;height:auto;min-width:44px;min-height:44px;padding:0;border:0;border-radius:0;background:transparent;color:inherit;transition:transform 120ms ease;-webkit-tap-highlight-color:transparent}
+#chord-strip .chord-figure.chord-preview-play:active{transform:scale(.96)}
+#chord-strip .chord-card{border-radius:14px;transition:background-color 120ms ease}
+#view-detail #chord-strip .chord-card:has(.is-selected){background:var(--ui-surface,#191A1C)!important;box-shadow:none}
+#chord-strip .is-selected .chord-fingering-dot{fill:var(--chord-color)}
+#chord-strip .keyboard-card{--keyboard-note-color:#8CCBFF;--keyboard-note-label:var(--roudy-navy,#052044)}
+#chord-strip .keyboard-card:has(.is-selected){--keyboard-note-color:var(--roudy-deep-blue,#07599E);--keyboard-note-label:#fff}
+#chord-strip .chord-preview-play:focus-visible{outline:2px solid var(--roudy-electric-blue,#0789e7);outline-offset:3px}
+.chord-sound-toggle{display:grid;place-items:center;width:44px;height:44px;padding:10px;border:0;background:transparent;color:var(--text-secondary,#a1a1a6);cursor:pointer;transition:transform 120ms ease}
+.chord-sound-toggle svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.chord-sound-toggle:active{transform:scale(.92)}
+.chord-sound-toggle[aria-pressed="true"]{color:var(--roudy-electric-blue,#0789e7)}
+.chord-sound-muted,.chord-sound-toggle[aria-pressed="false"] .chord-sound-waves{display:none}
+.chord-sound-toggle[aria-pressed="false"] .chord-sound-muted{display:block}
+@media(prefers-reduced-motion:reduce){#chord-strip .chord-preview-play,.chord-sound-toggle,#chord-strip .chord-card{transition:none}#chord-strip .chord-preview-play:active,.chord-sound-toggle:active{transform:none}}
+
+#detail-title .roudy-marquee-label{display:inline-block;white-space:nowrap;vertical-align:top}
+#view-detail #detail-title.has-marquee{text-overflow:clip;text-align:left}
+#detail-title.has-marquee .roudy-marquee-label{will-change:transform}
+@media(prefers-reduced-motion:reduce){#detail-title .roudy-marquee-label{will-change:auto}}
+
+#inst-modal .instrument-guitar-icon .musical-role-icon,#inst-modal .instrument-ukulele-icon{filter:url(#instrument-stroke-weight)}
 </style>
-<link rel="stylesheet" href="css/editorial-typography.css?v=4">
+<link rel="stylesheet" href="css/editorial-typography.css?v=6">
 <link rel="stylesheet" href="css/roudy-color-system-preview.css?v=26">
 <link rel="stylesheet" href="css/roudy-forms.css?v=12">
 <link rel="stylesheet" href="js/medley-editor.css?v=33">
 <link rel="stylesheet" href="css/responsive.css?v=1">
-<link rel="stylesheet" href="css/home-playlists.css?v=48">
+<link rel="stylesheet" href="css/home-playlists.css?v=62">
 <link rel="stylesheet" href="css/login-gate.css?v=23">
-<link rel="stylesheet" href="css/search-menu.css?v=87">
+<link rel="stylesheet" href="css/search-menu.css?v=98">
 <link rel="stylesheet" href="css/stage-mode-reference.css?v=20">
 <link rel="stylesheet" href="css/song-section-heading.css?v=1">
 <link rel="stylesheet" href="css/study-song-navigation.css?v=10">
@@ -1170,6 +1194,7 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}html{overscroll
   </style>
 </head>
 <body>
+<svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute;pointer-events:none"><defs><filter id="instrument-stroke-weight" x="-12%" y="-12%" width="124%" height="124%" color-interpolation-filters="sRGB"><feMorphology in="SourceGraphic" operator="dilate" radius="0.35"/></filter></defs></svg>
 <section class="login-gate" id="login-gate" aria-label="Acesso ao ROUDY">
   <div class="login-gate-card">
     <div class="login-people" aria-hidden="true"><span style="--portrait:url(/assets/login/portrait-1.webp);--portrait-position:70% 55%;--portrait-size:110%"></span><span style="--portrait:url(/assets/login/musician-medley.webp);--portrait-position:48% 48%;--portrait-size:160%"></span><span style="--portrait:url(/assets/login/musicians-1.webp);--portrait-position:54% 32%;--portrait-size:250%"></span><span style="--portrait:url(/assets/login/musician-bass.webp);--portrait-position:43% 48%;--portrait-size:160%"></span><span style="--portrait:url(/assets/login/musician-live.webp);--portrait-position:42% 48%;--portrait-size:165%"></span><span style="--portrait:url(/assets/login/portrait-3.webp);--portrait-position:48% 55%;--portrait-size:112%"></span><span style="--portrait:url(/assets/login/musicians-4.webp);--portrait-position:76% 27%;--portrait-size:300%"></span><span style="--portrait:url(/assets/login/drummer-original.webp);--portrait-position:45% 40%;--portrait-size:200% 150%"></span><span style="--portrait:url(/assets/login/portrait-4.webp);--portrait-position:35% 55%;--portrait-size:112%"></span><span style="--portrait:url(/assets/login/musicians-3.webp);--portrait-position:74% 32%;--portrait-size:270%"></span><span style="--portrait:url(/assets/login/portrait-5.webp);--portrait-position:40% 55%;--portrait-size:120%"></span><span style="--portrait:url(/assets/login/musicians-4.webp);--portrait-position:42% 41%;--portrait-size:300%"></span><span style="--portrait:url(/assets/login/musicians-3.webp);--portrait-position:12% 15%;--portrait-size:260%"></span><span style="--portrait:url(/assets/login/musician-piano.webp);--portrait-position:43% 48%;--portrait-size:160%"></span><span style="--portrait:url(/assets/login/musicians-6.webp);--portrait-position:68% 58%;--portrait-size:125%"></span></div>
@@ -1318,34 +1343,34 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}html{overscroll
         <h2 class="roudy-search-section-title">Explorar no ROUDY</h2>
         <div class="roudy-search-explore">
           <button data-keep-colors class="roudy-search-shortcut roudy-search-shortcut--music" type="button" onclick="roudySearchMenu.shortcut('music')" aria-label="Explorar músicas" aria-describedby="roudy-search-music-meta">
-            <span class="roudy-search-shortcut-art"><img class="roudy-search-shortcut-graphic" src="assets/search/musicas-album.webp" onerror="this.onerror=null;this.src='assets/search/musicas-album.svg'" alt=""><span class="roudy-search-shortcut-blur" aria-hidden="true"><img src="assets/search/musicas-album.webp" onerror="this.onerror=null;this.src='assets/search/musicas-album.svg'" alt=""></span><span class="roudy-search-shortcut-blur roudy-search-shortcut-blur--deep" aria-hidden="true"><img src="assets/search/musicas-album.webp" onerror="this.onerror=null;this.src='assets/search/musicas-album.svg'" alt=""></span><span class="roudy-search-shortcut-fusion" aria-hidden="true"></span><strong class="roudy-search-shortcut-signature"><span class="roudy-search-shortcut-rd" aria-hidden="true"></span><span>Músicas</span></strong></span>
+            <img class="roudy-search-shortcut-graphic" src="assets/search/musicas-editorial-20261202.webp" onerror="this.onerror=null;this.src='assets/search/musicas-editorial-20261202.jpg'" alt=""><span class="editorial-progressive-blur editorial-progressive-blur--soft" aria-hidden="true"><img src="assets/search/musicas-editorial-20261202.webp" onerror="this.onerror=null;this.src='assets/search/musicas-editorial-20261202.jpg'" alt=""></span><span class="editorial-progressive-blur editorial-progressive-blur--deep" aria-hidden="true"><img src="assets/search/musicas-editorial-20261202.webp" onerror="this.onerror=null;this.src='assets/search/musicas-editorial-20261202.jpg'" alt=""></span><span class="roudy-search-shortcut-art"><strong class="roudy-search-shortcut-signature"><span class="roudy-search-shortcut-rd" aria-hidden="true"></span><span>ROUDY</span></strong></span>
             <span class="roudy-search-shortcut-copy">
-              <small><svg viewBox="26 27 42 64" aria-hidden="true"><path style="fill:currentColor;stroke:none" d="M 47 34 L 61 31 C 62.5 30.7 63.5 31.4 63.5 33 L 63.5 43 C 63.5 44.5 62.5 45 61 45.4 L 49 48 C 47.7 48.3 47.5 49 47.5 50.5 L 47.5 74 C 47.5 82 42.2 86.2 36.5 86.2 C 31.3 86.2 28.8 82.4 29.9 77.3 C 31 72.6 36.3 70.5 42.3 68.5 C 43.5 68.1 44 67.2 44 65.6 L 44 38 C 44 35.5 44.9 34.5 47 34 Z"/></svg><span id="roudy-search-music-meta">Carregando…</span></small>
-              <span class="roudy-search-shortcut-hint">Prontas para praticar</span>
+              <small><svg viewBox="26 27 42 64" aria-hidden="true"><path style="fill:currentColor;stroke:none" d="M 47 34 L 61 31 C 62.5 30.7 63.5 31.4 63.5 33 L 63.5 43 C 63.5 44.5 62.5 45 61 45.4 L 49 48 C 47.7 48.3 47.5 49 47.5 50.5 L 47.5 74 C 47.5 82 42.2 86.2 36.5 86.2 C 31.3 86.2 28.8 82.4 29.9 77.3 C 31 72.6 36.3 70.5 42.3 68.5 C 43.5 68.1 44 67.2 44 65.6 L 44 38 C 44 35.5 44.9 34.5 47 34 Z"/></svg><span>Músicas</span><span class="roudy-editorial-count" id="roudy-search-music-meta">Carregando…</span></small>
+              <span class="roudy-search-shortcut-hint">Explore e pratique suas músicas</span>
               <span class="roudy-search-shortcut-play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 6.5 18 12l-9 5.5Z"/></svg></span>
             </span>
           </button>
           <button data-keep-colors class="roudy-search-shortcut roudy-search-shortcut--playlists" type="button" onclick="roudySearchMenu.shortcut('playlist')" aria-label="Abrir playlists" aria-describedby="roudy-search-playlists-meta">
-            <span class="roudy-search-shortcut-art"><img class="roudy-search-shortcut-graphic" src="assets/search/playlists-album.webp" onerror="this.onerror=null;this.src='assets/search/playlists-album.svg'" alt=""><span class="roudy-search-shortcut-blur" aria-hidden="true"><img src="assets/search/playlists-album.webp" onerror="this.onerror=null;this.src='assets/search/playlists-album.svg'" alt=""></span><span class="roudy-search-shortcut-blur roudy-search-shortcut-blur--deep" aria-hidden="true"><img src="assets/search/playlists-album.webp" onerror="this.onerror=null;this.src='assets/search/playlists-album.svg'" alt=""></span><span class="roudy-search-shortcut-fusion" aria-hidden="true"></span><strong class="roudy-search-shortcut-signature"><span class="roudy-search-shortcut-rd" aria-hidden="true"></span><span>Playlists</span></strong></span>
+            <img class="roudy-search-shortcut-graphic" src="assets/search/playlists-editorial-20261202.webp" onerror="this.onerror=null;this.src='assets/search/playlists-editorial-20261202.jpg'" alt=""><span class="editorial-progressive-blur editorial-progressive-blur--soft" aria-hidden="true"><img src="assets/search/playlists-editorial-20261202.webp" onerror="this.onerror=null;this.src='assets/search/playlists-editorial-20261202.jpg'" alt=""></span><span class="editorial-progressive-blur editorial-progressive-blur--deep" aria-hidden="true"><img src="assets/search/playlists-editorial-20261202.webp" onerror="this.onerror=null;this.src='assets/search/playlists-editorial-20261202.jpg'" alt=""></span><span class="roudy-search-shortcut-art"><strong class="roudy-search-shortcut-signature"><span class="roudy-search-shortcut-rd" aria-hidden="true"></span><span>ROUDY</span></strong></span>
             <span class="roudy-search-shortcut-copy">
-              <small><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6h10M2 10h10M2 14h7"/><path style="fill:currentColor;stroke:none" d="M16 4.5 23 3v6l-5 1.1v7.4c0 2.3-1.5 3.8-3.5 3.8-1.6 0-2.6-1-2.3-2.5.3-1.4 1.9-2.2 3.8-2.7Z"/></svg><span id="roudy-search-playlists-meta">Carregando…</span></small>
+              <small><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6h10M2 10h10M2 14h7"/><path style="fill:currentColor;stroke:none" d="M16 4.5 23 3v6l-5 1.1v7.4c0 2.3-1.5 3.8-3.5 3.8-1.6 0-2.6-1-2.3-2.5.3-1.4 1.9-2.2 3.8-2.7Z"/></svg><span>Playlists</span><span class="roudy-editorial-count" id="roudy-search-playlists-meta">Carregando…</span></small>
               <span class="roudy-search-shortcut-hint">Organize suas músicas</span>
               <span class="roudy-search-shortcut-play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 6.5 18 12l-9 5.5Z"/></svg></span>
             </span>
           </button>
           <button data-keep-colors class="roudy-search-shortcut roudy-search-shortcut--medley" type="button" onclick="roudySearchMenu.shortcut('medley')" aria-label="Abrir Medley" aria-describedby="roudy-search-medley-meta">
-            <span class="roudy-search-shortcut-art"><img class="roudy-search-shortcut-graphic" src="assets/search/medley-album.webp" onerror="this.onerror=null;this.src='assets/search/medley-album.svg'" alt=""><span class="roudy-search-shortcut-blur" aria-hidden="true"><img src="assets/search/medley-album.webp" onerror="this.onerror=null;this.src='assets/search/medley-album.svg'" alt=""></span><span class="roudy-search-shortcut-blur roudy-search-shortcut-blur--deep" aria-hidden="true"><img src="assets/search/medley-album.webp" onerror="this.onerror=null;this.src='assets/search/medley-album.svg'" alt=""></span><span class="roudy-search-shortcut-fusion" aria-hidden="true"></span><strong class="roudy-search-shortcut-signature"><span class="roudy-search-shortcut-rd" aria-hidden="true"></span><span>Medleys</span></strong></span>
+            <img class="roudy-search-shortcut-graphic" src="assets/search/medley-editorial-20261202.webp" onerror="this.onerror=null;this.src='assets/search/medley-editorial-20261202.jpg'" alt=""><span class="editorial-progressive-blur editorial-progressive-blur--soft" aria-hidden="true"><img src="assets/search/medley-editorial-20261202.webp" onerror="this.onerror=null;this.src='assets/search/medley-editorial-20261202.jpg'" alt=""></span><span class="editorial-progressive-blur editorial-progressive-blur--deep" aria-hidden="true"><img src="assets/search/medley-editorial-20261202.webp" onerror="this.onerror=null;this.src='assets/search/medley-editorial-20261202.jpg'" alt=""></span><span class="roudy-search-shortcut-art"><strong class="roudy-search-shortcut-signature"><span class="roudy-search-shortcut-rd" aria-hidden="true"></span><span>ROUDY</span></strong></span>
             <span class="roudy-search-shortcut-copy">
-              <small><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/><path d="M6.5 12a5.5 5.5 0 0 1 5.5-5.5M17.5 12a5.5 5.5 0 0 1-5.5 5.5"/></svg><span id="roudy-search-medley-meta">Carregando…</span></small>
+              <small><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/><path d="M6.5 12a5.5 5.5 0 0 1 5.5-5.5M17.5 12a5.5 5.5 0 0 1-5.5 5.5"/></svg><span>Medleys</span><span class="roudy-editorial-count" id="roudy-search-medley-meta">Carregando…</span></small>
               <span id="roudy-search-medley-hint" class="roudy-search-shortcut-hint">Explore seus medleys</span>
               <span class="roudy-search-shortcut-play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 6.5 18 12l-9 5.5Z"/></svg></span>
             </span>
           </button>
           <button data-keep-colors class="roudy-search-shortcut roudy-search-shortcut--events" type="button" onclick="roudySearchMenu.shortcut('events')" aria-label="Abrir eventos" aria-describedby="roudy-search-events-meta">
-            <span class="roudy-search-shortcut-art"><img class="roudy-search-shortcut-graphic" src="assets/search/eventos-album.webp" onerror="this.onerror=null;this.src='assets/search/eventos-album.svg'" alt=""><span class="roudy-search-shortcut-blur" aria-hidden="true"><img src="assets/search/eventos-album.webp" onerror="this.onerror=null;this.src='assets/search/eventos-album.svg'" alt=""></span><span class="roudy-search-shortcut-blur roudy-search-shortcut-blur--deep" aria-hidden="true"><img src="assets/search/eventos-album.webp" onerror="this.onerror=null;this.src='assets/search/eventos-album.svg'" alt=""></span><span class="roudy-search-shortcut-fusion" aria-hidden="true"></span><strong class="roudy-search-shortcut-signature"><span class="roudy-search-shortcut-rd" aria-hidden="true"></span><span>Eventos</span></strong></span>
+            <img class="roudy-search-shortcut-graphic" src="assets/search/eventos-editorial-20261202.webp" onerror="this.onerror=null;this.src='assets/search/eventos-editorial-20261202.jpg'" alt=""><span class="editorial-progressive-blur editorial-progressive-blur--soft" aria-hidden="true"><img src="assets/search/eventos-editorial-20261202.webp" onerror="this.onerror=null;this.src='assets/search/eventos-editorial-20261202.jpg'" alt=""></span><span class="editorial-progressive-blur editorial-progressive-blur--deep" aria-hidden="true"><img src="assets/search/eventos-editorial-20261202.webp" onerror="this.onerror=null;this.src='assets/search/eventos-editorial-20261202.jpg'" alt=""></span><span class="roudy-search-shortcut-art"><strong class="roudy-search-shortcut-signature"><span class="roudy-search-shortcut-rd" aria-hidden="true"></span><span>ROUDY</span></strong></span>
             <span class="roudy-search-shortcut-copy">
-              <small><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v15H3z M3 10h18 M7 3v5 M17 3v5 M8 14h1m6 0h1m-8 3h1m6 0h1"/></svg><span id="roudy-search-events-meta">Carregando…</span></small>
-              <span class="roudy-search-shortcut-hint">Ver repertório</span>
+              <small><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v15H3z M3 10h18 M7 3v5 M17 3v5 M8 14h1m6 0h1m-8 3h1m6 0h1"/></svg><span>Eventos</span><span class="roudy-editorial-count" id="roudy-search-events-meta">Carregando…</span></small>
+              <span class="roudy-search-shortcut-hint">Gerencie repertórios, ensaios e escalas</span>
               <span class="roudy-search-shortcut-play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 6.5 18 12l-9 5.5Z"/></svg></span>
             </span>
           </button>
@@ -1400,7 +1425,7 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}html{overscroll
     <div id="chord-diagrams-section" style="background:var(--bg2);border-bottom:1px solid var(--border);">
       <div class="chord-section-header">
         <button type="button" id="study-panel-toggle" class="study-panel-toggle" onclick="toggleStudyPanel()" aria-label="Recolher painel de acordes" aria-expanded="true" aria-controls="study-panel-content"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg></button>
-        <span class="chord-section-title">Acordes</span>
+        <span class="chord-section-title">Acordes</span><button type="button" id="chord-sound-toggle" class="chord-sound-toggle" aria-label="Silenciar áudio dos acordes" aria-pressed="true" onclick="toggleChordSound()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path class="chord-sound-waves" d="M15 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/><path class="chord-sound-muted" d="m16 9 5 6m0-6-5 6"/></svg></button>
       </div>
       <div id="study-panel-content">
       <div id="chord-strip"></div>
@@ -1582,6 +1607,9 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}html{overscroll
 <script src="js/event-share.js?v=6"></script>
 <script src="js/preparation-receipts.js?v=1"></script>
 <script src="js/contextual-copy.js?v=9"></script>
+<script src="js/context-card-presentation.js?v=1"></script>
+<script src="js/context-card-reveal.js?v=1"></script>
+<script src="js/song-title-marquee.js?v=1"></script>
 <script src="js/context-delivery.js?v=2"></script>
 <script src="js/context-acknowledgements.js?v=2"></script>
 <script src="js/context-history.js?v=3"></script>
@@ -1597,9 +1625,9 @@ window.roudyLoadScript=(function(){const pending={};return function(src){if(!pen
 window.roudyQrLibs={code:()=>window.QRCode?Promise.resolve():window.roudyLoadScript("js/vendor/qrcode.min.js?v=1")};
 </script>
  <script src="js/notification-center.js?v=9"></script>
-<script src="js/user-playlists.js?v=9"></script>
+<script src="js/user-playlists.js?v=10"></script>
 <script src="js/song-share.js?v=3"></script>
- <script src="js/home-playlists.js?v=47"></script>
+ <script src="js/home-playlists.js?v=60"></script>
 <script src="js/playlist-collaboration.js?v=4"></script>
 <script src="js/personal-playlist-sync.js?v=6"></script>
 <script>try{personalPlaylistSync.start();}catch(error){console.error(error);}</script>
@@ -2157,18 +2185,28 @@ function getChordData(name){
 
 function chordPreviewFigure(markup,name){
   if(!window.AudioContext&&!window.webkitAudioContext)return markup;
-  return `<div class="chord-figure">${markup}<button type="button" class="chord-preview-play" data-chord-preview="${eventEsc(name)}" aria-label="Ouvir acorde ${eventEsc(name)}"><span class="chord-preview-play-icon" aria-hidden="true"></span></button></div>`;
+  return `<button type="button" class="chord-figure chord-preview-play" data-chord-preview="${eventEsc(name)}" aria-label="Selecionar e ouvir acorde ${eventEsc(name)}" aria-pressed="false">${markup}</button>`;
 }
 
+let chordSoundEnabled=true;
+function toggleChordSound(){
+  chordSoundEnabled=!chordSoundEnabled;
+  const button=document.getElementById('chord-sound-toggle');
+  button.setAttribute('aria-pressed',String(chordSoundEnabled));
+  button.setAttribute('aria-label',chordSoundEnabled?'Silenciar áudio dos acordes':'Ativar áudio dos acordes');
+  if(!chordSoundEnabled)chordPreview.stop();
+}
 document.getElementById('chord-strip').addEventListener('click',async event=>{
   const button=event.target.closest('.chord-preview-play');
   if(!button)return;
+  document.querySelectorAll('#chord-strip .chord-preview-play').forEach(item=>{const selected=item===button;item.classList.toggle('is-selected',selected);item.setAttribute('aria-pressed',String(selected));});
+  if(!chordSoundEnabled)return;
   if(button.classList.contains('is-playing')||button.classList.contains('is-loading')){chordPreview.stop();return;}
   const name=button.dataset.chordPreview,diagram=getChordData(name);
   const played=await chordPreview.play(diagram,instrumentDefinitions.get(currentInstrument),selectedCapo,state=>{
     button.classList.toggle('is-playing',state==='playing');
     button.classList.toggle('is-loading',state==='loading');
-    button.setAttribute('aria-label',(state==='playing'?'Pausar acorde ':state==='loading'?'Cancelar áudio do acorde ':'Ouvir acorde ')+name);
+    button.setAttribute('aria-label',(state==='playing'?'Pausar acorde ':state==='loading'?'Cancelar áudio do acorde ':'Selecionar e ouvir acorde ')+name);
   },{allowPlaybackSession:!smartScrollController.isActive()&&!document.getElementById('btn-smart-scroll')?.disabled});
   if(played===false&&button.isConnected)showToast('Não foi possível tocar o acorde. Confira a saída de áudio e tente novamente.');
 });
@@ -2223,7 +2261,7 @@ function drawPianoSVG(noteString, name){
   // white keys
   whites.forEach((note,i)=>{
     const on=notes.has(note);
-    g+=`<rect x="${1+i*WKW}" y="0" width="${WKW-1.5}" height="${WKH}" rx="3" fill="${on?'#d97757':'#e9edef'}" stroke="#3a4042" stroke-width="1"/>`;
+    g+=`<rect x="${1+i*WKW}" y="0" width="${WKW-1.5}" height="${WKH}" rx="3" fill="${on?'var(--roudy-deep-blue,#07599E)':'#e9edef'}" stroke="#3a4042" stroke-width="1"/>`;
     g+=`<text x="${1+i*WKW+WKW/2}" y="${WKH-4}" fill="${on?'#fff':'#999'}" font-size="8" text-anchor="middle" font-family="Arial" font-weight="${on?'bold':'normal'}">${note}</text>`;
     if(on) g+=`<circle cx="${1+i*WKW+WKW/2}" cy="${WKH-16}" r="8" fill="rgba(0,0,0,0.2)"/>`;
   });
@@ -2231,7 +2269,7 @@ function drawPianoSVG(noteString, name){
   blacks.forEach(({n,p})=>{
     const on=notes.has(n);
     const x=1+p*WKW-BKW/2;
-    g+=`<rect x="${x}" y="0" width="${BKW}" height="${BKH}" rx="2" fill="${on?'#d97757':'#2a2a2a'}" stroke="${on?'#b05030':'#111'}" stroke-width="0.5"/>`;
+    g+=`<rect x="${x}" y="0" width="${BKW}" height="${BKH}" rx="2" fill="${on?'var(--roudy-deep-blue,#07599E)':'#2a2a2a'}" stroke="${on?'var(--roudy-deep-blue,#07599E)':'#111'}" stroke-width="0.5"/>`;
     if(on) g+=`<text x="${x+BKW/2}" y="${BKH-4}" fill="#fff" font-size="7" text-anchor="middle" font-family="Arial" font-weight="bold">${n.replace('#','#')}</text>`;
   });
   return `<div class="chord-card" style="min-width:${scaledDiagramSize(totalW+22)}px;">
@@ -2247,7 +2285,7 @@ function drawValidatedFrettedSVG(data,name){
   const padLeft=baseFret>1?24:15, padRight=15, markerHeight=22;
   const gridWidth=(courses-1)*spacing, gridTop=markerHeight+5, gridHeight=shownFrets*fretHeight;
   const width=padLeft+gridWidth+padRight, height=gridTop+gridHeight+26;
-  let svg=`<rect width="${width}" height="${height}" rx="10" fill="#000"/>`;
+  let svg='';
   if(baseFret===1) svg+=`<rect x="${padLeft}" y="${gridTop-3}" width="${gridWidth}" height="4" rx="2" fill="#f8fafc"/>`;
   else svg+=`<text x="${padLeft-5}" y="${gridTop+14}" fill="#cbd5e1" font-size="11" text-anchor="end" font-family="Inter,Arial">${baseFret}ª</text>`;
   for(let fret=0;fret<=shownFrets;fret++) svg+=`<line x1="${padLeft}" y1="${gridTop+fret*fretHeight}" x2="${padLeft+gridWidth}" y2="${gridTop+fret*fretHeight}" stroke="#94a3b8" stroke-width="1.6"/>`;
@@ -2266,7 +2304,7 @@ function drawValidatedFrettedSVG(data,name){
       const y=gridTop+(fret-baseFret)*fretHeight+fretHeight/2;
       const coveredByBarre=(data.barres||[]).some(barre=>barre.finger===fingers[index]&&barre.fret===fret&&index>=barre.start&&index<=barre.end);
       if(coveredByBarre) return;
-      svg+=`<circle cx="${x}" cy="${y}" r="8" fill="#fff"/>`;
+      svg+=`<circle class="chord-fingering-dot" cx="${x}" cy="${y}" r="8" fill="#fff"/>`;
       if(fingers[index]) svg+=`<text x="${x}" y="${y+4}" fill="#11151b" font-size="11" text-anchor="middle" font-family="Inter,Arial" font-weight="800">${fingers[index]}</text>`;
     }
   });
@@ -2279,17 +2317,17 @@ function drawValidatedKeyboardSVG(data,name){
   const whiteNotes=['C','D','E','F','G','A','B'];
   const blackNotes=[{note:'C#',left:26},{note:'D#',left:62},{note:'F#',left:134},{note:'G#',left:170},{note:'A#',left:206}];
   const active=new Set(data.notes), root=data.root, bass=data.bass;
-  const keyColor=(note)=>note===bass&&bass!==root?'#22C55E':note===root?'var(--music-accent)':'#F2A48B';
-  let svg='<rect width="252" height="116" rx="10" fill="#000"/>';
+  const keyColor=()=> 'var(--keyboard-note-color,#8CCBFF)';
+  let svg='';
   whiteNotes.forEach((note,index)=>{
     const on=active.has(note), x=4+index*35;
     svg+=`<rect x="${x}" y="5" width="34" height="96" rx="3" fill="${on?keyColor(note):'#f8fafc'}" stroke="#334155" stroke-width="1.5"/>`;
-    svg+=`<text x="${x+17}" y="94" fill="${on?'#fff':'#475569'}" font-size="11" text-anchor="middle" font-family="Inter,Arial" font-weight="700">${note}</text>`;
+    svg+=`<text x="${x+17}" y="94" fill="${on?'var(--keyboard-note-label,#052044)':'#475569'}" font-size="11" text-anchor="middle" font-family="Inter,Arial" font-weight="700">${note}</text>`;
   });
   blackNotes.forEach(({note,left})=>{
     const on=active.has(note);
     svg+=`<rect x="${left}" y="5" width="22" height="61" rx="3" fill="${on?keyColor(note):'#111827'}" stroke="#020617" stroke-width="1.5"/>`;
-    if(on) svg+=`<text x="${left+11}" y="57" fill="#fff" font-size="9" text-anchor="middle" font-family="Inter,Arial" font-weight="800">${note}</text>`;
+    if(on) svg+=`<text x="${left+11}" y="57" fill="var(--keyboard-note-label,#052044)" font-size="9" text-anchor="middle" font-family="Inter,Arial" font-weight="800">${note}</text>`;
   });
   const diagram=`<svg width="${scaledDiagramSize(252)}" height="${scaledDiagramSize(116)}" viewBox="0 0 252 116" aria-label="Teclas do acorde ${eventEsc(name)}">${svg}</svg>`;
   return `<div class="chord-card keyboard-card" data-instrument="${data.instrumentId}" data-renderer="keyboard"><div class="chord-card-name">${eventEsc(name)}</div>${chordPreviewFigure(diagram,name)}<div class="chord-tuning">${data.notes.join(' · ')}${bass!==root?` · baixo ${bass}`:''}</div></div>`;
@@ -4566,6 +4604,13 @@ async function deleteMusica(id,row,options={}){
   if(song&&currentAuthState.authenticated){
     if(!librarySync.deleteSong(song)){const restored=await commitSongs(previous);renderMusicas();if(restored)showToast('⚠️ Não foi possível registrar a exclusão. A música foi mantida.');return;}
   }else librarySync.schedule();
+  if(song && window.userPlaylists){
+    const owner=window.homePlaylists.ownerId;
+    if(!userPlaylists.removeLibrarySong(owner,song)||!await userPlaylists.confirmWrites()){
+      showToast('Não foi possível atualizar as playlists. Tente novamente.');
+    }
+    window.homePlaylists.refreshCollaboration();
+  }
   closeDetail();
   if(!target||matchMedia('(prefers-reduced-motion: reduce)').matches){renderMusicas();return}
   target.classList.remove('is-revealed');
@@ -4927,8 +4972,9 @@ function activateHomeCardAction(action){
 }
 function dispatchContextEvent(type,action){document.dispatchEvent(new CustomEvent(type,{detail:{fingerprint:action?.fingerprint||null,actionType:action?.actionType||null,eventId:action?.eventId||null}}))}
 function markContextActionPresented(action,copy){
+  const homeVisible=document.getElementById('tab-musicas')?.getAttribute('aria-selected')==='true'&&window.homePlaylists?.view==='home'&&document.getElementById('view-detail')?.style.display!=='flex'&&document.getElementById('view-sd')?.style.display!=='flex';if(!homeVisible)return;
+  contextCardReveal.reveal(document.getElementById('playlist-ai-card'),action,appCurrentUser.id,contextHistory.list(appCurrentUser.id));
   if(window.studyEvidence?.isRecognition(action)){window.studyPreparation?.presented(action,copy);return;}
-  const homeVisible=document.getElementById('tab-musicas')?.getAttribute('aria-selected')==='true'&&document.getElementById('view-detail')?.style.display!=='flex'&&document.getElementById('view-sd')?.style.display!=='flex';if(!homeVisible)return;
   const fingerprint=String(action?.fingerprint||'');if(!fingerprint||presentedContextFingerprints.has(fingerprint))return;
   presentedContextFingerprints.add(fingerprint);contextHistory.presented(action,appCurrentUser.id,null,copy);dispatchContextEvent('context_action_presented',action);
 }
@@ -4954,13 +5000,19 @@ let homeCardRenderSignature='';
 function renderContextualHomeCard(){
   const normal=document.getElementById('playlist-ai-normal'),search=document.getElementById('playlist-ai-search-mode');
   if(!normal||!search||!search.hidden)return;
-  const model=resolveHomeCardContext();
+  const model=contextCardPresentation.present(resolveHomeCardContext());
   if(window.studyEvidence?.isRecognition(model.contextAction)&&!window.studyPreparation?.canPresent(model.contextAction)){window.studyPreparation?.requestPresentation(model.contextAction);return;}
   // Desempenho: se o card já mostra exatamente este conteúdo, não recria botões nem reinicia a animação.
   let signature='';try{signature=JSON.stringify(model);}catch(_error){signature='';}
   if(signature&&signature===homeCardRenderSignature&&normal.isConnected&&document.getElementById('playlist-context-actions')?.childElementCount){if(model.contextAction)markContextActionPresented(model.contextAction,model.contextCopy);return;}
   const card=document.getElementById('playlist-ai-card'),kicker=document.getElementById('playlist-context-kicker'),title=document.getElementById('playlist-ai-title'),editorial=document.getElementById('playlist-context-editorial'),description=document.getElementById('playlist-context-description'),actions=document.getElementById('playlist-context-actions');
   if(!card||!kicker||!title||!editorial||!description||!actions)return;
+  normal.dataset.informationLayout=model.visual?.kind||'standard';
+  let metric=document.getElementById('playlist-context-metric');
+  if(!metric){metric=document.createElement('div');metric.id='playlist-context-metric';metric.className='playlist-context-metric';title.insertAdjacentElement('afterend',metric);}
+  metric.replaceChildren();metric.hidden=!model.visual||model.visual.kind==='editorial';
+  if(model.visual?.kind==='count'){metric.textContent=String(model.visual.value);metric.setAttribute('aria-label',String(model.visual.value));}
+  if(model.visual?.kind==='key'){for(const [value,role] of [[model.visual.before,'before'],['→','arrow'],[model.visual.after,'after']]){const span=document.createElement('span');span.dataset.toneRole=role;span.textContent=value;metric.appendChild(span);}metric.setAttribute('aria-label',`Tom alterado de ${model.visual.before} para ${model.visual.after}`);}
   kicker.textContent=model.kicker;title.textContent=model.title;description.textContent=model.description||'';description.hidden=!model.description;actions.replaceChildren();
   const editorialLines=Array.isArray(model.editorialLines)?model.editorialLines.filter(Boolean):[];
   editorial.replaceChildren(...editorialLines.map(line=>{const span=document.createElement('span');span.className='playlist-ai-editorial-line';span.setAttribute('aria-hidden','true');span.textContent=line;return span;}));
@@ -4970,8 +5022,7 @@ function renderContextualHomeCard(){
   const dismissAction=model.actions.find(action=>action.kind==='context_acknowledge');if(dismissAction){const button=document.createElement('button');button.type='button';button.className='playlist-ai-action playlist-ai-action--secondary';button.textContent=dismissAction.label;button.setAttribute('aria-label','Dispensar esta sugestão');button.addEventListener('click',()=>activateHomeCardAction(dismissAction));actions.appendChild(button);}
   if(model.contextAction)markContextActionPresented(model.contextAction,model.contextCopy);
   card.dataset.artDirection=model.artDirection||'standard';normal.dataset.context=model.context;normal.dataset.typographyVariant=model.typographyVariant||'standard';normal.classList.remove('is-refreshing');homeCardRenderSignature=signature;
-  // Reinicia a animação sem forçar recálculo de layout (antes: void normal.offsetWidth).
-  requestAnimationFrame(()=>requestAnimationFrame(()=>normal.classList.add('is-refreshing')));
+  // Revelation is triggered only by a new, visible contextual fingerprint.
 }
 function eventMemberAvatar(member){return member.avatarUrl?`<img src="${eventEsc(member.avatarUrl)}" alt="">`:eventEsc(eventInitials(member.name));}
 function eventMemberRole(member,leaderId){return String(member.id)!==String(leaderId)&&/^(lider|líder|liderança|lideranca)$/i.test(member.role||'')?'Integrante':member.role;}
@@ -7469,9 +7520,9 @@ function openEventChatStyleMenu(trigger, scope='style'){
 </script>
 <script src="js/event-chat-selection.js?v=4"></script>
 <script src="js/song-search.js?v=2"></script>
-<script src="js/search-menu.js?v=28"></script>
+<script src="js/search-menu.js?v=97"></script>
 <script src="js/android-back.js?v=4"></script>
-<script src="js/pull-refresh.js?v=3"></script>
+<script src="js/pull-refresh.js?v=4"></script>
 <script>
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', function(){
