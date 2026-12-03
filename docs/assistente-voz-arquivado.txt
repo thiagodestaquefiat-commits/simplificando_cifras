@@ -1,0 +1,22 @@
+Assistente de voz — arquivado, não carregado pelo ROUDY
+
+A interface atual não tem botão ou menu do assistente, não baixa seus scripts
+nem ícone e não os inclui no pré-cache. O motor Python não é registrado no Flask
+e não é iniciado pelo servidor de desenvolvimento. A Busca por voz é separada.
+
+O trabalho continua em js/app-assistant.js, js/assistant-*.js,
+backend/voice_assistant/, backend/app/routes/assistant.py, no ícone original
+e nos testes. As preferências salvas não são apagadas.
+
+Para avaliar uma volta em uma branch de desenvolvimento:
+  1. git apply --ignore-space-change --check docs/restaurar-assistente-voz.patch
+  2. git apply --ignore-space-change docs/restaurar-assistente-voz.patch
+  3. Atualize a versão do cache e dos recursos alterados antes de publicar.
+     O patch recoloca os pontos de integração da revisão anterior; se o código
+     tiver mudado, revise os conflitos e os seletores antes de integrar.
+  4. Rode npm run test:assistant e, com a interface reativada, as suítes
+     test:assistant:voice e test:assistant:ui. Revise os testes que afirmam
+     ausência do assistente se a decisão de produto mudar.
+
+Com o assistente arquivado, npm run test:assistant continua testando o motor
+isolado; npm run test:assistant-retired verifica que ele não é carregado no PWA.

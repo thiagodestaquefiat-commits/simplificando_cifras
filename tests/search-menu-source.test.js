@@ -42,8 +42,10 @@ assert.doesNotMatch(js, /Para tocar, revisar e deixar por perto\./, 'a faixa nã
 assert.match(css, /roudy-search-for-you-rail/, 'a faixa é horizontal e própria para mobile');
 assert.match(css, /#0789e7/i);
 assert.match(css, /prefers-reduced-motion/);
-assert.match(sw, /css\/search-menu\.css\?v=86/, 'o cache mantém o CSS atual da busca');
-assert.match(sw, /js\/search-menu\.js\?v=27/, 'o cache deve usar a faixa contextual da Busca');
+const searchStyles = html.match(/href="(css\/search-menu\.css\?v=\d+)"/)?.[1];
+assert.ok(searchStyles && sw.includes(`"./${searchStyles}"`), 'o cache usa o CSS atual da busca');
+const searchScript = html.match(/src="(js\/search-menu\.js\?v=\d+)"/)?.[1];
+assert.ok(searchScript && sw.includes(`"./${searchScript}"`), 'o cache deve usar a mesma versão da Busca que o HTML');
 assert.match(sw, /js\/home-playlists\.js\?v=\d+/, 'o cache deve usar o placeholder de capa atual');
 assert.match(sw, /js\/list-loading\.js\?v=\d+/, 'o cache deve conter o módulo compartilhado de carregamento');
 

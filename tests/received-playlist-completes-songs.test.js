@@ -16,7 +16,7 @@ const context = {
   eventKeyShift: (a, b) => (NOTES.indexOf(root(b)) - NOTES.indexOf(root(a)) + 12) % 12,
   transposeEventChordText: (text, n) => String(text).split("\n").map((l, i) => i % 2 === 0 ? shiftText(l, n) : l).join("\n"),
   commitSongs: (songs) => { committed = songs; return true; },
-  userPlaylists: { create: (owner, name, items) => (created = { id: "p1", name, items }) },
+  userPlaylists: { create: (owner, name, items) => (created = { id: "p1", name, items }), confirmWrites: async () => true },
   closeEventAdminSheet() {}, showToast() {}, songModel: { create: (s) => s },
   document: { addEventListener() {}, getElementById: () => null, querySelector: () => null, querySelectorAll: () => [] },
   location: { search: "", hash: "", href: "https://x/" }, history: { replaceState() {} },
@@ -33,7 +33,8 @@ const received = {
 };
 hp.__setReceivedForTest ? hp.__setReceivedForTest(received) : null;
 assert.ok(hp.saveReceivedFrom, "saveReceivedFrom exportado para teste");
-hp.saveReceivedFrom(received);
+(async () => {
+await hp.saveReceivedFrom(received);
 const song = committed.find((s) => s.id === 7);
 assert.ok(song.fullChordSheet, "a música existente ganhou a Letra + Cifras enviada");
 assert.equal(song.fullChordSheet.content, "C G\nQuem é como Tu, Jesus", "Letra + Cifras vem no tom da cópia de quem recebe");
@@ -41,3 +42,4 @@ assert.equal(committed.length, 1, "não duplica a música");
 assert.equal(created.items[0].songId, 7);
 assert.equal(created.items[0].playback.semitones, 4, "tom combinado (D + 2 = E) a partir do C de quem recebe");
 console.log("received-playlist-completes-songs.test.js: OK");
+})().catch(error => { console.error(error); process.exitCode = 1; });

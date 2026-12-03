@@ -1,0 +1,36 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+const source = fs.readFileSync('js/home-playlists.js','utf8');
+const events = {}, inputEvents = {}, style = {};
+const input = {value:'',tabIndex:0,addEventListener:(name,fn)=>inputEvents[name]=fn,focus(){this.focused=true},blur(){this.focused=false},matches:()=>true};
+const clear = {};
+const region = {style:{setProperty:(name,value)=>style[name]=value},classList:{add(){},remove(){}},querySelector:s=>s==='input'?input:clear};
+const list = {innerHTML:''};
+let gestureSignal;
+const target = {scrollTop:0,parentElement:null,querySelector:s=>s==='.home-playlist-search-reveal'?region:list,addEventListener:(name,fn,options)=>{events[name]=fn;if(name==="touchstart")gestureSignal=options.signal}};
+let pendingFrame;
+const context = {document:{activeElement:null},AbortController,requestAnimationFrame:fn=>(pendingFrame=fn,1),cancelAnimationFrame:()=>{pendingFrame=null},global:{scrollY:0},target,entries:[{song:{title:'Coração',artist:'João'}},{song:{title:'Alegria',artist:'Maria'}}],renderRow:entry=>entry.song.title};
+vm.createContext(context);
+vm.runInContext(source.slice(source.indexOf('  let playlistQuery ='),source.indexOf('  // ── Playlist aberta'))+'\nbindPlaylistSearch(target,entries,renderRow);',context);
+assert.equal(style['--search-reveal'],0);
+const touch = (y)=>({touches:[{clientX:0,clientY:y}],target:{closest:()=>false},cancelable:true,preventDefault(){}});
+events.touchstart(touch(0));events.touchmove(touch(60));pendingFrame();
+assert.ok(style['--search-reveal']>0 && style['--search-reveal']<1,'opacidade acompanha arraste');
+events.touchend();assert.equal(style['--search-reveal'],1);
+vm.runInContext('playlistSearchOnScroll(46)',context);assert.equal(style['--search-reveal'],.5);
+vm.runInContext('playlistSearchOnScroll(92)',context);assert.equal(style['--search-reveal'],0);
+vm.runInContext('playlistSearchOnScroll(0)',context);assert.equal(style['--search-reveal'],1);
+
+input.value='coracao';inputEvents.input();assert.equal(list.innerHTML,'Coração');
+input.value='maria';inputEvents.input();assert.equal(list.innerHTML,'Alegria');
+input.value='inexistente';inputEvents.input();assert.match(list.innerHTML,/Nenhuma música/);
+clear.onclick();assert.equal(list.innerHTML,'CoraçãoAlegria');
+events.keydown({key:'Escape',target:input});assert.equal(style['--search-reveal'],0);
+target.scrollTop=50;events.touchstart(touch(0));events.touchmove(touch(120));events.touchend();assert.equal(style['--search-reveal'],0,'rolagem no meio não revela');
+console.log('playlist-pull-search.test.js: OK (gesto, filtro local, acentos, artista, limpar e Escape)');
+
+const originalSignal=gestureSignal;
+vm.runInContext('bindPlaylistSearch(target,entries,renderRow);',context);
+assert.equal(originalSignal.aborted,true,'rerender removes the previous gesture listeners');
+assert.equal(gestureSignal.aborted,false,'only the new gesture listeners remain active');

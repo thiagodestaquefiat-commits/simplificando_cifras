@@ -39,6 +39,8 @@
   // abas) ou null (não atualiza).
   function modeFor(target) {
     if (loading) return null;
+    // Pulling inside a playlist belongs exclusively to its local search.
+    if (target.closest?.("#home-playlist-view")) return null;
     if (shown(byId("view-detail")) || shown(byId("modal-overlay"))) return null;
     if (document.querySelector(".is-open[class*='sheet'],.is-open[class*='layer'],.is-open[class*='backdrop']")) return null;
     const active = document.activeElement;
@@ -123,6 +125,7 @@
 
   document.addEventListener("touchmove", (event) => {
     if (!tracking) return;
+    if (event.target.closest?.("#home-playlist-view")) { tracking = false; pull = 0; render(0, true); return; }
     const dy = event.touches[0].clientY - startY, dx = event.touches[0].clientX - startX;
     if (pull === 0 && (dy <= 0 || Math.abs(dx) > Math.abs(dy))) { tracking = false; return; } // rolando ou deslizando de lado
     if (scrolled()) { tracking = false; render(0, true); return; }

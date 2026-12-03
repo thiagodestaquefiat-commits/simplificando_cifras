@@ -45,7 +45,7 @@
       events:eventLabel
     };
     const medleyHint=el('roudy-search-medley-hint');
-    if(medleyHint)medleyHint.textContent=medleys.length?'Crie seu próximo':labels.medley==='0 medleys'?'Crie seu primeiro':'Explore seus medleys';
+    if(medleyHint)medleyHint.textContent='Monte e edite sequências';
     for(const [key,label] of Object.entries(labels)){
       const target=el(`roudy-search-${key}-meta`);
       if(target&&target.textContent!==label)target.textContent=label;
@@ -140,7 +140,7 @@
       const label=value.replace(' — ',' ');button.querySelector('span').textContent=label;button.setAttribute('aria-label','Pesquisar '+label);
       button.onclick=()=>{el('roudy-search-input').value=value;renderResults();el('roudy-search-input').focus({preventScroll:true})};suggestions.append(button);
     });
-    items.forEach(item=>{
+    const appendRows=(start,end,marker)=>items.slice(start,end).forEach(item=>{
       const row=document.createElement('div');row.className='roudy-search-song-row';
       const open=document.createElement('button');open.type='button';open.className='roudy-search-song-open';
       open.innerHTML='<span class="roudy-search-song-art">'+(global.roudyListLoading?.artwork(item)||icon())+'</span><span class="roudy-search-song-copy"><strong></strong><small></small></span>';
@@ -156,13 +156,16 @@
         const owner=global.searchLibraryBridge.owner();add.disabled=true;add.setAttribute('aria-busy','true');add.classList.add('is-saving');try{await service().add(item);if(owner===global.searchLibraryBridge.owner())feedback('Música salva na sua biblioteca.')}catch(error){if(owner===global.searchLibraryBridge.owner())feedback(error.message||'Não foi possível salvar. Tente novamente.')}finally{add.removeAttribute('aria-busy');add.classList.remove('is-saving');paint()}};
       row.append(open,add);
       if(item.kind==='local'&&global.openSongOptions){const more=document.createElement('button');more.type='button';more.className='roudy-search-local-more';more.setAttribute('aria-label','Opções de '+item.title);more.innerHTML=moreIcon();more.onclick=()=>global.openSongOptions(item.id,more);row.append(more)}
-      target.append(row);
+      if(marker)marker.before(row);else target.append(row);
     });
+    if(global.roudyProgressiveList)global.roudyProgressiveList.render(target,items.length,appendRows,{root:el('roudy-search')?.querySelector('.roudy-search-scroll'),key:JSON.stringify([global.searchLibraryBridge.owner(),query])});
+    else appendRows(0,items.length,null);
   }
   async function renderResults(){
     const input=el('roudy-search-input'),target=el('roudy-search-results');if(!input||!target)return;
     const query=input.value.trim(),id=++requestId;controller?.abort();controller=new AbortController();updateClear();feedback('');
-    const local=songs().filter(song=>!query||global.songSearch.normalize(song.title+' '+song.artist).includes(global.songSearch.normalize(query))).map(song=>({...song,kind:'local'}));
+    const normalizedQuery=query&&global.songSearch.normalize(query);
+    const local=songs().filter(song=>!query||global.songSearch.normalize(song.title+' '+song.artist).includes(normalizedQuery)).map(song=>({...song,kind:'local'}));
     renderSongs(local,query);
     if(!query){feedback(local.length?'':'Busque uma música ou artista.');return}
     if(query.length<3){feedback(local.length?'':'Digite pelo menos 3 letras para pesquisar.');return}

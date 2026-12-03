@@ -1,0 +1,471 @@
+diff --git a/index.html b/index.html
+index 1a07acd..2c2e496 100644
+--- a/index.html
++++ b/index.html
+@@ -32,15 +32,15 @@
+ <link rel="stylesheet" href="js/account-tools.css?v=4">
+ <link rel="stylesheet" href="js/account-profile.css?v=5">
+ <link rel="stylesheet" href="js/event-member-profile.css?v=2">
+-  <link rel="stylesheet" href="js/event-detail-refactor.css?v=151">
+-<link rel="stylesheet" href="css/qr-stage-light.css?v=3">
++  <link rel="stylesheet" href="js/event-detail-refactor.css?v=150">
++<link rel="stylesheet" href="css/qr-stage-light.css?v=2">
+ <link rel="stylesheet" href="js/event-chat-song.css?v=8">
+ <link rel="stylesheet" href="js/account-contribution.css?v=14">
+ <link rel="stylesheet" href="js/account-settings-ui.css?v=2">
+ <link rel="stylesheet" href="js/song-lyrics-typography.css?v=5">
+ 
+ <link rel="stylesheet" href="css/song-reading.css?v=20">
+-<link rel="stylesheet" href="css/topbar-labels.css?v=17">
++<link rel="stylesheet" href="css/topbar-labels.css?v=16">
+ <link rel="stylesheet" href="css/light-theme.css?v=1">
+ <style>
+ @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Manrope:wght@600;700;800&display=swap');
+@@ -55,6 +55,12 @@ body{display:flex;justify-content:center;min-height:100vh;}
+ .topbar-info{flex:1;min-width:0;}
+ .topbar-title-row{display:flex;align-items:center;gap:8px}
+ .topbar-title{font-size:17px;font-weight:700;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
++.app-assistant-launch{position:relative;display:grid;width:34px;height:34px;flex:0 0 34px;padding:0;place-items:center;border:1px solid rgba(96,165,250,.42);border-radius:11px;background:linear-gradient(145deg,#173a68,#10233a);color:#dbeafe;cursor:pointer;box-shadow:0 6px 18px rgba(37,99,235,.18)}
++.app-assistant-launch::after{content:'';position:absolute;right:4px;bottom:4px;width:6px;height:6px;border:2px solid #10233a;border-radius:50%;background:#4ade80}.app-assistant-launch.listening{color:#fff;border-color:#60a5fa;animation:assistant-pulse 1.15s ease-in-out infinite}.app-assistant-launch svg{width:20px;height:20px}@keyframes assistant-pulse{50%{transform:scale(1.08);box-shadow:0 0 0 7px rgba(59,130,246,.13)}}
++.app-assistant-launch[hidden]{display:none}.app-assistant-floating{position:fixed;z-index:140;right:max(14px,env(safe-area-inset-right));bottom:max(82px,calc(18px + env(safe-area-inset-bottom)));width:46px;height:46px;border-radius:15px;box-shadow:0 12px 32px rgba(37,99,235,.38)}.app-assistant-floating svg{width:24px;height:24px}
++.detail-header .app-assistant-launch{width:38px;height:38px;flex-basis:38px;border-radius:11px}.detail-header .app-assistant-launch svg{width:21px;height:21px}
++.assistant-overlay{position:fixed;inset:0;z-index:260;display:grid;place-items:end center;padding:18px;background:rgba(0,0,0,.7);backdrop-filter:blur(7px)}.assistant-overlay[hidden]{display:none}.assistant-panel{width:min(100%,520px);overflow:hidden;border:1px solid rgba(96,165,250,.3);border-radius:22px;background:linear-gradient(180deg,#10233a,#081525);box-shadow:0 24px 70px rgba(0,0,0,.55)}.assistant-header{display:flex;padding:17px 18px;align-items:center;gap:12px;border-bottom:1px solid rgba(148,163,184,.15)}.assistant-avatar{position:relative;display:grid;width:44px;height:44px;flex:0 0 44px;place-items:center;border-radius:14px;background:linear-gradient(145deg,#2563eb,#15345e);font-size:22px}.assistant-avatar::after{content:'';position:absolute;right:3px;bottom:3px;width:8px;height:8px;border:2px solid #15345e;border-radius:50%;background:#4ade80}.assistant-heading{min-width:0;flex:1}.assistant-heading strong,.assistant-heading span{display:block}.assistant-heading strong{font-size:16px;font-weight:var(--weight-title)}.assistant-heading span{margin-top:3px;color:#9fb4ce;font-size:10px}.assistant-close{width:38px;height:38px;border:1px solid rgba(148,163,184,.2);border-radius:11px;background:rgba(255,255,255,.04);color:#dbeafe;font-size:20px;cursor:pointer}.assistant-body{padding:17px}.assistant-message{min-height:70px;padding:14px;border:1px solid rgba(96,165,250,.18);border-radius:14px;background:rgba(3,10,20,.38);color:#dbeafe;font-size:13px;line-height:1.5}.assistant-message[data-kind="error"]{border-color:rgba(248,113,113,.4);color:#fecaca}.assistant-message[data-kind="success"]{border-color:rgba(74,222,128,.35);color:#bbf7d0}.assistant-examples{display:flex;margin:12px 0;gap:7px;overflow-x:auto;scrollbar-width:none}.assistant-examples button{flex:0 0 auto;padding:8px 10px;border:1px solid rgba(148,163,184,.18);border-radius:999px;background:rgba(255,255,255,.04);color:#b9c9dc;font:var(--weight-control) 10px/1.2 inherit;cursor:pointer}.assistant-command-row{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:8px}.assistant-command{height:46px;padding:0 13px;border:1px solid rgba(148,163,184,.24);border-radius:12px;background:#081522;color:#f8fafc;font:600 13px inherit;outline:none}.assistant-command:focus{border-color:#60a5fa}.assistant-mic{display:grid;width:44px;height:44px;padding:0;place-items:center;border:1px solid #3b82f6;border-radius:12px;background:#2563eb;color:#fff;font-size:18px;cursor:pointer}.assistant-mic.listening{background:#dc2626;border-color:#fb7185;animation:assistant-pulse 1.15s ease-in-out infinite}.assistant-send{width:100%;min-height:45px;margin-top:9px;border:0;border-radius:12px;background:linear-gradient(135deg,#2563eb,#1d4ed8);color:#fff;font:800 13px inherit;cursor:pointer}.assistant-help{margin:11px 3px 0;color:#8196af;font-size:9px;line-height:1.45;text-align:center}
++body[data-account-menu-open] .app-assistant-launch{display:none!important}
+ .topbar-sub{font-size:11px;color:var(--accent);margin-top:1px;}
+ .username-input-wrap{position:relative}.username-input-wrap input{padding-right:44px}.username-indicator{position:absolute;right:15px;top:50%;transform:translateY(-50%);font-size:21px;font-weight:800;color:var(--text2)}.profile-username[data-status=available] .username-indicator{color:#22c55e}.profile-username[data-status=unavailable] .username-indicator{color:#ef4444}.profile-username[data-status=available] input{border-color:#22c55e}.profile-username[data-status=unavailable] input{border-color:#ef4444}.profile-username button[hidden]{display:none!important}
+ .profile-instruments-dropdown{border:1px solid var(--border);border-radius:11px;background:var(--bg2)}.profile-instruments-dropdown summary{display:flex;justify-content:space-between;gap:12px;padding:15px;cursor:pointer;color:var(--text);font-size:14px;list-style:none}.profile-instruments-dropdown summary::-webkit-details-marker{display:none}.profile-instruments-dropdown[open] summary .profile-roles-chevron{transform:rotate(180deg)}.profile-instruments-dropdown .profile-instruments{display:flex;flex-direction:column;padding:0 10px 10px;gap:6px}.profile-account-instruments{min-width:0;margin:0;padding:0;border:0}.profile-instrument-choice{min-height:46px;touch-action:manipulation}.profile-roles-summary{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.profile-roles-summary.has-value{color:#fff;font-weight:600}.profile-instruments-dropdown summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@@ -1128,13 +1134,13 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}html{overscroll
+ #pane-setlists .event-card-unread{position:absolute}
+ </style>
+ <link rel="stylesheet" href="css/editorial-typography.css?v=4">
+-<link rel="stylesheet" href="css/roudy-color-system-preview.css?v=26">
+-<link rel="stylesheet" href="css/roudy-forms.css?v=12">
++<link rel="stylesheet" href="css/roudy-color-system-preview.css?v=25">
++<link rel="stylesheet" href="css/roudy-forms.css?v=11">
+ <link rel="stylesheet" href="js/medley-editor.css?v=33">
+ <link rel="stylesheet" href="css/responsive.css?v=1">
+ <link rel="stylesheet" href="css/home-playlists.css?v=48">
+ <link rel="stylesheet" href="css/login-gate.css?v=23">
+-<link rel="stylesheet" href="css/search-menu.css?v=87">
++<link rel="stylesheet" href="css/search-menu.css?v=86">
+ <link rel="stylesheet" href="css/stage-mode-reference.css?v=20">
+ <link rel="stylesheet" href="css/song-section-heading.css?v=1">
+ <link rel="stylesheet" href="css/study-song-navigation.css?v=10">
+@@ -1224,6 +1230,7 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}html{overscroll
+           <div class="topbar-title-row"><div class="topbar-title">ROUDY</div></div>
+           <div class="topbar-sub" id="count-label"></div>
+         </div>
++        <button class="app-assistant-launch topbar-labeled" data-label="Assistente" id="app-assistant-launch" data-assistant-launch type="button" onclick="roudyAssistant.listen()" aria-label="Falar com o assistente Roudy" aria-pressed="false" title="Falar com o Roudy"><img src="assets/icons/roudy-assistant-headphones.svg?v=1" alt="" aria-hidden="true"></button>
+         <button class="topbar-search-action topbar-labeled" data-label="Buscar playlists" type="button" onclick="openHomePlaylistSearch()" aria-label="Buscar playlists"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="5.8"></circle><path d="m15 15 4.5 4.5"></path></svg></button>
+         <input class="topbar-cover-input" id="playlist-cover-input" type="file" accept="image/*" onchange="setPlaylistCoverFromFile(this.files[0]);this.value=''">
+         <button class="topbar-events-action topbar-labeled" data-label="Notificações" id="user-invitations-button" type="button" onclick="eventUserInvites.openInbox()" aria-label="Notificações" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 8.5h18C21 15 18 15 18 8Z"></path><path d="M9.5 20h5"></path></svg></button>
+@@ -1373,6 +1380,7 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}html{overscroll
+         <button type="button" class="study-song-skip" id="btn-next-song" onclick="navigateSong(1)" aria-label="Próxima música" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 5.2 15.5 12l-11 6.8V5.2Z"/><rect x="17" y="5" width="3" height="14" rx=".7"/></svg></button>
+       </div>
+       <button class="study-stage-button" id="btn-palco" type="button" onclick="toggleStageModeBtn()" aria-label="Abrir Modo Palco" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg><span>Palco</span></button>
++      <button class="app-assistant-launch" id="song-assistant-launch" data-assistant-launch type="button" onclick="roudyAssistant.listen()" aria-label="Falar com o assistente Roudy" aria-pressed="false" title="Falar com o Roudy"><img src="assets/icons/roudy-assistant-headphones.svg?v=1" alt="" aria-hidden="true"></button>
+   <span class="detail-key-badge" id="detail-key" hidden></span>
+     </div>
+     <header class="stage-performance-header" id="stage-performance-header" aria-label="Informações da apresentação">
+@@ -1595,6 +1603,24 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}html{overscroll
+ // Biblioteca de QR Code do PIX (Contribua) carrega sob demanda. O leitor de QR foi removido (18/11).
+ window.roudyLoadScript=(function(){const pending={};return function(src){if(!pending[src])pending[src]=new Promise((resolve,reject)=>{const tag=document.createElement("script");tag.src=src;tag.onload=resolve;tag.onerror=()=>{delete pending[src];reject(new Error("Não foi possível carregar o leitor de QR Code."));};document.head.appendChild(tag);});return pending[src];};})();
+ window.roudyQrLibs={code:()=>window.QRCode?Promise.resolve():window.roudyLoadScript("js/vendor/qrcode.min.js?v=1")};
++</script>
++<script>
++// Assistente de voz: carrega depois que o app abre, ou na hora se a pessoa tocar nele,
++// para não pesar na abertura. Os arquivos continuam no cache offline.
++(function(){
++  const files=["js/assistant-intent-catalog.js?v=1","js/assistant-intent-client.js?v=1","js/assistant-voice.js?v=4","js/assistant-language.js?v=1","js/assistant-actions.js?v=9","js/assistant-action-manager.js?v=5","js/assistant-action-runtime.js?v=6","js/assistant-memory.js?v=2","js/assistant-dialogue.js?v=4","js/assistant-sequences.js?v=2","js/app-assistant.js?v=37"];
++  let loading=null;
++  function load(){
++    if(!loading)loading=files.reduce((chain,src)=>chain.then(()=>window.roudyLoadScript(src)),Promise.resolve()).catch(error=>{loading=null;throw error;});
++    return loading;
++  }
++  const stub={ensureLoaded:load,updateLaunchVisibility(){},getConversationState:()=>null,getLastIntentResult:()=>null,getLastActionResult:()=>null,getActions:()=>[]};
++  for(const name of ['open','close','listen','run','clean','cancelConversation'])stub[name]=(...args)=>load().then(()=>{const real=window.roudyAssistant;if(real&&real!==stub&&typeof real[name]==='function')return real[name](...args);}).catch(error=>console.warn('Não foi possível carregar o assistente.',error));
++  if(!window.roudyAssistant)window.roudyAssistant=stub;
++  const whenIdle=window.requestIdleCallback?fn=>window.requestIdleCallback(fn,{timeout:5000}):fn=>setTimeout(fn,2500);
++  const start=()=>whenIdle(()=>load().catch(()=>{}));
++  if(document.readyState==='complete')start();else window.addEventListener('load',start,{once:true});
++})();
+ </script>
+  <script src="js/notification-center.js?v=9"></script>
+ <script src="js/user-playlists.js?v=9"></script>
+@@ -3465,6 +3491,7 @@ function closeDetail(){
+   studyMetronome.stop();
+   youtubePlayerUI.hide();navigationContext.clear();currentDetailSongOverride=null;updatePlaylistNavigation();
+   const vd=document.getElementById('view-detail');vd.style.display='none';vd.style.zIndex='10';
++  window.roudyAssistant?.updateLaunchVisibility();
+   document.getElementById('event-chat-fab').hidden=document.getElementById('view-sd').style.display!=='flex';
+ }
+ 
+@@ -3763,7 +3790,7 @@ function openPrimarySearchTab(){
+ function restorePrimarySearchTab(){if(!primarySearchTabActive)return;primarySearchTabActive=false;switchTab(primarySearchReturnTab||'musicas')}
+ 
+ // A lupa da Home navega somente pelas playlists da própria conta. A busca geral de músicas
+-// continua disponível na aba Buscar e no fluxo legado.
++// continua disponível na aba Buscar e no fluxo legado usado pelo assistente.
+ let homePlaylistSearchReturnScrollY=0;
+ function homePlaylistSearchItems(){
+   const ownerId=appCurrentUser?.id||window.homePlaylists?.ownerId||'local';
+@@ -5074,6 +5101,7 @@ async function confirmLibrarySync(){
+ }
+ async function openAccountModal(){
+   document.body.setAttribute('data-account-menu-open','true');
++  window.roudyAssistant?.updateLaunchVisibility();
+   stopTuner();
+   if(!currentAuthState.enabled&&navigator.onLine){currentAuthState=await appAuth.refreshConfiguration();renderAccountButton();}
+   const profile=accountProfile(),mode=currentAuthState.authenticated?'Conta conectada e protegida':'Perfil salvo neste dispositivo';
+@@ -5095,7 +5123,7 @@ async function openAccountModal(){
+ }
+ 
+ function ensureAccountDrawer(){let layer=document.getElementById('account-drawer-layer');if(layer)return layer;layer=document.createElement('div');layer.id='account-drawer-layer';layer.className='account-drawer-layer';layer.innerHTML='<aside class="account-drawer" role="dialog" aria-modal="true" aria-label="Conta ROUDY" onclick="event.stopPropagation()"></aside>';layer.addEventListener('click',closeAccountDrawer);document.body.appendChild(layer);return layer;}
+-function closeAccountDrawer(){document.getElementById('account-drawer-layer')?.classList.remove('is-open');document.body.removeAttribute('data-account-menu-open');}
++function closeAccountDrawer(){document.getElementById('account-drawer-layer')?.classList.remove('is-open');document.body.removeAttribute('data-account-menu-open');window.roudyAssistant?.updateLaunchVisibility();}
+ function openAccountDrawerDestination(destination){if(destination==='settings'){openAccountDrawerSettings();return;}closeAccountDrawer();document.getElementById('modal-overlay').style.display='flex';if(destination==='profile')openProfileSettings();else if(destination==='tuner')openTuner();else if(destination==='metronome')openToolsMetronome();else if(destination==='contribution')openRoudyContribution();else if(destination==='organize-summaries')openSummaryOrganizer();}
+ function accountDrawerSettingsHeader(title,backAction='openAccountModal'){return `<header class="account-drawer-subheader"><button type="button" aria-label="Voltar" onclick="${backAction}()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button><h2>${eventEsc(title)}</h2></header>`;}
+ function openAccountDrawerSettings(){const drawer=ensureAccountDrawer().querySelector('.account-drawer');drawer.innerHTML=`${accountDrawerSettingsHeader('Configurações e privacidade')}<main class="account-drawer-settings"><button class="account-drawer-settings-item" type="button" onclick="openAccountDrawerLanguageSettings()"><span class="account-drawer-settings-icon">${settingsUiIcon('language')}</span><span class="account-drawer-settings-copy"><strong>Idioma</strong><small>Português Brasileiro</small></span><span class="account-drawer-settings-chevron">›</span></button><button class="account-drawer-settings-item" type="button" onclick="openAccountDrawerAppearanceSettings()"><span class="account-drawer-settings-icon">${settingsUiIcon('appearance')}</span><span class="account-drawer-settings-copy"><strong>Aparência e Acessibilidade</strong><small>Tema, contraste, cores, tamanho e capa</small></span><span class="account-drawer-settings-chevron">›</span></button><button class="account-drawer-settings-item" type="button" onclick="openAccountDrawerHelpSupport()"><span class="account-drawer-settings-icon">${settingsUiIcon('help')}</span><span class="account-drawer-settings-copy"><strong>Ajuda e Suporte</strong><small>Recuperação, diagnóstico e sincronização</small></span><span class="account-drawer-settings-chevron">›</span></button><a class="account-drawer-settings-item" href="termos.html" target="_blank" rel="noopener"><span class="account-drawer-settings-icon">${settingsUiIcon('help')}</span><span class="account-drawer-settings-copy"><strong>Termos de uso</strong><small>Regras do ROUDY e pedido de remoção de conteúdo</small></span><span class="account-drawer-settings-chevron">›</span></a><a class="account-drawer-settings-item" href="privacidade.html" target="_blank" rel="noopener"><span class="account-drawer-settings-icon">${settingsUiIcon('help')}</span><span class="account-drawer-settings-copy"><strong>Política de privacidade</strong><small>Quais dados usamos e por quê</small></span><span class="account-drawer-settings-chevron">›</span></a>${currentAuthState.authenticated?`<button class="account-drawer-settings-item account-drawer-settings-item--danger" type="button" onclick="openDeleteAccount()"><span class="account-drawer-settings-icon">${settingsUiIcon('help')}</span><span class="account-drawer-settings-copy"><strong>Excluir minha conta</strong><small>Apaga sua conta e seus dados do ROUDY</small></span><span class="account-drawer-settings-chevron">›</span></button>`:''}</main>`;drawer.scrollTop=0;}
+@@ -5436,7 +5464,7 @@ function handleProfileCoverPositionKey(event){const steps={ArrowLeft:['x',-2],Ar
+ function openProfileSettings(){
+   document.getElementById('account-drawer-layer')?.classList.remove('is-open');
+   requestAnimationFrame(()=>document.getElementById('account-drawer-layer')?.classList.remove('is-open'));
+-  document.getElementById('modal-overlay').style.display='flex';document.body.setAttribute('data-account-menu-open','true');
++  document.getElementById('modal-overlay').style.display='flex';document.body.setAttribute('data-account-menu-open','true');window.roudyAssistant?.updateLaunchVisibility();
+   const profile=accountProfile();pendingProfileAvatar=profile.avatarUrl;
+   document.getElementById('modal-body').innerHTML=`${accountSubpageHeader(appText('myProfile'))}<main class="profile-account-page">
+     <section class="profile-account-photo">${accountAvatar(profile)}<div class="profile-account-photo-actions"><label for="profile-photo-input">Editar foto</label><input class="profile-photo-input" id="profile-photo-input" type="file" accept="image/*" onchange="profilePhotoSelected(this)"><button type="button" onclick="removeProfilePhoto()">Remover</button></div></section>
+@@ -5490,6 +5518,10 @@ function selectAppLanguage(language){const input=document.getElementById('settin
+ function openAppearanceSettings(){const value=loadAppSettings(),hasCover=Boolean(playlistCoverImage());document.getElementById('modal-body').innerHTML=`${accountSubpageHeader('Aparência e Acessibilidade','cancelSettingsSubpage')}<section class="settings-group"><div class="settings-row"><div class="settings-row-copy"><strong>Tema da Interface</strong></div><select class="settings-select" id="setting-theme" onchange="previewAppSettings()"><option value="dark" ${value.theme==='dark'?'selected':''}>Escuro</option><option value="light" ${value.theme==='light'?'selected':''}>Claro</option><option value="system" ${value.theme==='system'?'selected':''}>Sistema</option></select></div><div class="settings-row"><div class="settings-row-copy"><strong>Alto contraste</strong></div><label class="settings-toggle"><input id="setting-high-contrast" type="checkbox" ${value.highContrast?'checked':''} onchange="previewAppSettings()"><span></span></label></div><div class="settings-row"><div class="settings-row-copy"><strong>Modo para daltônicos</strong></div><label class="settings-toggle"><input id="setting-color-blind" type="checkbox" ${value.colorBlind?'checked':''} onchange="previewAppSettings()"><span></span></label></div><div class="settings-row"><div class="settings-row-copy"><strong>Tamanho dos elementos</strong></div><select class="settings-select" id="setting-scale" onchange="previewAppSettings()">${[100,110,120,130,140].map(scale=>`<option value="${scale}" ${value.scale===scale?'selected':''}>${scale}%</option>`).join('')}</select></div><div class="settings-row"><div class="settings-row-copy"><strong>Foto de capa</strong><small>${hasCover?'Foto personalizada em uso':'Nenhuma — usando o padrão do ROUDY'}</small></div><div class="profile-photo-actions"><label class="profile-photo-change" for="playlist-cover-input">Escolher foto</label><button class="profile-photo-remove" type="button" onclick="clearPlaylistCover()" ${hasCover?'':'disabled'}>Nenhuma</button></div></div></section><button class="btn btn-primary" style="width:100%" type="button" onclick="saveAppSettings()">Salvar configurações</button>`;}
+ const openAppearanceSettingsWithChordColor=openAppearanceSettings;
+ openAppearanceSettings=function(){const value=loadAppSettings();document.getElementById('modal-body').innerHTML=`${accountSubpageHeader('Aparência e Acessibilidade','cancelSettingsSubpage')}<main class="settings-appearance-page"><section class="settings-group"><div class="settings-row"><span class="settings-row-icon">${settingsUiIcon('chord')}</span><div class="settings-row-copy"><strong>Cor da cifra</strong></div><select class="settings-select" id="setting-chord-color" onchange="previewAppSettings()"><option value="orange" ${value.chordColor==='orange'?'selected':''}>Laranja (padrão)</option><option value="white" ${value.chordColor==='white'?'selected':''}>Branco</option><option value="gold" ${value.chordColor==='gold'?'selected':''}>Dourado</option><option value="red" ${value.chordColor==='red'?'selected':''}>Vermelho</option><option value="pink" ${value.chordColor==='pink'?'selected':''}>Rosa</option><option value="yellow" ${value.chordColor==='yellow'?'selected':''}>Amarelo</option><option value="coral" ${value.chordColor==='coral'?'selected':''}>Coral</option><option value="green" ${value.chordColor==='green'?'selected':''}>Verde</option><option value="blue" ${value.chordColor==='blue'?'selected':''}>Azul</option><option value="purple" ${value.chordColor==='purple'?'selected':''}>Roxo</option></select></div><div class="settings-row"><span class="settings-row-icon">${settingsUiIcon('theme')}</span><div class="settings-row-copy"><strong>Tema da Interface</strong></div><select class="settings-select" id="setting-theme" onchange="previewAppSettings()"><option value="dark" ${value.theme==='dark'?'selected':''}>Escuro</option><option value="light" ${value.theme==='light'?'selected':''}>Claro</option><option value="system" ${value.theme==='system'?'selected':''}>Sistema</option></select></div><div class="settings-group-title">Acessibilidade</div><div class="settings-row"><span class="settings-row-icon">${settingsUiIcon('contrast')}</span><div class="settings-row-copy"><strong>Alto contraste</strong></div><label class="settings-toggle"><input id="setting-high-contrast" type="checkbox" ${value.highContrast?'checked':''} onchange="previewAppSettings()"><span></span></label></div><div class="settings-row"><span class="settings-row-icon">${settingsUiIcon('eye')}</span><div class="settings-row-copy"><strong>Modo para daltônicos</strong></div><label class="settings-toggle"><input id="setting-color-blind" type="checkbox" ${value.colorBlind?'checked':''} onchange="previewAppSettings()"><span></span></label></div><div class="settings-row"><span class="settings-row-icon">${settingsUiIcon('size')}</span><div class="settings-row-copy"><strong>Tamanho dos elementos</strong></div><select class="settings-select" id="setting-scale" onchange="previewAppSettings()">${[100,110,120,130,140].map(scale=>`<option value="${scale}" ${value.scale===scale?'selected':''}>${scale}%</option>`).join('')}</select></div></section><button class="settings-ui-save" type="button" onclick="saveAppSettings()">Salvar configurações</button></main>`;const color=document.getElementById('setting-chord-color');if(color)color.value=value.chordColor;setAccountBackChevron();};
++const openAppearanceSettingsWithAssistantVoice=openAppearanceSettings;
++openAppearanceSettings=function(){openAppearanceSettingsWithAssistantVoice();const save=document.querySelector('.settings-appearance-page .settings-ui-save'),group=document.querySelector('.settings-appearance-page .settings-group');if(!save||!group)return;group.insertAdjacentHTML('beforeend',`<button class="settings-row settings-row--link" type="button" onclick="applyAppSettings(loadAppSettings());window.assistantVoice?.open()"><span class="settings-row-copy"><strong>Voz do assistente</strong><small>${eventEsc(window.assistantVoice?assistantVoice.summary():'Indisponível')}</small></span><span class="account-menu-arrow" aria-hidden="true">›</span></button>`);};
++const openAccountDrawerAppearanceSettingsWithAssistantVoice=openAccountDrawerAppearanceSettings;
++openAccountDrawerAppearanceSettings=function(){openAccountDrawerAppearanceSettingsWithAssistantVoice();const save=document.querySelector('.account-drawer-settings-save');if(!save)return;save.insertAdjacentHTML('beforebegin',`<button class="account-drawer-settings-item" type="button" onclick="closeAccountDrawer();applyAppSettings(loadAppSettings());window.assistantVoice?.open()"><span class="account-drawer-settings-icon">${settingsUiIcon('help')}</span><span class="account-drawer-settings-copy"><strong>Voz do assistente</strong><small>${eventEsc(window.assistantVoice?assistantVoice.summary():'Indisponível')}</small></span><span class="account-drawer-settings-chevron">›</span></button>`);};
+ const openAppearanceWithStudyPreferences=openAppearanceSettings;
+ openAppearanceSettings=function(){openAppearanceWithStudyPreferences();document.querySelector('.settings-appearance-page .settings-ui-save')?.insertAdjacentHTML('beforebegin',window.studyPreparation?.preferencesMarkup()||'');};
+ const openDrawerAppearanceWithStudyPreferences=openAccountDrawerAppearanceSettings;
+@@ -7041,7 +7073,7 @@ function submitEventPoll(){try{eventChat.createPoll(currentSdId,{question:docume
+ function receiveInvitedEvent(event){setlists=eventRepository.upsert(setlists,event).events;eventRepository.save(setlists);renderSetlists();automaticEventOffline.schedule();}
+ function closeModalOut(e){if(e.target===document.getElementById('modal-overlay')) closeModal();}
+ // MANUTENÇÃO: Fechar uma tela também libera áudio e invalida rascunhos/contextos; não remova a limpeza de recursos.
+-function closeModal(){stopTuner();toolsMetronome.stop();closeProfilePhotoEditor();const modalOverlay=document.getElementById('modal-overlay');modalOverlay.style.display='none';modalOverlay.classList.remove('notification-center-overlay','event-poll-compose-overlay','event-poll-results-overlay');document.body.removeAttribute('data-account-menu-open');editingId=null;simpleReviewDraft=null;eventSongEditDraft=null;}
++function closeModal(){stopTuner();toolsMetronome.stop();closeProfilePhotoEditor();const modalOverlay=document.getElementById('modal-overlay');modalOverlay.style.display='none';modalOverlay.classList.remove('notification-center-overlay','event-poll-compose-overlay','event-poll-results-overlay');document.body.removeAttribute('data-account-menu-open');window.roudyAssistant?.updateLaunchVisibility();editingId=null;simpleReviewDraft=null;eventSongEditDraft=null;}
+ 
+ function exportarBiblioteca(options={}){
+   const ownerId=requireBackupIdentity();
+@@ -7408,6 +7440,8 @@ if ('serviceWorker' in navigator) {
+ }
+ </script>
+ <script>try{homePlaylists.setView('home',{keepScroll:true});homePlaylists.checkSharedLink();songShare.checkLink();userPlaylists.subscribe(()=>{if(homePlaylists.view==='home')homePlaylists.renderHome();});}catch(error){console.error(error);}</script>
++  <button class="app-assistant-launch app-assistant-floating" id="app-assistant-floating" data-assistant-launch type="button" onclick="roudyAssistant.listen()" aria-label="Falar com o assistente Roudy" aria-pressed="false" title="Falar com o Roudy" hidden><img src="assets/icons/roudy-assistant-headphones.svg?v=1" alt="" aria-hidden="true"></button>
++  <span id="assistant-message" class="is-visually-hidden" aria-live="polite"></span>
+ <style id="event-chat-polish-v2">
+ .chat-appearance-page .chat-style-quick-actions{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .chat-style-presets-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;padding:0 20px}
+diff --git a/service-worker.js b/service-worker.js
+index 003acec..9f5da97 100644
+--- a/service-worker.js
++++ b/service-worker.js
+@@ -2,7 +2,7 @@ const NAVIGATION_TIMEOUT_MS = 3000;
+ // MANUTENÇÃO: Cache dos arquivos do PWA: instalação, troca de versão e atendimento offline.
+ // MANUTENÇÃO: Não é o banco da playlist; mudanças de cache não devem apagar dados pessoais.
+ // MANUTENÇÃO: Atualize a versão e os recursos necessários quando mudar arquivos carregados pela interface.
+-const CACHE_NAME = "simplificando-cifras-v950-gravacao-local";
++const CACHE_NAME = "simplificando-cifras-v948-abertura-leve";
+ const APP_CACHE_PREFIX = "simplificando-cifras-v";
+ // Compatibility marker: simplificando-cifras-v645-seletor-artes-evento
+ // Compatibility marker: simplificando-cifras-v630-biblioteca-compacta
+@@ -55,7 +55,7 @@ const APP_CACHE_PREFIX = "simplificando-cifras-v";
+ // Compatibility marker: simplificando-cifras-v480-temas-cores-1012
+ const ASSETS = [
+   "./css/event-share-variants.css?v=7",
+-  "./js/event-detail-refactor.css?v=151",
++  "./js/event-detail-refactor.css?v=150",
+   "./assets/chat-wallpaper-roudy-revised.svg",
+   "./assets/icons/roudy-rd-premium.svg",
+   "./assets/chat-wallpaper-roudy-art.svg",
+@@ -65,7 +65,7 @@ const ASSETS = [
+   "./assets/icons/icone-teclado-musical.svg",
+   "./assets/icons/icone-check-duplo-roudy.svg",
+   "./assets/icons/icone-fone-mais.svg",
+-  "./css/search-menu.css?v=87",
++  "./css/search-menu.css?v=86",
+   "./css/stage-mode-reference.css?v=20",
+   "./css/song-section-heading.css?v=1",
+   "./js/search-menu.js?v=28",
+@@ -89,12 +89,21 @@ const ASSETS = [
+   "./js/event-user-invites.js?v=12",
+   "./js/event-collaboration-client.js?v=21",
+   "./js/app-auth.js?v=22",
+-  "./css/qr-stage-light.css?v=3",
++  "./css/qr-stage-light.css?v=2",
+   "./js/account-drawer.css?v=17",
+   "./js/account-profile.css?v=5",
+   "./css/song-reading.css?v=20",
+   "./js/ai/ai-harmonic-summary.js?v=21",
+-  "./css/topbar-labels.css?v=17",
++  "./js/app-assistant.js?v=37",
++  "./css/topbar-labels.css?v=16",
++  "./js/assistant-language.js?v=1",
++  "./js/assistant-actions.js?v=9",
++  "./js/assistant-action-manager.js?v=5",
++  "./js/assistant-action-runtime.js?v=6",
++  "./js/assistant-memory.js?v=2",
++  "./js/assistant-dialogue.js?v=4",
++  "./js/assistant-sequences.js?v=2",
++  "./js/assistant-voice.js?v=4",
+   "./js/youtube-player-ui.js?v=27",
+   "./js/smart-scroll.js?v=9",
+   "./js/chord-preview.js?v=2",
+@@ -105,7 +114,8 @@ const ASSETS = [
+   "./css/responsive.css?v=1",
+   "./js/medley-repository.js?v=2",
+   "./js/song-repository.js?v=20",
+-  "./css/roudy-forms.css?v=12",
++  "./css/roudy-forms.css?v=11",
++  "./assets/icons/roudy-assistant-headphones.svg?v=1",
+   "./css/light-theme.css?v=1",
+   "./js/ai/ai-harmonic-summary.css?v=10",
+   "./js/study-metronome.js?v=9",
+@@ -120,6 +130,8 @@ const ASSETS = [
+   "./js/editor/song-format.js?v=20",
+   "./js/event-repository.js?v=11",
+   "./js/closing-suggestions.js?v=1",
++  "./js/assistant-intent-catalog.js?v=1",
++  "./js/assistant-intent-client.js?v=1",
+   "./index.html",
+   "./js/contextual-copy.js?v=9",
+   "./assets/search/musicas-album.svg",
+@@ -132,7 +144,7 @@ const ASSETS = [
+   "./js/account-tools.css?v=4",
+   "./js/account-contribution.css?v=14",
+   "./css/editorial-typography.css?v=4",
+-  "./css/roudy-color-system-preview.css?v=26",
++  "./css/roudy-color-system-preview.css?v=25",
+   "./js/medley-editor.css?v=33",
+   "./css/login-gate.css?v=23",
+   "./js/login-signin.js?v=3",
+diff --git a/css/roudy-forms.css b/css/roudy-forms.css
+index fe4f1eb..3f4cfe7 100644
+--- a/css/roudy-forms.css
++++ b/css/roudy-forms.css
+@@ -109,8 +109,35 @@
+ .user-invite-panel .btn-primary{background:var(--rf-blue);color:#fff}
+ .user-invite-panel .btn-outline{background:rgba(255,255,255,.07);color:var(--rf-text)}
+ 
++/* ---------- Assistente Roudy (robozinho) no visual atual ---------- */
+ .topbar-title-row{display:flex;align-items:center;gap:10px}
+-
++.app-assistant-launch{width:34px;height:34px;flex:0 0 34px;border:0!important;border-radius:50%!important;background:rgba(255,255,255,.08)!important;color:#f5f5f7!important;box-shadow:none!important}
++.app-assistant-launch svg{width:19px;height:19px}
++.app-assistant-launch>img{display:block;width:30px;height:30px;object-fit:contain;pointer-events:none}.app-assistant-launch.listening>img{animation:assistant-pulse 1.15s ease-in-out infinite}.app-assistant-floating>img{width:44px;height:44px}.detail-header .app-assistant-launch{width:44px;height:44px;flex-basis:44px}.detail-header .app-assistant-launch>img{width:24px;height:24px}
++.app-assistant-launch::after{right:5px!important;bottom:5px!important;width:7px!important;height:7px!important;border:2px solid var(--ui-background)!important;background:#31c98b!important}
++.app-assistant-launch.listening{background:rgba(47,128,237,.86)!important;color:#fff!important}
++.app-assistant-floating{width:52px!important;height:52px!important;background:rgba(28,28,30,.92)!important;box-shadow:0 10px 30px rgba(0,0,0,.5)!important;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
++.detail-header .app-assistant-launch{margin-left:auto}
++
++/* Voz do assistente — mesmo padrão das linhas de Configurações */
++.settings-row--link{cursor:pointer}.settings-row--link:focus-visible{outline:2px solid #3b8bff;outline-offset:-2px}
++.voice-picker{display:flex;flex-direction:column;gap:10px;margin-top:4px}
++.voice-picker[data-disabled="true"]{opacity:.45;pointer-events:none}
++.voice-search{width:100%;border-radius:999px!important}
++.voice-list{display:flex;flex-direction:column}
++.voice-group-title{padding:16px 4px 6px;color:#8b93a1;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
++.voice-option{display:flex;width:100%;min-height:56px;padding:10px 4px;align-items:center;justify-content:space-between;gap:12px;border:0;border-bottom:1px solid rgba(255,255,255,.07);background:transparent;color:#f5f5f7;text-align:left;font:inherit;cursor:pointer}
++.voice-option-copy{display:flex;flex-direction:column;gap:2px;min-width:0}
++.voice-option-copy strong{font-size:15px;font-weight:600;overflow-wrap:anywhere}
++.voice-option-copy small{color:#8b93a1;font-size:12px}
++.voice-option.is-active strong{color:#fff}
++.voice-option-check{color:#3b8bff;font-size:20px;font-weight:700}
++.voice-option:focus-visible{outline:2px solid #3b8bff;outline-offset:2px;border-radius:8px}
++.voice-note{color:#8b93a1;font-size:12px;line-height:1.4;padding:4px}
++/* Sem body:has(...[style*=]): obrigava o celular a recalcular o estilo da página inteira a cada mudança de estilo
++   (rolagem, vídeo) e causava as travadas. O assistente já se esconde pelo JS quando um modal abre. */
++#modal-overlay[style*="flex"]~#app-assistant-floating{display:none!important}
++.voice-option.is-broken strong{color:#8b93a1}.voice-option.is-broken small{color:#d98a3a}
+ 
+ /* Listas de menu (Configurações, Ajuda, Foto/Arquivo) no mesmo estilo do menu lateral */
+ .modal .account-menu{display:flex;flex-direction:column;gap:0;margin-top:6px}
+diff --git a/css/roudy-color-system-preview.css b/css/roudy-color-system-preview.css
+index eee3e90..fe2ff21 100644
+--- a/css/roudy-color-system-preview.css
++++ b/css/roudy-color-system-preview.css
+@@ -158,7 +158,7 @@ html[data-ui-scale] .tab-bar .tab.active{color:var(--roudy-electric-blue)}
+   color:var(--text-primary);
+ }
+ .form-input,.form-textarea,.form-select,
+-.event-people-search-input{
++.event-people-search-input,.assistant-command{
+   border-color:var(--ui-separator);
+   background:var(--ui-control);
+   color:var(--text-primary);
+@@ -254,6 +254,16 @@ html[data-ui-scale] .tab-bar .tab.active{color:var(--roudy-electric-blue)}
+ .ai-summary-file-form.is-dragging{border-color:var(--semantic-success);background:rgba(49,201,139,.14)}
+ #view-detail:not(.stage-mode){--detail-surface:var(--ui-surface);--detail-line:var(--ui-separator);--detail-muted:var(--text-secondary);background:linear-gradient(180deg,var(--ui-background),var(--ui-black) 32%)}
+ 
++/* Context assistant */
++.app-assistant-launch{border-color:var(--roudy-blue-line);background:linear-gradient(145deg,var(--roudy-deep-blue),var(--roudy-navy));color:var(--text-primary);box-shadow:none}
++.assistant-panel{border-color:var(--roudy-blue-line);background:linear-gradient(180deg,var(--roudy-navy),var(--roudy-dark))}
++.assistant-avatar{background:var(--roudy-electric-blue)}
++.assistant-heading span,.assistant-help,.assistant-examples button{color:var(--text-secondary)}
++.assistant-close,.assistant-message,.assistant-examples button{border-color:var(--ui-separator);background:var(--ui-control);color:var(--text-primary)}
++.assistant-command:focus{border-color:var(--roudy-electric-blue)}
++.assistant-mic,.assistant-send{border-color:var(--roudy-electric-blue);background:var(--roudy-electric-blue);color:var(--text-primary)}
++.assistant-message[data-kind="success"]{border-color:var(--semantic-success);color:var(--semantic-success)}
++.assistant-message[data-kind="error"]{border-color:var(--semantic-danger);color:var(--semantic-danger)}
+ 
+ /* Deterministic, solid fallback avatars. Existing tone class selection stays intact. */
+ .account-avatar.roudy-avatar-fallback,.event-member-avatar.roudy-avatar-fallback,
+@@ -278,6 +288,7 @@ html[data-ui-scale] .tab-bar .tab.active{color:var(--roudy-electric-blue)}
+ .event-action-item--danger,.danger,.btn-danger{color:var(--semantic-danger)}
+ 
+ /* #E8896B intentionally remains owned by chords and musical content. */
++.assistant-command:focus{border-color:rgba(148,163,184,.24);box-shadow:none}
+ .chat-appearance-option.chat-appearance-option--custom{background-image:linear-gradient(rgba(0,0,0,.18),rgba(0,0,0,.18)),var(--chat-custom-preview);background-position:center;background-size:cover}
+ 
+ /* Message text shares its bubble surface, including custom bubble colors. */
+@@ -291,6 +302,7 @@ html[data-ui-scale] .tab-bar .tab.active{color:var(--roudy-electric-blue)}
+ #event-chat-context .event-chat-context-reactions button{width:40px;min-width:0;height:44px;flex:1;font-family:"Apple Color Emoji","Segoe UI Emoji",sans-serif;font-size:26px}
+ #event-chat-context .event-chat-context-menu button{font-family:inherit;font-size:16px;font-weight:400;line-height:1.3}
+ #event-chat-context .event-chat-context-menu{box-shadow:0 10px 28px rgba(0,0,0,.18)}
++body:has(#event-chat-view.is-context-open) .app-assistant-floating{display:none!important}
+ 
+ #event-chat-view .event-message.is-context-target{transition:none}
+ 
+diff --git a/css/topbar-labels.css b/css/topbar-labels.css
+index a51c8a1..2de89b6 100644
+--- a/css/topbar-labels.css
++++ b/css/topbar-labels.css
+@@ -7,18 +7,23 @@
+ #view-main .topbar-labeled:focus-visible{outline:2px solid #3b8bff;outline-offset:1px}
+ #view-main .topbar-labeled:active{transform:scale(.96)}
+ #view-main .topbar-labeled>svg{width:24px!important;height:24px!important;flex:0 0 auto}
++#view-main .app-assistant-launch.topbar-labeled{color:#dbeafe}
++#view-main .app-assistant-launch.topbar-labeled::before{content:'';position:absolute;top:2px;left:calc(50% + 7px);width:6px;height:6px;border:2px solid #050608;border-radius:50%;background:#4ade80}
++#view-main .app-assistant-launch.topbar-labeled::after{position:static!important;width:auto!important;height:auto!important;border:0!important;border-radius:0!important;background:none!important;content:attr(data-label)}
++#view-main .app-assistant-launch.topbar-labeled.listening>svg{color:#60a5fa;animation:assistant-pulse 1.15s ease-in-out infinite}
+ #view-main .topbar-account-wrap .app-account-btn{width:28px!important;height:28px!important;flex:0 0 28px!important;margin:0!important;font-size:9px}
+ #view-main .topbar-account-wrap .app-account-btn img{width:100%;height:100%}
+ /* Selo de notificações em cima do sino */
+ #view-main .topbar-events-action .event-notification-badge{position:absolute;top:-3px;right:auto;bottom:auto;left:calc(50% + 3px);min-width:17px;height:17px;padding:0 4px;border:2px solid #050608;border-radius:9px;background:#2f7bff;color:#fff;font:800 9.5px/13px var(--font-ui);text-align:center;transform:none}
+ #view-main[data-active-tab="setlists"] .topbar-search-action,#view-main[data-active-tab="setlists"] .topbar-camera-action,#view-main[data-active-tab="setlists"] .topbar-account-wrap{display:none!important}
+-/* Ícones da barra superior e ações disponíveis em cada aba. */
++/* Mantidos da Gisele: ícone do assistente em imagem, Medley sem assistente/câmera, botão de opções de Eventos. */
+ #view-main .topbar-labeled>img{display:block;width:24px;height:24px;flex:0 0 24px;object-fit:contain}
+-#view-main[data-active-tab="medley"] .topbar-camera-action{display:none!important}
++#view-main .app-assistant-launch.topbar-labeled.listening>img{animation:assistant-pulse 1.15s ease-in-out infinite}
++#view-main[data-active-tab="medley"] .app-assistant-launch,#view-main[data-active-tab="medley"] .topbar-camera-action{display:none!important}
+ #view-main .topbar-labeled::after{display:none}
+ #view-main .topbar-account-wrap,#view-main .topbar-search-action,#view-main .topbar-camera-action,#view-main .topbar-events-action{min-width:44px!important;justify-content:center;padding-block:0!important}
+ #view-main[data-active-tab="musicas"] .topbar-labeled{translate:0 calc(-20px + var(--playlist-collapse,0)*20px)}
+-#view-main[data-active-tab="setlists"] .topbar-events-action,#view-main[data-active-tab="setlists"] .events-more-action{translate:0 -18px}
++#view-main[data-active-tab="setlists"] .app-assistant-launch,#view-main[data-active-tab="setlists"] .topbar-events-action,#view-main[data-active-tab="setlists"] .events-more-action{translate:0 -18px}
+ #view-main[data-active-tab="medley"] .topbar-search-action,#view-main[data-active-tab="medley"] .topbar-events-action,#view-main[data-active-tab="medley"] .topbar-account-wrap{translate:0 1px}
+ #view-main .events-more-action{width:44px;height:44px;flex-basis:44px}
+ @media(max-width:380px){#view-main .topbar-normal>.topbar-info .topbar-title{font-size:19px}}
+diff --git a/css/search-menu.css b/css/search-menu.css
+index a943a69..2d24889 100644
+--- a/css/search-menu.css
++++ b/css/search-menu.css
+@@ -147,7 +147,7 @@
+ .roudy-search-shortcut:active{opacity:.82;transform:scale(.985)}
+ .roudy-search-resume{display:grid;width:100%;min-height:72px;padding:8px 0;grid-template-columns:48px minmax(0,1fr) 30px;align-items:center;gap:11px;border:0;border-bottom:1px solid rgba(255,255,255,.09);background:transparent;color:var(--text-primary);text-align:left;cursor:pointer}.roudy-search-resume:last-child{border-bottom:0}.roudy-search-resume-icon{display:grid;width:46px;height:46px;overflow:hidden;place-items:center;border-radius:2px;background:#171719}.roudy-search-resume-icon img{width:100%;height:100%;object-fit:cover}.roudy-search-resume-copy{min-width:0}.roudy-search-resume-copy strong,.roudy-search-resume-copy small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.roudy-search-resume-copy strong{font-size:14px;font-weight:var(--weight-title)}.roudy-search-resume-copy small{margin-top:5px;color:var(--text-secondary);font-size:11px;font-weight:var(--weight-body)}.roudy-search-resume-go{display:grid;width:28px;height:38px;place-items:center;color:#e1e1e5;font-size:25px}
+ .roudy-search-filters{display:flex;padding:2px 0 8px;gap:8px;overflow-x:auto;scrollbar-width:none;font-weight:var(--weight-control)}.roudy-search-filters::-webkit-scrollbar{display:none}.roudy-search-filter{min-height:36px;padding:0 15px;border:1px solid rgba(255,255,255,.08);border-radius:999px;background:#191a1d;color:#ececef;font:var(--weight-control) 12px/1 var(--font-ui);white-space:nowrap;cursor:pointer}.roudy-search-filter[aria-pressed=true]{border-color:#0789e7;background:#0789e7;color:var(--text-primary);font-weight:var(--weight-control)}.roudy-search-results-title{margin:18px 0 7px;font:var(--weight-page-title) 18px/1.2 var(--font-heading)}.roudy-search-local-row{display:grid;width:100%;min-height:69px;grid-template-columns:minmax(0,1fr) 44px;align-items:center;border-bottom:1px solid rgba(255,255,255,.075);background:transparent;color:var(--text-primary)}.roudy-search-local-open{display:grid;min-width:0;min-height:68px;padding:8px 0;grid-template-columns:46px minmax(0,1fr) auto;align-items:center;gap:11px;border:0;background:transparent;color:inherit;text-align:left;cursor:pointer}.roudy-search-local-art{display:grid;width:46px;height:46px;place-items:center;border-radius:8px;background:#161d27;color:#91bdf5}.roudy-search-local-art svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.8}.roudy-search-local-copy{min-width:0}.roudy-search-local-copy strong,.roudy-search-local-copy small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.roudy-search-local-copy strong{font-size:14px;font-weight:var(--weight-title)}.roudy-search-local-copy small{margin-top:4px;color:var(--text-secondary);font-size:11px;font-weight:var(--weight-body)}.roudy-search-local-meta{display:flex;align-items:center;gap:6px}.roudy-search-key,.roudy-search-owned{padding:4px 7px;border:1px solid rgba(255,255,255,.18);border-radius:999px;color:#c8cbd0;font-size:9px;font-weight:700}.roudy-search-owned{color:#9fc8ff}.roudy-search-local-more{display:grid;width:44px;height:44px;padding:0;place-items:center;border:0;border-radius:50%;background:transparent;color:#b7bac0;cursor:pointer;-webkit-tap-highlight-color:transparent}.roudy-search-local-more svg{width:22px;height:22px;fill:currentColor}.roudy-search-local-more:active{background:rgba(255,255,255,.08)}.roudy-search-local-more:focus-visible{outline:2px solid #0789e7;outline-offset:-2px}.roudy-search .playlist-search-online{margin-top:13px}.roudy-search .playlist-search-results-label{margin:17px 0 7px;color:var(--text-primary);font:var(--weight-page-title) 18px/1.2 var(--font-heading)}.roudy-search .playlist-search-online-row{min-height:67px;border-bottom:1px solid rgba(255,255,255,.075)}.roudy-search .playlist-search-online-copy strong{font-size:14px;font-weight:var(--weight-title)}.roudy-search .playlist-search-online-status{padding:22px 0;color:#92969d}.roudy-search-empty{display:grid;min-height:46dvh;padding:48px 24px;place-content:center;text-align:center}.roudy-search-empty svg{width:70px;height:70px;margin:0 auto 22px;fill:none;stroke:#a2a6ad;stroke-width:1.3}.roudy-search-empty strong{font:var(--weight-page-title) 21px/1.25 var(--font-heading)}.roudy-search-empty span{max-width:330px;margin-top:10px;color:#999da4;font-size:13px;line-height:1.5}.roudy-search-history{display:flex;margin-top:28px;flex-wrap:wrap;justify-content:center;gap:8px}.roudy-search-history button{min-height:36px;padding:0 12px;border:1px solid rgba(7,137,231,.65);border-radius:999px;background:transparent;color:#eef4fb;font:var(--weight-control) 11px var(--font-ui);cursor:pointer}
+-body[data-search-open]{overflow:hidden}@media(min-width:768px){.roudy-search-camera svg{width:26px;height:26px}}@media(max-width:430px){.roudy-search-header,.roudy-search-scroll{padding-inline:15px}.roudy-search-title{font-size:29px;font-family:var(--font-heading);font-weight:var(--weight-page-title)}}@media(max-width:350px){.roudy-search-section-title{font-size:21px;font-family:var(--font-heading);font-weight:var(--weight-page-title)}}@media(prefers-reduced-motion:reduce){.roudy-search,.roudy-search-shortcut{transition:none}.roudy-search-shortcut:active{transform:none}}
++body[data-search-open]{overflow:hidden}.roudy-search-open .app-assistant-floating{display:none!important}@media(min-width:768px){.roudy-search-camera svg{width:26px;height:26px}}@media(max-width:430px){.roudy-search-header,.roudy-search-scroll{padding-inline:15px}.roudy-search-title{font-size:29px;font-family:var(--font-heading);font-weight:var(--weight-page-title)}}@media(max-width:350px){.roudy-search-section-title{font-size:21px;font-family:var(--font-heading);font-weight:var(--weight-page-title)}}@media(prefers-reduced-motion:reduce){.roudy-search,.roudy-search-shortcut{transition:none}.roudy-search-shortcut:active{transform:none}}
+ .roudy-search-avatar{padding:0;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent}.roudy-search-avatar:active{transform:scale(.94)}.roudy-search-avatar:focus-visible{outline:2px solid #0789e7;outline-offset:2px}
+ .roudy-search-key{border-color:transparent;background:rgba(255,255,255,.12);color:#e4e4e7}
+ .roudy-search-header{position:relative;flex:0 0 auto;transition:padding .24s ease,min-height .24s ease}.roudy-search-camera{position:absolute;top:calc(max(24px,env(safe-area-inset-top)) + 7px);right:20px;z-index:2;transition:opacity .18s ease,transform .24s ease}.roudy-search-compact-title{display:none}.roudy-search.is-header-compact:not(.is-active) .roudy-search-header{padding-top:max(12px,env(safe-area-inset-top));padding-bottom:10px}.roudy-search.is-header-compact:not(.is-active) .roudy-search-title-row{min-height:0;max-height:0;overflow:hidden;opacity:0;pointer-events:none;transform:translateY(-12px);transition:opacity .14s ease,transform .2s ease,max-height .24s ease}.roudy-search.is-header-compact:not(.is-active) .roudy-search-form{max-height:48px;margin-top:0;overflow:visible;opacity:1;pointer-events:auto;transform:none;transition:margin .24s ease}.roudy-search.is-header-compact:not(.is-active) .roudy-search-camera{opacity:0;pointer-events:none;transform:translateY(-12px)}.roudy-search.is-active .roudy-search-camera{opacity:0;pointer-events:none}@media(prefers-reduced-motion:reduce){.roudy-search-header,.roudy-search-camera,.roudy-search.is-header-compact:not(.is-active) .roudy-search-title-row,.roudy-search.is-header-compact:not(.is-active) .roudy-search-form{transition:none}}
+diff --git a/css/qr-stage-light.css b/css/qr-stage-light.css
+index 9ae3756..1885909 100644
+--- a/css/qr-stage-light.css
++++ b/css/qr-stage-light.css
+@@ -27,5 +27,6 @@
+ .roudy-stage-check{width:42px;height:42px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;opacity:0;transition:opacity .18s ease}
+ .profile-qr-view.is-read .roudy-stage-check,.roudy-stage-scanner.is-read .roudy-stage-check{opacity:1}
+ .profile-qr-view.is-read .profile-qr-frame i,.roudy-stage-scanner.is-read .event-qr-shade i{border-color:#fff}
++body:has(.profile-qr-view.is-scanning:not([hidden])) .app-assistant-floating,body.event-qr-open .app-assistant-floating{display:none!important}
+ @media(orientation:landscape) and (max-height:560px){.roudy-stage-content{display:grid;grid-template-columns:auto minmax(180px,300px);grid-template-rows:32px auto 44px;gap:14px 28px;align-content:center}.roudy-stage-scanner .profile-qr-frame,.roudy-stage-scanner .event-qr-shade{grid-column:1;grid-row:1/4;width:min(38vw,240px,calc((100dvh - 104px) * .8))}.roudy-stage-indicator{grid-column:2;justify-self:center}.roudy-stage-scanner .roudy-stage-content>p{grid-column:2;font-size:18px}.roudy-stage-gallery{grid-column:2}}
+ @media(prefers-reduced-motion:reduce){.roudy-stage-scanner i,.roudy-stage-check{transition:none}}
+diff --git a/js/event-detail-refactor.css b/js/event-detail-refactor.css
+index 8aca4f8..410ffe9 100644
+--- a/js/event-detail-refactor.css
++++ b/js/event-detail-refactor.css
+@@ -476,12 +476,14 @@
+ .event-chat-delete-choices button:active{background:rgba(255,255,255,.05)}
+ .event-chat-delete-layer button:focus-visible,.event-chat-selection-check:focus-visible,.event-chat-selection-toolbar button:focus-visible{outline:2px solid var(--text-secondary);outline-offset:-2px}
+ 
++body:has(#event-chat-view.is-selecting-messages) .app-assistant-floating{display:none!important}
+ 
+ .event-chat-delete-undo{position:absolute;z-index:120;right:16px;left:16px;display:flex;max-width:460px;margin-inline:auto;min-height:52px;padding:6px 8px 6px 18px;box-sizing:border-box;align-items:center;justify-content:space-between;gap:10px;border-radius:999px;background:#2b2b2d;color:var(--text-primary);font-family:inherit;box-shadow:0 4px 14px rgba(0,0,0,.14)}
+ .event-chat-delete-undo span{min-width:0;font-size:14px;font-weight:600;line-height:1.3}
+ .event-chat-delete-undo button{flex:none;min-height:44px;padding:8px 13px;border:0;border-radius:999px;background:#3a3a3c;color:#4e9eef;font-family:inherit;font-size:14px;font-weight:var(--weight-control);cursor:pointer}
+ .event-chat-delete-undo button:focus-visible{outline:2px solid #4e9eef;outline-offset:2px}
+ 
++body:has(#event-chat-view .event-chat-delete-undo) .app-assistant-floating{display:none!important}
+ 
+ #view-sd .event-empty-note{display:grid;place-items:center;margin:0 auto 12px;color:var(--icon-placeholder)}
+ 
+diff --git a/backend/app/__init__.py b/backend/app/__init__.py
+index b6b7b49..bf7c2a0 100644
+--- a/backend/app/__init__.py
++++ b/backend/app/__init__.py
+@@ -89,6 +89,7 @@ def create_app(config_object: type[Config] | Config = Config) -> Flask:
+                         "appVersion": "v169-resumo-por-voltas"})
+ 
+     from .routes.events import blueprint as events_blueprint
++    from .routes.assistant import blueprint as assistant_blueprint
+     from .routes.locations import blueprint as locations_blueprint
+     from .routes.auth import blueprint as auth_blueprint
+     from .routes.bands import blueprint as bands_blueprint
+@@ -109,6 +110,7 @@ def create_app(config_object: type[Config] | Config = Config) -> Flask:
+     app.register_blueprint(blueprint)
+     app.register_blueprint(events_blueprint)
+     app.register_blueprint(account_blueprint)
++    app.register_blueprint(assistant_blueprint)
+     app.register_blueprint(locations_blueprint)
+     app.register_blueprint(auth_blueprint)
+     app.register_blueprint(bands_blueprint)
+diff --git a/scripts/dev-server.js b/scripts/dev-server.js
+index 4806653..cfbe563 100644
+--- a/scripts/dev-server.js
++++ b/scripts/dev-server.js
+@@ -2,11 +2,18 @@ const fs = require("node:fs");
+ const http = require("node:http");
+ const https = require("node:https");
+ const path = require("node:path");
++const { spawn } = require("node:child_process");
+ 
+ const projectRoot = path.resolve(__dirname, "..");
+ const host = "0.0.0.0";
+ const port = Number(process.env.ROUDY_PORT) || 4173;
+ const apiOrigin = new URL(process.env.ROUDY_API_ORIGIN || "https://simplificandocifras-production.up.railway.app");
++const pythonPath=path.join(projectRoot,'backend','.venv',process.platform==='win32'?'Scripts/python.exe':'bin/python');
++const assistantProcess=spawn(fs.existsSync(pythonPath)?pythonPath:'python',['-m','voice_assistant.http_server'],{cwd:path.join(projectRoot,'backend'),windowsHide:true,stdio:['ignore','pipe','pipe'],env:{...process.env,PYTHONIOENCODING:'utf-8'}});
++assistantProcess.stdout.on('data',chunk=>process.stdout.write(chunk));
++assistantProcess.stderr.on('data',()=>{});
++assistantProcess.on('error',()=>console.log('Motor Python indisponível; assistente continua com fallback local.'));
++process.on('exit',()=>assistantProcess.kill());
+ const mimeTypes = {
+   ".css": "text/css; charset=utf-8",
+   ".html": "text/html; charset=utf-8",
+@@ -28,7 +35,16 @@ function resolveRequestPath(requestUrl) {
+ 
+ const server = http.createServer((request, response) => {
+   const requestUrl = new URL(request.url, `http://${host}:${port}`);
+-  if (requestUrl.pathname.startsWith("/api/assistant/")) return response.writeHead(404).end();
++  if(requestUrl.pathname==='/api/assistant/resolve'){
++    if(request.method!=='POST')return response.writeHead(405,{Allow:'POST'}).end();
++    let size=0;const chunks=[];
++    request.on('data',chunk=>{size+=chunk.length;if(size<=32000)chunks.push(chunk);});
++    request.on('end',()=>{
++      if(size>32000)return response.writeHead(413).end();
++      const body=Buffer.concat(chunks),upstream=http.request({hostname:'127.0.0.1',port:5010,path:'/api/assistant/resolve',method:'POST',headers:{'Content-Type':'application/json','Content-Length':body.length},timeout:1800},result=>{response.writeHead(result.statusCode,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});result.pipe(response);});
++      upstream.on('timeout',()=>upstream.destroy());upstream.on('error',()=>{if(!response.headersSent)response.writeHead(503,{'Content-Type':'application/json'});response.end('{"error":"assistant_unavailable"}');});upstream.end(body);
++    });return;
++  }
+   if (requestUrl.pathname.startsWith("/api/")) {
+     const proxy = https.request({
+       protocol: apiOrigin.protocol,

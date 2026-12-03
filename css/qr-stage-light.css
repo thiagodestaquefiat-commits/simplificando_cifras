@@ -27,6 +27,5 @@
 .roudy-stage-check{width:42px;height:42px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;opacity:0;transition:opacity .18s ease}
 .profile-qr-view.is-read .roudy-stage-check,.roudy-stage-scanner.is-read .roudy-stage-check{opacity:1}
 .profile-qr-view.is-read .profile-qr-frame i,.roudy-stage-scanner.is-read .event-qr-shade i{border-color:#fff}
-body:has(.profile-qr-view.is-scanning:not([hidden])) .app-assistant-floating,body.event-qr-open .app-assistant-floating{display:none!important}
 @media(orientation:landscape) and (max-height:560px){.roudy-stage-content{display:grid;grid-template-columns:auto minmax(180px,300px);grid-template-rows:32px auto 44px;gap:14px 28px;align-content:center}.roudy-stage-scanner .profile-qr-frame,.roudy-stage-scanner .event-qr-shade{grid-column:1;grid-row:1/4;width:min(38vw,240px,calc((100dvh - 104px) * .8))}.roudy-stage-indicator{grid-column:2;justify-self:center}.roudy-stage-scanner .roudy-stage-content>p{grid-column:2;font-size:18px}.roudy-stage-gallery{grid-column:2}}
 @media(prefers-reduced-motion:reduce){.roudy-stage-scanner i,.roudy-stage-check{transition:none}}

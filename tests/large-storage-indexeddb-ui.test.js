@@ -95,6 +95,97 @@ const EVENTS = 'sc_personal_event_caches_v1', SONGS = 'sc_personal_song_caches_v
     assert.equal(after.songs.owner.length, 225);
     assert.equal(after.ls, null, 'nada volta para o localStorage');
 
+    // 3b. A fila vazia não é sinônimo de persistência: dois callers aguardam o abort real.
+    const barrier = await page.evaluate(async ({ EVENTS }) => {
+      const previous = storage.get(EVENTS, {});
+      const put = IDBObjectStore.prototype.put;
+      let abort = true;
+      IDBObjectStore.prototype.put = function (...args) {
+        const request = put.apply(this, args);
+        if (abort && this.transaction.db.name === 'roudy-storage') { abort = false; this.transaction.abort(); }
+        return request;
+      };
+      try {
+        const rejected = { ...previous, rejected: ['não deve aparecer'] };
+        const first = storage.setConfirmed(EVENTS, rejected);
+        const second = storage.flush();
+        const results = await Promise.all([first, second]);
+        const restored = !storage.get(EVENTS, {}).rejected;
+        const retried = await storage.setConfirmed(EVENTS, { ...previous, confirmed: true });
+        return { results, restored, retried };
+      } finally { IDBObjectStore.prototype.put = put; }
+    }, { EVENTS });
+    assert.deepEqual(barrier, { results: [false, false], restored: true, retried: true });
+
+    // 3c. A cifra digitada não desaparece se a gravação falhar; depois o retry é silencioso.
+    await page.evaluate(() => continueWithoutLogin());
+    await context.setOffline(true);
+    const edited = await page.evaluate(async () => {
+      const id = 'cifra-gravada';
+      await storage.ready;
+      songRepository.activateOwner('teste-duravel', [], []);
+      songRepository.confirmActiveOwner([]);
+      await storage.flush();
+      const song = songModel.create({ id, title: 'Cifra gravada', key: 'C', blocos: [{ l: 'Verso original', c: 'C G' }] });
+      if (!await commitSongs([song])) throw new Error('Não gravou a preparação do teste');
+      openDetail(id);
+      setSongPage(1); renderDetail();
+      const card = document.querySelectorAll('#detail-content .song-page')[1].querySelector('[data-long-press-edit]');
+      beginInlineBlockEdit(card);
+      const text = card.querySelector('.inline-block-lyrics'), button = card.querySelector('button.primary');
+      text.value = 'Verso recuperado';
+      const put = IDBObjectStore.prototype.put;
+      let attempts = 0;
+      IDBObjectStore.prototype.put = function (...args) {
+        const request = put.apply(this, args);
+        if (this.transaction.db.name === 'roudy-storage') { attempts++; this.transaction.abort(); }
+        return request;
+      };
+      let failed, retained;
+      try {
+        failed = await saveInlineBlockEdit(id, 0, button);
+        retained = text.isConnected && text.value === 'Verso recuperado' && !button.disabled;
+      } finally { IDBObjectStore.prototype.put = put; }
+      const notices = [], show = window.showToast;
+      window.showToast = message => notices.push(message);
+      try {
+        const ok = await saveInlineBlockEdit(id, 0, button);
+        return { failed, retained, ok, notices, attempts, owner: songRepository.getActiveOwnerId() };
+      } finally { window.showToast = show; }
+    });
+    assert.deepEqual(edited, { failed: false, retained: true, ok: true, notices: [], attempts: 1, owner: 'teste-duravel' });
+    await context.setOffline(false); // só para reabrir o HTML local; serviços externos permanecem bloqueados
+    await page.reload();
+    await page.evaluate(() => storage.ready);
+    const cached = await page.evaluate(({ SONGS, EVENTS }) => ({
+      song: storage.get(SONGS, {})['teste-duravel']?.find(song => song.id === 'cifra-gravada'),
+      event: storage.get(EVENTS, {}).confirmed,
+      rejected: storage.get(EVENTS, {}).rejected
+    }), { SONGS, EVENTS });
+    assert.match(JSON.stringify(cached.song.blocos), /Verso recuperado/);
+    assert.equal(cached.event, true);
+    assert.equal(cached.rejected, undefined);
+
+    // Itens da playlist não são removidos se a transação do IndexedDB abortar.
+    const playlist = await page.evaluate(async () => {
+      await userPlaylists.ready;
+      const owner = 'teste-playlist-duravel', playlist = userPlaylists.create(owner, 'Ensaios', [{ songId: 'cifra-gravada' }]);
+      const created = await userPlaylists.confirmWrites();
+      const put = IDBObjectStore.prototype.put;
+      IDBObjectStore.prototype.put = function (...args) {
+        const request = put.apply(this, args);
+        if (this.transaction.db.name === 'roudy-user-playlists-v1') this.transaction.abort();
+        return request;
+      };
+      let removed;
+      try {
+        userPlaylists.removeItem(owner, playlist.id, playlist.items[0].id);
+        removed = await userPlaylists.confirmWrites();
+      } finally { IDBObjectStore.prototype.put = put; }
+      return { created, removed, retained: userPlaylists.get(owner, playlist.id)?.items.length };
+    });
+    assert.deepEqual(playlist, { created: true, removed: false, retained: 1 });
+
     // 4. Remover (sair da conta) também vale no IndexedDB.
     await page.evaluate(({ SONGS }) => { storage.remove(SONGS); return storage.flush(); }, { SONGS });
     await page.reload();

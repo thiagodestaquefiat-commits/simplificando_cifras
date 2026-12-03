@@ -18,7 +18,7 @@
   // Se o IndexedDB não existir ou falhar, tudo continua no localStorage, exatamente como antes.
   const LARGE_KEYS = new Set(["sc_personal_event_caches_v1", "sc_personal_song_caches_v1"]);
   const DB_NAME = "roudy-storage", DB_STORE = "kv", FLUSH_DELAY_MS = 400;
-  const large = { mode: "local", texts: new Map(), dirty: new Set(), timer: null, db: null };
+  const large = { mode: "local", texts: new Map(), dirty: new Set(), versions: new Map(), timer: null, db: null, writing: null };
   // Sem IndexedDB (testes em Node, navegadores antigos): decide na hora, sem fase de espera.
   let readySettled = !global.indexedDB;
   function openDatabase() {
@@ -33,19 +33,35 @@
   }
   function idbRequest(mode, work) {
     return new Promise((resolve, reject) => {
-      const transaction = large.db.transaction(DB_STORE, mode), store = transaction.objectStore(DB_STORE);
+      let transaction;
+      if (mode === "readwrite") {
+        try { transaction = large.db.transaction(DB_STORE, mode, { durability: "strict" }); }
+        catch (error) { if (!(error instanceof TypeError) && error?.name !== "NotSupportedError") throw error; }
+      }
+      transaction ||= large.db.transaction(DB_STORE, mode);
+      const store = transaction.objectStore(DB_STORE);
       let result; const request = work(store); if (request) request.onsuccess = () => { result = request.result; };
       transaction.oncomplete = () => resolve(result);
       transaction.onerror = transaction.onabort = () => reject(transaction.error || new Error("IndexedDB falhou"));
     });
   }
-  function flushLarge() {
-    if (large.mode !== "idb" || !large.dirty.size) return Promise.resolve(true);
-    clearTimeout(large.timer); large.timer = null;
-    const entries = [...large.dirty].map(key => [key, large.texts.get(key)]); large.dirty.clear();
-    return idbRequest("readwrite", store => { entries.forEach(([key, text]) => text === undefined ? store.delete(key) : store.put(text, key)); })
+  function flushLarge(keys = LARGE_KEYS) {
+    if (large.mode !== "idb") return Promise.resolve(true);
+    if (large.writing) {
+      const { names, done } = large.writing;
+      return done.then(ok => !ok && names.some(key => keys.has(key)) ? false : flushLarge(keys));
+    }
+    const names = [...large.dirty].filter(key => keys.has(key));
+    if (!names.length) return Promise.resolve(true);
+    const entries = names.map(key => [key, large.texts.get(key)]);
+    names.forEach(key => large.dirty.delete(key));
+    if (!large.dirty.size) { clearTimeout(large.timer); large.timer = null; }
+    const done = idbRequest("readwrite", store => { entries.forEach(([key, text]) => text === undefined ? store.delete(key) : store.put(text, key)); })
       .then(() => true)
-      .catch(error => { entries.forEach(([key]) => large.dirty.add(key)); console.error("Não foi possível gravar no armazenamento grande:", error); notifyFailure("save", error); return false; });
+      .catch(error => { names.forEach(key => large.dirty.add(key)); console.error("Não foi possível gravar no armazenamento grande:", error); notifyFailure("save", error); return false; })
+      .finally(() => { large.writing = null; });
+    large.writing = { names, done };
+    return done;
   }
   function scheduleLargeFlush() {
     if (large.timer) return;
@@ -175,7 +191,7 @@
     // JSON.stringify(undefined) gravaria o texto "undefined" e apagaria o valor anterior.
     if (value === undefined) { console.error("Gravação ignorada: valor vazio para", key); return false; }
     const text = JSON.stringify(value);
-    if (LARGE_KEYS.has(key) && large.mode === "idb") { large.texts.set(key, text); large.dirty.add(key); scheduleLargeFlush(); return true; }
+    if (LARGE_KEYS.has(key) && large.mode === "idb") { large.texts.set(key, text); large.versions.set(key, Symbol()); large.dirty.add(key); scheduleLargeFlush(); return true; }
     if (LARGE_KEYS.has(key) && !large.db && large.mode === "local" && !readySettled) { large.texts.set(key, text); large.dirty.add(key); return true; }
     const error = writeWithRoom(() => global.localStorage.setItem(key, text), [key]);
     if (!error) return true;
@@ -184,8 +200,29 @@
     return false;
   }
 
+  // Edições explícitas não são concluídas quando entram na fila: esperam a transação.
+  // Se ela falhar, não deixe o candidato rejeitado reaparecer numa gravação em segundo plano.
+  async function setConfirmed(key, value) {
+    const next = () => typeof value === "function" ? value(get(key, null)) : value;
+    if (!LARGE_KEYS.has(key)) return set(key, next());
+    if (!readySettled) await ready;
+    if (large.mode !== "idb") return set(key, next());
+    const keys = new Set([key]);
+    // Não misture esta edição com uma transação anterior que pode abortar.
+    while (large.writing) await large.writing.done;
+    const hadText = large.texts.has(key), previous = large.texts.get(key), wasDirty = large.dirty.has(key);
+    if (!set(key, next())) return false;
+    const version = large.versions.get(key);
+    if (await flushLarge(keys)) return true;
+    if (large.versions.get(key) === version) {
+      if (hadText) large.texts.set(key, previous); else large.texts.delete(key);
+      if (wasDirty) large.dirty.add(key); else large.dirty.delete(key);
+    }
+    return false;
+  }
+
   function remove(key) {
-    if (LARGE_KEYS.has(key) && (large.mode === "idb" || !readySettled)) { large.texts.set(key, undefined); large.dirty.add(key); if (large.mode === "idb") scheduleLargeFlush(); }
+    if (LARGE_KEYS.has(key) && (large.mode === "idb" || !readySettled)) { large.texts.set(key, undefined); large.versions.set(key, Symbol()); large.dirty.add(key); if (large.mode === "idb") scheduleLargeFlush(); }
     try {
       global.localStorage.removeItem(key);
       return true;
@@ -235,8 +272,8 @@
   }
 
   ready.then(() => { readySettled = true; }, () => { readySettled = true; });
-  global.storage = Object.freeze({ get, set, setMany, remove, snapshotRaw, getFailureCount: () => failureCount,
-    ready, flush: flushLarge, largeMode: () => large.mode, largeKeys: [...LARGE_KEYS],
+  global.storage = Object.freeze({ get, set, setConfirmed, setMany, remove, snapshotRaw, getFailureCount: () => failureCount,
+    ready, flush: () => readySettled ? flushLarge() : ready.then(() => flushLarge()), largeMode: () => large.mode, largeKeys: [...LARGE_KEYS],
     usage: () => lastUsage, measure: () => protectAndMeasure(),
     subscribeErrors(listener) { listeners.add(listener); return () => listeners.delete(listener); } });
 })(window);

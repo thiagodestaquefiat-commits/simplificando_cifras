@@ -7,7 +7,7 @@ const assert=require('node:assert/strict'),{chromium}=require(process.env.ROUDY_
    page.on('pageerror',error=>errors.push(error.message));
    await page.route('**/api/**',route=>route.fulfill({json:{enabled:false,songs:[],events:[],bands:[]}}));
    await page.route('https://fonts.googleapis.com/**',route=>route.fulfill({body:'',contentType:'text/css'}));
-   await page.goto('http://127.0.0.1:4173/?main-integrada-teste=516');
+   await page.goto(new URL('/?main-integrada-teste=516',process.env.ROUDY_TEST_URL||'http://127.0.0.1:4173/').href);
    await page.waitForFunction(()=>loginGateAuthReady);
    await page.evaluate(()=>{
     continueWithoutLogin();
@@ -23,10 +23,11 @@ const assert=require('node:assert/strict'),{chromium}=require(process.env.ROUDY_
    await page.getByRole('button',{name:'Aumentar tom de Canção de integração',exact:true}).click();
    const playlistKey=(await keyOutput.textContent()).trim();
    assert.notEqual(playlistKey,'D');
-   const copied=await page.evaluate(()=>{
+   await page.waitForFunction(()=>document.querySelector('.home-playlist-key-stepper output')?.textContent.trim()!=='D');
+   const copied=await page.evaluate(async ()=>{
     const event=eventModel.create({id:'integration-event',title:'Evento',date:'2099-01-01',leaderId:appCurrentUser.id,members:[{...appCurrentUser,role:'Liderança',isLeader:true}],repertoire:[]});
     setlists.push(event);
-    const updated=homePlaylists.addPlaylistToEvent(window.__integrationPlaylist,event.id),shared=updated.repertoire[0].shared;
+    const updated=await homePlaylists.addPlaylistToEvent(window.__integrationPlaylist,event.id),shared=updated.repertoire[0].shared;
     return {key:shared.key,source:shared.chordSheetKey,libraryKey:musicas[0].key,text:songFormat.simpleText(eventSongModel(musicas[0],shared))};
    });
    assert.equal(copied.key,playlistKey);assert.equal(copied.source,playlistKey);
