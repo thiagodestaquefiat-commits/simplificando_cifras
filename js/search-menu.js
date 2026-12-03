@@ -45,7 +45,7 @@
       events:eventLabel
     };
     const medleyHint=el('roudy-search-medley-hint');
-    if(medleyHint)medleyHint.textContent=medleys.length?'Crie seu próximo':labels.medley==='0 medleys'?'Crie seu primeiro':'Explore seus medleys';
+    if(medleyHint)medleyHint.textContent='Monte e edite sequências';
     for(const [key,label] of Object.entries(labels)){
       const target=el(`roudy-search-${key}-meta`);
       if(target&&target.textContent!==label)target.textContent=label;
@@ -54,7 +54,21 @@
   // This rail intentionally contains songs only. Until the product has reliable
   // community-save signals, it prioritizes the next repertoire and then other
   // available songs without presenting either source as a popularity claim.
-  function recommendations(recent){const seen=new Set(recent.map(song=>String(song.id))),items=[];const event=nextEvent();if(event)for(const entry of event.repertoire||[]){const song=global.eventSongSource?.(event,entry)||songs().find(value=>String(value.id)===String(entry.songId));if(song&&!seen.has(String(song.id))){seen.add(String(song.id));items.push(song)}}for(const song of songs()){if(items.length>=6)break;if(!seen.has(String(song.id))){seen.add(String(song.id));items.push(song)}}return items.slice(0,6)}
+  function recommendations(recent){
+    const seen=new Set(recent.map(song=>String(song.id))),items=[],library=songs(),byId=new Map(library.map(song=>[String(song.id),song])),event=nextEvent();
+    if(event)for(const entry of event.repertoire||[]){
+      const id=String(entry.songId);if(seen.has(id))continue;
+      const local=byId.get(id),song=local||global.eventSongSource?.(event,entry);
+      if(!song)continue;
+      seen.add(id);items.push(local||{...song,searchEventId:event.id,searchEventItemId:entry.id});
+      if(items.length===6)return items;
+    }
+    for(const song of library){
+      if(items.length>=6)break;
+      if(!seen.has(String(song.id))){seen.add(String(song.id));items.push(song);}
+    }
+    return items;
+  }
   function applyCoverLight(light, image) {
     if (!light?.isConnected) return;
     try {
@@ -103,7 +117,8 @@
         : '';
       const title=global.eventEsc(song.title);
       const artist=global.eventEsc(song.artist||'Artista não informado');
-      return `<button type="button" class="roudy-search-for-you-card" data-search-song="${global.eventEsc(song.id)}">
+      const eventData=song.searchEventId!=null?` data-search-event="${global.eventEsc(song.searchEventId)}" data-search-event-item="${global.eventEsc(song.searchEventItemId)}"`:'';
+      return `<button type="button" class="roudy-search-for-you-card" data-search-song="${global.eventEsc(song.id)}"${eventData}>
         <span class="roudy-search-for-you-cover">${art}${light}</span>
         <strong>${title}</strong>
         <small>${artist}</small>
@@ -122,8 +137,33 @@
   function scheduleHeaderCompact(){if(!headerFrame)headerFrame=requestAnimationFrame(updateHeaderCompact)}
   function setActive(active,{focus=false}={}){const root=el('roudy-search');if(!root)return;root.classList.toggle('is-active',active);el('roudy-search-landing').hidden=active;el('roudy-search-active').hidden=!active;scheduleHeaderCompact();if(active){renderResults();if(focus)requestAnimationFrame(()=>el('roudy-search-input')?.focus({preventScroll:true}))}}
   function expandHeaderSearch(){const root=el('roudy-search'),scroller=root?.querySelector('.roudy-search-scroll');if(!root)return;root.classList.remove('is-header-compact');scroller?.scrollTo({top:0,behavior:'smooth'});requestAnimationFrame(()=>el('roudy-search-input')?.focus({preventScroll:true}))}
-  function open(){const root=el('roudy-search');if(!root)return;clearTimeout(closeTimer);cancelAnimationFrame(openFrame);returnScroll=window.scrollY;global.setPlaylistSearchMode?.(true);root.hidden=false;openFrame=requestAnimationFrame(()=>{openFrame=0;root.classList.add('is-open')});document.body.dataset.searchOpen='';document.documentElement.classList.add('roudy-search-open');renderLanding();setActive(false);el('roudy-search-input').value='';root.querySelector('.roudy-search-scroll')?.scrollTo({top:0});updateClear();scheduleHeaderCompact()}
-  function close({immediate=false}={}){const root=el('roudy-search');if(!root)return;clearTimeout(closeTimer);cancelAnimationFrame(openFrame);clearTimeout(timer);requestId++;controller?.abort();global.schedulePlaylistOnlineSearch?.('');global.setPlaylistSearchMode?.(false);el('roudy-search-input')?.blur();root.classList.remove('is-open','is-active','is-header-compact');document.body.removeAttribute('data-search-open');document.documentElement.classList.remove('roudy-search-open');const finish=()=>{root.hidden=true;window.scrollTo(0,returnScroll);global.restorePrimarySearchTab?.()};if(immediate)finish();else closeTimer=setTimeout(finish,220)}
+  function captureSongReturn(){
+    const root=el('roudy-search');
+    if(!root||root.hidden)return null;
+    return {active:root.classList.contains('is-active'),query:el('roudy-search-input').value,top:root.querySelector('.roudy-search-scroll')?.scrollTop||0,returnScroll};
+  }
+  function open(state){
+    const root=el('roudy-search');if(!root)return;
+    clearTimeout(closeTimer);cancelAnimationFrame(openFrame);returnScroll=state?.returnScroll??window.scrollY;
+    global.setPlaylistSearchMode?.(true);root.hidden=false;
+    document.body.dataset.searchOpen='';document.documentElement.classList.add('roudy-search-open');
+    const active=Boolean(state?.active);
+    el('roudy-search-input').value=state?.query||'';
+    if(!active)renderLanding();
+    // Ao voltar da música, reutiliza os resultados sem consultar o servidor nem abrir o teclado.
+    root.classList.toggle('is-active',active);el('roudy-search-landing').hidden=active;el('roudy-search-active').hidden=!active;
+    openFrame=requestAnimationFrame(()=>{openFrame=0;root.classList.add('is-open');root.querySelector('.roudy-search-scroll')?.scrollTo({top:state?.top||0,behavior:'instant'});scheduleHeaderCompact()});
+    updateClear();
+  }
+  function close({immediate=false,restoreTab=true}={}){
+    const root=el('roudy-search');if(!root)return;
+    clearTimeout(closeTimer);cancelAnimationFrame(openFrame);clearTimeout(timer);requestId++;controller?.abort();
+    if(el('roudy-search-results')?.hasAttribute('aria-busy')){el('roudy-search-results').removeAttribute('aria-busy');feedback('');}
+    global.schedulePlaylistOnlineSearch?.('');global.setPlaylistSearchMode?.(false);el('roudy-search-input')?.blur();
+    root.classList.remove('is-open','is-active','is-header-compact');document.body.removeAttribute('data-search-open');document.documentElement.classList.remove('roudy-search-open');
+    const finish=()=>{root.hidden=true;window.scrollTo(0,returnScroll);if(restoreTab)global.restorePrimarySearchTab?.()};
+    if(immediate)finish();else closeTimer=setTimeout(finish,220);
+  }
   function activate(){if(!el('roudy-search')?.classList.contains('is-active'))setActive(true,{focus:true})}
   function cancel(){clearTimeout(timer);requestId++;controller?.abort();el('roudy-search-input').value='';updateClear();el('roudy-search-input').blur();setActive(false)}
   function updateClear(){const input=el('roudy-search-input'),clear=el('roudy-search-clear');if(clear)clear.hidden=!input?.value;const voice=el('roudy-search-voice');if(voice)voice.hidden=!(global.SpeechRecognition||global.webkitSpeechRecognition)}
@@ -140,7 +180,7 @@
       const label=value.replace(' — ',' ');button.querySelector('span').textContent=label;button.setAttribute('aria-label','Pesquisar '+label);
       button.onclick=()=>{el('roudy-search-input').value=value;renderResults();el('roudy-search-input').focus({preventScroll:true})};suggestions.append(button);
     });
-    items.forEach(item=>{
+    const appendRows=(start,end,marker)=>items.slice(start,end).forEach(item=>{
       const row=document.createElement('div');row.className='roudy-search-song-row';
       const open=document.createElement('button');open.type='button';open.className='roudy-search-song-open';
       open.innerHTML='<span class="roudy-search-song-art">'+(global.roudyListLoading?.artwork(item)||icon())+'</span><span class="roudy-search-song-copy"><strong></strong><small></small></span>';
@@ -156,13 +196,16 @@
         const owner=global.searchLibraryBridge.owner();add.disabled=true;add.setAttribute('aria-busy','true');add.classList.add('is-saving');try{await service().add(item);if(owner===global.searchLibraryBridge.owner())feedback('Música salva na sua biblioteca.')}catch(error){if(owner===global.searchLibraryBridge.owner())feedback(error.message||'Não foi possível salvar. Tente novamente.')}finally{add.removeAttribute('aria-busy');add.classList.remove('is-saving');paint()}};
       row.append(open,add);
       if(item.kind==='local'&&global.openSongOptions){const more=document.createElement('button');more.type='button';more.className='roudy-search-local-more';more.setAttribute('aria-label','Opções de '+item.title);more.innerHTML=moreIcon();more.onclick=()=>global.openSongOptions(item.id,more);row.append(more)}
-      target.append(row);
+      if(marker)marker.before(row);else target.append(row);
     });
+    if(global.roudyProgressiveList)global.roudyProgressiveList.render(target,items.length,appendRows,{root:el('roudy-search')?.querySelector('.roudy-search-scroll'),key:JSON.stringify([global.searchLibraryBridge.owner(),query])});
+    else appendRows(0,items.length,null);
   }
   async function renderResults(){
     const input=el('roudy-search-input'),target=el('roudy-search-results');if(!input||!target)return;
     const query=input.value.trim(),id=++requestId;controller?.abort();controller=new AbortController();updateClear();feedback('');
-    const local=songs().filter(song=>!query||global.songSearch.normalize(song.title+' '+song.artist).includes(global.songSearch.normalize(query))).map(song=>({...song,kind:'local'}));
+    const normalizedQuery=query&&global.songSearch.normalize(query);
+    const local=songs().filter(song=>!query||global.songSearch.normalize(song.title+' '+song.artist).includes(normalizedQuery)).map(song=>({...song,kind:'local'}));
     renderSongs(local,query);
     if(!query){feedback(local.length?'':'Busque uma música ou artista.');return}
     if(query.length<3){feedback(local.length?'':'Digite pelo menos 3 letras para pesquisar.');return}
@@ -174,11 +217,11 @@
   function input(){clearTimeout(timer);requestId++;controller?.abort();updateClear();timer=setTimeout(renderResults,180)}
   function clear(){const input=el('roudy-search-input');if(!input)return;input.value='';renderResults();input.focus({preventScroll:true})}
   function shortcut(value){if(value==='music'){activate();return}close();setTimeout(()=>{if(value==='events')global.switchTab('setlists');else if(value==='medley')global.switchTab('medley');else{global.switchTab('musicas');global.homePlaylists?.setView('home')}},230)}
-  document.addEventListener('click',event=>{const menu=event.target.closest('[data-search-song-menu]');if(menu){global.openSongOptions?.(menu.dataset.searchSongMenu,menu);return}const song=event.target.closest('[data-search-song]');if(song){const id=song.dataset.searchSong;global.savePlaylistSearch?.(el('roudy-search-input')?.value||'');close();setTimeout(()=>global.openDetail(id),230);return}const query=event.target.closest('[data-search-query]');if(query){el('roudy-search-input').value=query.dataset.searchQuery;renderResults();el('roudy-search-input').focus({preventScroll:true})}});
+  document.addEventListener('click',event=>{const menu=event.target.closest('[data-search-song-menu]');if(menu){global.openSongOptions?.(menu.dataset.searchSongMenu,menu);return}const song=event.target.closest('[data-search-song]');if(song){const {searchSong,searchEvent,searchEventItem}=song.dataset;global.savePlaylistSearch?.(el('roudy-search-input')?.value||'');if(!global.openDetailFromSearch(searchSong,searchEvent?{eventId:searchEvent,itemId:searchEventItem}:null))global.showToast?.('Esta música não está disponível neste dispositivo.');return}const query=event.target.closest('[data-search-query]');if(query){el('roudy-search-input').value=query.dataset.searchQuery;renderResults();el('roudy-search-input').focus({preventScroll:true})}});
   document.addEventListener('keydown',event=>{if(event.key==='Escape'&&el('roudy-search')?.classList.contains('is-open')){event.preventDefault();close()}});
   el('roudy-search')?.querySelector('.roudy-search-scroll')?.addEventListener('scroll',scheduleHeaderCompact,{passive:true});
   function resetAccount(){requestId++;controller?.abort();searchService=null;el('roudy-search-results')?.replaceChildren();el('roudy-search-suggestions')?.replaceChildren();if(el('roudy-search')?.classList.contains('is-open'))close()}
-  global.roudySearchMenu=Object.freeze({open,close,activate,cancel,setFilter,input,clear,shortcut,expandHeaderSearch,resetAccount,refreshCards:renderCardMeta});
+  global.roudySearchMenu=Object.freeze({open,close,captureSongReturn,activate,cancel,setFilter,input,clear,shortcut,expandHeaderSearch,resetAccount,refreshCards:renderCardMeta});
   global.userPlaylists?.subscribe?.(renderCardMeta);
   global.userPlaylists?.ready.then(()=>{cardPlaylistsReady=true;renderCardMeta()});
 })(window);

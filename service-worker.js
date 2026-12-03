@@ -2,7 +2,8 @@ const NAVIGATION_TIMEOUT_MS = 3000;
 // MANUTENÇÃO: Cache dos arquivos do PWA: instalação, troca de versão e atendimento offline.
 // MANUTENÇÃO: Não é o banco da playlist; mudanças de cache não devem apagar dados pessoais.
 // MANUTENÇÃO: Atualize a versão e os recursos necessários quando mudar arquivos carregados pela interface.
-const CACHE_NAME = "simplificando-cifras-v942-editar-no-tom-da-tela";
+const CACHE_NAME = "simplificando-cifras-v954-pr140-dica-navegacao";
+const APP_CACHE_PREFIX = "simplificando-cifras-v";
 // Compatibility marker: simplificando-cifras-v645-seletor-artes-evento
 // Compatibility marker: simplificando-cifras-v630-biblioteca-compacta
 // Compatibility marker: simplificando-cifras-v625-catalogo-versoes
@@ -53,8 +54,19 @@ const CACHE_NAME = "simplificando-cifras-v942-editar-no-tom-da-tela";
 // Compatibility marker: simplificando-cifras-v427-voz-direta
 // Compatibility marker: simplificando-cifras-v480-temas-cores-1012
 const ASSETS = [
+  "./assets/search/playlists-editorial-20261202.webp",
+  "./assets/search/playlists-editorial-20261202.jpg",
+  "./assets/search/musicas-editorial-20261202.webp",
+  "./assets/search/musicas-editorial-20261202.jpg",
+  "./assets/search/medley-editorial-20261202.webp",
+  "./assets/search/medley-editorial-20261202.jpg",
+  "./assets/search/eventos-editorial-20261202.webp",
+  "./assets/search/eventos-editorial-20261202.jpg",
+  "./js/song-title-marquee.js?v=1",
+  "./js/context-card-reveal.js?v=1",
+  "./js/context-card-presentation.js?v=1",
   "./css/event-share-variants.css?v=7",
-  "./js/event-detail-refactor.css?v=150",
+  "./js/event-detail-refactor.css?v=152",
   "./assets/chat-wallpaper-roudy-revised.svg",
   "./assets/icons/roudy-rd-premium.svg",
   "./assets/chat-wallpaper-roudy-art.svg",
@@ -64,11 +76,12 @@ const ASSETS = [
   "./assets/icons/icone-teclado-musical.svg",
   "./assets/icons/icone-check-duplo-roudy.svg",
   "./assets/icons/icone-fone-mais.svg",
-  "./css/search-menu.css?v=86",
+  "./css/search-menu.css?v=98",
   "./css/stage-mode-reference.css?v=20",
   "./css/song-section-heading.css?v=1",
-  "./js/search-menu.js?v=27",
+  "./js/search-menu.js?v=98",
   "./js/list-loading.js?v=10",
+  "./js/progressive-list.js?v=1",
   "./assets/search/musicas.svg?v=7",
   "./assets/search/eventos.svg?v=4",
   "./assets/search/playlists.svg?v=5",
@@ -76,66 +89,48 @@ const ASSETS = [
   "./assets/search/rd.svg",
   "./assets/search/nota_musical_suave.svg",
   "./assets/search/nota_musical_vermelha_suave.svg",
-  "./css/home-playlists.css?v=48",
-  "./js/home-playlists.js?v=43",
-  "./js/home-playlists.js?v=44",
-  "./js/home-playlists.js?v=45",
-  "./js/user-playlists.js?v=7",
+  "./css/home-playlists.css?v=62",
+  "./js/home-playlists.js?v=60",
+  "./js/user-playlists.js?v=10",
   "./js/notification-center.js?v=9",
-  "./js/playlist-collaboration.js?v=2",
-  "./js/personal-playlist-sync.js?v=4",
-  "./js/playlist-invites.js?v=8",
+  "./js/playlist-collaboration.js?v=4",
+  "./js/personal-playlist-sync.js?v=6",
   "./js/playlist-invites.js?v=9",
   "./js/event-model.js?v=10",
   "./js/event-user-invites.js?v=12",
-  "./js/event-collaboration-client.js?v=20",
+  "./js/event-collaboration-client.js?v=21",
   "./js/app-auth.js?v=22",
-  "./css/qr-stage-light.css?v=2",
+  "./css/qr-stage-light.css?v=3",
   "./js/account-drawer.css?v=17",
   "./js/account-profile.css?v=5",
-  "./css/song-reading.css?v=18",
-  "./css/song-reading.css?v=19",
-  "./css/song-reading.css?v=20",
+  "./css/song-reading.css?v=ambient3",
   "./js/ai/ai-harmonic-summary.js?v=21",
-  "./js/app-assistant.js?v=37",
-  "./css/topbar-labels.css?v=16",
-  "./js/assistant-language.js?v=1",
-  "./js/assistant-actions.js?v=9",
-  "./js/assistant-action-manager.js?v=5",
-  "./js/assistant-action-runtime.js?v=6",
-  "./js/assistant-memory.js?v=2",
-  "./js/assistant-dialogue.js?v=4",
-  "./js/assistant-sequences.js?v=2",
-  "./js/assistant-voice.js?v=4",
+  "./css/topbar-labels.css?v=17",
   "./js/youtube-player-ui.js?v=27",
-  "./js/smart-scroll.js?v=7",
-  "./js/smart-scroll.js?v=8",
+  "./js/smart-scroll.js?v=9",
+  "./js/chord-preview.js?v=2",
+  "./assets/chord-preview-guitar-v1.wav",
   "./js/scroll-diagnostics.js?v=1",
   "./js/tuner.js?v=5",
   "./js/chord-audio.js?v=2",
   "./css/responsive.css?v=1",
   "./js/medley-repository.js?v=2",
-  "./js/song-repository.js?v=18",
-  "./css/roudy-forms.css?v=10",
-  "./css/roudy-forms.css?v=11",
-  "./assets/icons/roudy-assistant-headphones.svg?v=1",
+  "./js/song-repository.js?v=20",
+  "./css/roudy-forms.css?v=12",
   "./css/light-theme.css?v=1",
   "./js/ai/ai-harmonic-summary.css?v=10",
-  "./js/study-metronome.js?v=7",
+  "./js/study-metronome.js?v=9",
   "./js/youtube-api.js?v=8",
   "./js/youtube-song-linker.js?v=2",
   "./js/youtube-player.js?v=10",
-  "./js/tablature.js?v=2",
-  "./js/song-model.js?v=8",
+  "./js/tablature.js?v=3",
+  "./js/song-metadata.js?v=2",
+  "./js/song-model.js?v=9",
   "./js/song-artwork.js?v=2",
   "./js/sheet-music.js?v=1",
-  "./js/editor/song-format.js?v=15",
-  "./js/editor/song-format.js?v=16",
-  "./js/editor/song-format.js?v=17",
-  "./js/event-repository.js?v=10",
+  "./js/editor/song-format.js?v=20",
+  "./js/event-repository.js?v=11",
   "./js/closing-suggestions.js?v=1",
-  "./js/assistant-intent-catalog.js?v=1",
-  "./js/assistant-intent-client.js?v=1",
   "./index.html",
   "./js/contextual-copy.js?v=9",
   "./assets/search/musicas-album.svg",
@@ -147,29 +142,22 @@ const ASSETS = [
   "./js/editor/song-editor.css?v=2",
   "./js/account-tools.css?v=4",
   "./js/account-contribution.css?v=14",
-  "./css/editorial-typography.css?v=4",
-  "./css/roudy-color-system-preview.css?v=25",
+  "./css/editorial-typography.css?v=6",
+  "./css/roudy-color-system-preview.css?v=26",
   "./js/medley-editor.css?v=33",
   "./css/login-gate.css?v=23",
   "./js/login-signin.js?v=3",
   "./js/event-scroll-lock.js?v=1",
   "./js/card-bevel.js?v=1",
   "./css/study-song-navigation.css?v=10",
-  "./js/storage.js?v=3",
-  "./js/storage.js?v=4",
-  "./js/storage.js?v=5",
-  "./js/storage.js?v=6",
+  "./js/storage.js?v=7",
   "./js/demo-library.js?v=5",
-  "./js/library-sync.js?v=22",
-  "./js/library-sync.js?v=23",
   "./js/library-sync.js?v=24",
   "./js/library-sync-policy.js?v=1",
   "./js/library-recovery.js?v=2",
   "./js/event-share.js?v=6",
-  "./js/event-user-invites.css?v=1",
   "./js/vendor/qrcode.min.js?v=1",
   "./js/profile-username.js?v=4",
-  "./js/event-user-invites.css?v=2",
   "./js/event-user-invites.css?v=3",
   "./js/event-people-search.css?v=2",
   "./js/event-member-profile.css?v=2",
@@ -177,8 +165,8 @@ const ASSETS = [
   "./js/ui-i18n.js?v=16",
   "./js/sync-realtime.js?v=2",
   "./js/band-client.js?v=1",
-  "./js/event-chat.js?v=8",
-  "./css/bug-report.css?v=2",
+  "./js/event-chat.js?v=9",
+  "./css/bug-report.css?v=3",
   "./js/support-attachment.js?v=2",
   "./assets/support-instruments.svg",
   "./js/account-settings-ui.css?v=2",
@@ -193,7 +181,7 @@ const ASSETS = [
   "./js/instruments/instrument-definitions.js",
   "./js/instruments/multi-instrument-chord-library.js?v=2",
   "./js/chord-utils.js",
-  "./js/navigation-context.js",
+  "./js/navigation-context.js?v=1",
   "./js/stage-preferences.js?v=3",
   "./js/stage-offline.js?v=2",
   "./js/event-offline.js?v=2",
@@ -214,7 +202,7 @@ const ASSETS = [
   "./js/editor/song-editor.js",
   "./js/ai/api-config.js?v=8",
   "./js/song-reports.js?v=1",
-  "./js/ai/harmonic-summary-client.js?v=18",
+  "./js/ai/harmonic-summary-client.js?v=21",
   "./js/summary-organizer.js?v=6",
   "./js/ai/camera-capture.js?v=6",
   "./manifest.webmanifest?v=15",
@@ -233,28 +221,24 @@ const ASSETS = [
   "./css/event-chat-audio.css?v=5",
   "./js/event-chat-audio.js?v=7",
   "./js/profile-cover.js?v=3",
-  "./js/song-share.js?v=2",
-  "./assets/login/musicians-1.png",
-  "./assets/login/musicians-2.png",
-  "./assets/login/musicians-3.png",
-  "./assets/login/musicians-4.png",
-  "./assets/login/musicians-5.png",
-  "./assets/login/musicians-6.png",
-  "./assets/login/musicians-7.png",
-  "./assets/login/portrait-1.png",
-  "./assets/login/portrait-2.png",
-  "./assets/login/drummer-original.png",
-  "./assets/login/portrait-3.png",
-  "./assets/login/portrait-4.png",
-  "./assets/login/portrait-5.png",
-  "./assets/login/musician-medley.png",
-  "./assets/login/musician-live.png",
-  "./assets/login/musician-piano.png",
-  "./assets/login/musician-bass.png",
+  "./js/song-share.js?v=3",
+  "./assets/login/musicians-1.webp",
+  "./assets/login/musicians-3.webp",
+  "./assets/login/musicians-4.webp",
+  "./assets/login/musicians-6.webp",
+  "./assets/login/portrait-1.webp",
+  "./assets/login/drummer-original.webp",
+  "./assets/login/portrait-3.webp",
+  "./assets/login/portrait-4.webp",
+  "./assets/login/portrait-5.webp",
+  "./assets/login/musician-medley.webp",
+  "./assets/login/musician-live.webp",
+  "./assets/login/musician-piano.webp",
+  "./assets/login/musician-bass.webp",
   "./js/event-chat-selection.js?v=4",
   "./js/song-search.js?v=2",
   "./js/android-back.js?v=4",
-  "./js/pull-refresh.js?v=3",
+  "./js/pull-refresh.js?v=4",
   "./assets/search/musicas-album.webp",
   "./assets/search/playlists-album.webp",
   "./assets/search/medley-album.webp",
@@ -272,10 +256,17 @@ self.addEventListener("install", (event) => {
 self.addEventListener("activate", (event) => {
   event.waitUntil((async () => {
     const keys = await caches.keys();
-    await Promise.all(keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key)));
+    // A versão anterior ainda pode ter uma aba aberta. Preservar só a última
+    // e não apagar caches não gerenciados por este service worker.
+    const obsolete = keys.filter(key => key !== CACHE_NAME && key.startsWith(APP_CACHE_PREFIX));
+    await Promise.all(obsolete.slice(0, -1).map(key => caches.delete(key)));
     await self.clients.claim();
   })());
 });
+
+async function cachedAsset(request) {
+  return await caches.match(request, { cacheName: CACHE_NAME }) || await caches.match(request);
+}
 
 self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
@@ -299,22 +290,22 @@ self.addEventListener("fetch", (event) => {
     // se houver cópia guardada do app, abre a cópia. A rede continua baixando
     // em segundo plano e atualiza a cópia para a próxima abertura.
     event.respondWith((async () => {
-      if (!appShell) return network.catch(() => caches.match("./index.html"));
+      if (!appShell) return network.catch(() => cachedAsset("./index.html"));
       const timeout = new Promise((resolve) => setTimeout(() => resolve(null), NAVIGATION_TIMEOUT_MS));
       const first = await Promise.race([network.catch(() => null), timeout]);
       if (first) return first;
-      const cached = await caches.match("./index.html");
+      const cached = await cachedAsset("./index.html");
       if (cached) {
         event.waitUntil(network.catch(() => null));
         return cached;
       }
-      return network.catch(() => caches.match("./index.html"));
+      return network.catch(() => cachedAsset("./index.html"));
     })());
     return;
   }
 
   event.respondWith(
-    caches.match(event.request).then((cached) => {
+    cachedAsset(event.request).then((cached) => {
       return cached || fetch(event.request).then((response) => {
         if (!response || response.status !== 200 || response.type === "opaque") return response;
         const copy = response.clone();

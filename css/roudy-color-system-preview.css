@@ -158,7 +158,7 @@ html[data-ui-scale] .tab-bar .tab.active{color:var(--roudy-electric-blue)}
   color:var(--text-primary);
 }
 .form-input,.form-textarea,.form-select,
-.event-people-search-input,.assistant-command{
+.event-people-search-input{
   border-color:var(--ui-separator);
   background:var(--ui-control);
   color:var(--text-primary);
@@ -254,16 +254,6 @@ html[data-ui-scale] .tab-bar .tab.active{color:var(--roudy-electric-blue)}
 .ai-summary-file-form.is-dragging{border-color:var(--semantic-success);background:rgba(49,201,139,.14)}
 #view-detail:not(.stage-mode){--detail-surface:var(--ui-surface);--detail-line:var(--ui-separator);--detail-muted:var(--text-secondary);background:linear-gradient(180deg,var(--ui-background),var(--ui-black) 32%)}
 
-/* Context assistant */
-.app-assistant-launch{border-color:var(--roudy-blue-line);background:linear-gradient(145deg,var(--roudy-deep-blue),var(--roudy-navy));color:var(--text-primary);box-shadow:none}
-.assistant-panel{border-color:var(--roudy-blue-line);background:linear-gradient(180deg,var(--roudy-navy),var(--roudy-dark))}
-.assistant-avatar{background:var(--roudy-electric-blue)}
-.assistant-heading span,.assistant-help,.assistant-examples button{color:var(--text-secondary)}
-.assistant-close,.assistant-message,.assistant-examples button{border-color:var(--ui-separator);background:var(--ui-control);color:var(--text-primary)}
-.assistant-command:focus{border-color:var(--roudy-electric-blue)}
-.assistant-mic,.assistant-send{border-color:var(--roudy-electric-blue);background:var(--roudy-electric-blue);color:var(--text-primary)}
-.assistant-message[data-kind="success"]{border-color:var(--semantic-success);color:var(--semantic-success)}
-.assistant-message[data-kind="error"]{border-color:var(--semantic-danger);color:var(--semantic-danger)}
 
 /* Deterministic, solid fallback avatars. Existing tone class selection stays intact. */
 .account-avatar.roudy-avatar-fallback,.event-member-avatar.roudy-avatar-fallback,
@@ -288,7 +278,6 @@ html[data-ui-scale] .tab-bar .tab.active{color:var(--roudy-electric-blue)}
 .event-action-item--danger,.danger,.btn-danger{color:var(--semantic-danger)}
 
 /* #E8896B intentionally remains owned by chords and musical content. */
-.assistant-command:focus{border-color:rgba(148,163,184,.24);box-shadow:none}
 .chat-appearance-option.chat-appearance-option--custom{background-image:linear-gradient(rgba(0,0,0,.18),rgba(0,0,0,.18)),var(--chat-custom-preview);background-position:center;background-size:cover}
 
 /* Message text shares its bubble surface, including custom bubble colors. */
@@ -302,7 +291,6 @@ html[data-ui-scale] .tab-bar .tab.active{color:var(--roudy-electric-blue)}
 #event-chat-context .event-chat-context-reactions button{width:40px;min-width:0;height:44px;flex:1;font-family:"Apple Color Emoji","Segoe UI Emoji",sans-serif;font-size:26px}
 #event-chat-context .event-chat-context-menu button{font-family:inherit;font-size:16px;font-weight:400;line-height:1.3}
 #event-chat-context .event-chat-context-menu{box-shadow:0 10px 28px rgba(0,0,0,.18)}
-body:has(#event-chat-view.is-context-open) .app-assistant-floating{display:none!important}
 
 #event-chat-view .event-message.is-context-target{transition:none}
 

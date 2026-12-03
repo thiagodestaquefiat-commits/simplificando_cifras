@@ -38,6 +38,10 @@ assert.equal(navigation.select(0).songId, 10);
 assert.equal(navigation.get().currentIndex, 0);
 assert.equal(navigation.select(99), null);
 
+navigation.setPlaylist("culto", ["mesma", "mesma"], 1, ["versao-a", "versao-b"]);
+assert.deepEqual(navigation.get().itemIds, ["versao-a", "versao-b"]);
+assert.equal(navigation.move(-1).context.itemIds[navigation.get().currentIndex], "versao-a");
+
 navigation.clear();
 assert.equal(navigation.get(), null);
 

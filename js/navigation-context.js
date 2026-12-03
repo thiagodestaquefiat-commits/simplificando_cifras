@@ -7,7 +7,7 @@
     state = null;
   }
 
-  function setPlaylist(playlistId, songIds, currentIndex) {
+  function setPlaylist(playlistId, songIds, currentIndex, itemIds) {
     const orderedIds = Array.isArray(songIds) ? [...songIds] : [];
     const index = Number(currentIndex);
     if (!orderedIds.length || !Number.isInteger(index) || index < 0 || index >= orderedIds.length) {
@@ -18,6 +18,7 @@
       source: "playlist",
       playlistId,
       songIds: Object.freeze(orderedIds),
+      ...(Array.isArray(itemIds) && itemIds.length === orderedIds.length ? { itemIds: Object.freeze([...itemIds]) } : {}),
       currentIndex: index
     });
     return get();
@@ -29,6 +30,7 @@
       source: state.source,
       playlistId: state.playlistId,
       songIds: [...state.songIds],
+      ...(state.itemIds ? { itemIds: [...state.itemIds] } : {}),
       currentIndex: state.currentIndex
     };
   }

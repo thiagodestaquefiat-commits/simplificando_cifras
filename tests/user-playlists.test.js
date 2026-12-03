@@ -47,3 +47,17 @@ assert.match(html, /detailPlaylistContext&&window\.homePlaylists/, "tom alterado
 assert.match(html, /data-event-song-filter="playlists"/, "eventos puxam playlists");
 assert.ok(html.indexOf('js/home-playlists.js') < html.indexOf('function renderMusicas'), "mÃ³dulo carrega antes da Home");
 console.log("user-playlists.test.js: OK (CRUD, tom por item, contas separadas e ligaÃ§Ãµes na Home/eventos)");
+
+// Unsaving removes all library references, never another account or embedded copies.
+const other = P.create("owner-b", "Outra conta");
+P.addSong("owner-b", other.id, "song-1");
+P.addSong("owner-a", a.id, "client-1");
+P.addSong("owner-a", a.id, "song-1");
+const embedded = P.create("owner-a", "Cópia independente");
+P.replace("owner-a", {...embedded, items:[{id:"copy",songId:"song-1",song:{id:"song-1",title:"Cópia"}}]});
+assert.equal(P.removeLibrarySong("owner-a", {id:"song-1",librarySync:{clientId:"client-1"}}), true);
+assert.equal(JSON.stringify(P.get("owner-a",a.id).items.map(item=>item.songId)), JSON.stringify(["song-2"]));
+assert.equal(P.get("owner-b",other.id).items.length,1);
+assert.equal(P.get("owner-a",embedded.id).items.length,1);
+assert.equal(P.removeLibrarySong("owner-a", {id:"song-1"}),true,"remoção repetida é segura");
+assert.ok(!fs.readFileSync("js/home-playlists.js","utf8").includes("Ela não está mais na sua biblioteca"));

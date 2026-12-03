@@ -21,8 +21,9 @@
   const DB_NAME = "roudy-user-playlists-v1", DB_STORE = "kv";
   const RECORDS = { all: STORAGE_KEY, deleted: DELETED_KEY };
   const memory = {};          // { all: {...}, deleted: {...} }
+  const committed = {};       // último estado gravado; não confundir com memória durante uma transação
   const dirty = new Set();    // registros alterados que ainda precisam ir para o IndexedDB
-  let db = null, readyResolve;
+  let db = null, readyResolve, initialized = false;
   const ready = new Promise((resolve) => { readyResolve = resolve; });
   const channel = typeof global.BroadcastChannel === "function" ? new global.BroadcastChannel("roudy-user-playlists") : null;
   const plain = (value) => value && typeof value === "object" && !Array.isArray(value) ? value : {};
@@ -38,7 +39,10 @@
   }
   function idbPut(values) {
     return new Promise((resolve, reject) => {
-      const tx = db.transaction(DB_STORE, "readwrite");
+      let tx;
+      try { tx = db.transaction(DB_STORE, "readwrite", { durability: "strict" }); }
+      catch (error) { if (!(error instanceof TypeError) && error?.name !== "NotSupportedError") throw error; }
+      tx ||= db.transaction(DB_STORE, "readwrite");
       Object.entries(values).forEach(([name, value]) => tx.objectStore(DB_STORE).put(value, name));
       tx.oncomplete = () => resolve(true);
       tx.onerror = tx.onabort = () => reject(tx.error || new Error("IndexedDB"));
@@ -46,27 +50,48 @@
   }
   let flushing = null;
   function flush() {
-    if (!db || flushing) return flushing;
+    if (!db || !initialized || flushing) return flushing;
     const names = [...dirty];
     if (!names.length) return null;
     dirty.clear();
-    const values = Object.fromEntries(names.map((name) => [name, clone(memory[name] || {})]));
+    const values = Object.fromEntries(names.map((name) => [name, memory[name] || {}]));
     flushing = idbPut(values).then(() => {
-      channel?.postMessage({ type: "changed" });
+      Object.assign(committed, values);
+      try { channel?.postMessage({ type: "changed" }); } catch (_error) {}
+      return true;
     }).catch((error) => {
-      // IndexedDB falhou: tenta guardar no localStorage para não perder a alteração.
       console.error("[playlists] não foi possível gravar no IndexedDB:", error);
-      names.forEach((name) => { if (!(store() && store().set(RECORDS[name], values[name]) !== false)) global.showToast?.("⚠️ Não foi possível salvar a playlist neste aparelho."); });
-    }).finally(() => { flushing = null; if (dirty.size) flush(); });
+      // Não escreva uma segunda cópia que poderia trazer uma playlist excluída de volta no próximo login.
+      names.forEach(name => { if (!dirty.has(name)) memory[name] = committed[name] || {}; });
+      global.showToast?.("⚠️ Não foi possível salvar a playlist neste aparelho.");
+      return false;
+    }).then((ok) => { flushing = null; if (ok && dirty.size) flush(); return ok; });
     return flushing;
   }
-  function writeRecord(name, value) {
-    if (db) { memory[name] = value; dirty.add(name); flush(); return true; }
+  async function confirmWrites() {
+    if (!initialized) await ready;
+    if (!db) {
+      for (const name of dirty) { if (!store()?.set(RECORDS[name], memory[name])) return false; dirty.delete(name); }
+      return true;
+    }
+    // flush() pode começar outra transação se a playlist mudar durante a primeira.
+    let pending;
+    while ((pending = flush())) { if (!await pending) return false; }
+    return true;
+  }
+  function writeRecords(values) {
+    const names = Object.keys(values);
+    if (db && initialized) { names.forEach(name => { memory[name] = values[name]; dirty.add(name); }); flush(); return true; }
     // IndexedDB ainda abrindo (ou indisponível): grava no localStorage como antes.
-    if (store() && store().set(RECORDS[name], value) !== false) { memory[name] = value; return true; }
-    if (global.indexedDB) { memory[name] = value; dirty.add(name); return true; } // vai para o IndexedDB quando abrir
+    const entries = names.map(name => [RECORDS[name], values[name]]);
+    const saved = store()?.setMany ? store().setMany(entries) : entries.every(([key,value]) => store() && store().set(key,value) !== false);
+    if (saved || (global.indexedDB && !initialized)) {
+      names.forEach(name => { memory[name] = values[name]; if (initialized) dirty.delete(name); else dirty.add(name); });
+      return true;
+    }
     return false;
   }
+  const writeRecord = (name, value) => writeRecords({ [name]: value });
   function notifyAll() {
     Object.keys(memory.all || {}).forEach((owner) => listeners.forEach((listener) => { try { listener(owner); } catch (_error) {} }));
     if (!Object.keys(memory.all || {}).length) listeners.forEach((listener) => { try { listener("local"); } catch (_error) {} });
@@ -93,7 +118,7 @@
     return { all, deleted };
   }
   async function init() {
-    if (!global.indexedDB) { readyResolve(); return; }
+    if (!global.indexedDB) { initialized = true; readyResolve(); return; }
     try {
       db = await new Promise((resolve, reject) => {
         const request = global.indexedDB.open(DB_NAME, 1);
@@ -108,22 +133,24 @@
       // Nada se perde: IndexedDB + localStorage + o que foi gravado enquanto abria.
       memory.all = mergeAll(mergeAll(plain(stored.all), local.all), pending.has("all") ? memory.all : {});
       memory.deleted = { ...plain(stored.deleted), ...local.deleted, ...(pending.has("deleted") ? plain(memory.deleted) : {}) };
-      await idbPut({ all: clone(memory.all), deleted: clone(memory.deleted) });
-      dirty.delete("all"); dirty.delete("deleted");
+      const initial = { all: clone(memory.all), deleted: clone(memory.deleted) };
+      dirty.clear();
+      try { await idbPut(initial); } catch (error) { Object.keys(initial).forEach(name => dirty.add(name)); throw error; }
+      Object.assign(committed, initial);
       // Já está seguro no IndexedDB: libera o espaço do localStorage.
-      if (store()?.remove) { store().remove(STORAGE_KEY); store().remove(DELETED_KEY); }
+      if (store()?.remove) Object.keys(RECORDS).filter(name => !dirty.has(name)).forEach(name => store().remove(RECORDS[name]));
       channel && (channel.onmessage = async () => {
-        try { const fresh = await reloadFromDb(); memory.all = plain(fresh.all); memory.deleted = plain(fresh.deleted); notifyAll(); } catch (_error) {}
+        if (dirty.size || flushing) return;
+        try { const fresh = await reloadFromDb(); if (dirty.size || flushing) return; memory.all = committed.all = plain(fresh.all); memory.deleted = committed.deleted = plain(fresh.deleted); notifyAll(); } catch (_error) {}
       });
       notifyAll();
     } catch (error) {
       console.warn("[playlists] IndexedDB indisponível; usando o armazenamento local.", error);
       db = null;
       // Grava no localStorage o que estava esperando o IndexedDB.
-      dirty.forEach((name) => store()?.set(RECORDS[name], memory[name]));
-      dirty.clear();
+      dirty.forEach((name) => { if (store()?.set(RECORDS[name], memory[name])) dirty.delete(name); });
     } finally {
-      readyResolve();
+      initialized = true; if (dirty.size) flush(); readyResolve();
     }
   }
 
@@ -140,7 +167,7 @@
 
   function normalizeItem(item) {
     if (!item || item.songId === undefined || item.songId === null || item.songId === "") return null;
-    return { id: String(item.id || newId("pli")), songId: item.songId, playback: cleanPlayback(item.playback), notes: String(item.notes || "").slice(0, 500), ...(item.song && typeof item.song === "object" ? { song: item.song } : {}) };
+    return { id: String(item.id || newId("pli")), songId: item.songId, playback: cleanPlayback(item.playback), notes: String(item.notes || "").slice(0, 500), ...(item.bpmResetVersion===1?{bpmResetVersion:1}:{}), ...(item.song && typeof item.song === "object" ? { song: item.song } : {}) };
   }
 
   function normalizePlaylist(value) {
@@ -179,10 +206,10 @@
     return save(owner, values);
   }
 
-  function save(owner, playlists) {
+  function save(owner, playlists, deleted) {
     const all = readAll();
     all[String(owner || "local")] = playlists.map(normalizePlaylist).filter(Boolean);
-    const ok = writeRecord("all", all);
+    const ok = deleted ? writeRecords({ all, deleted }) : writeRecord("all", all);
     if (ok) listeners.forEach((listener) => { try { listener(String(owner || "local")); } catch (_error) {} });
     return ok;
   }
@@ -236,9 +263,9 @@
     const next = playlists.filter((playlist) => playlist.id !== String(id));
     if (next.length === playlists.length) return false;
     if (current?.cloud && !options.fromCloud) {
-      const map = deletions(owner);
-      map[String(id)] = { version: current.cloud.version ?? null, at: now() };
-      if (!setDeletions(owner, map)) return false;
+      const deleted = readRecord("deleted"), account = String(owner || "local");
+      deleted[account] = { ...deleted[account], [String(id)]: { version: current.cloud.version ?? null, at: now() } };
+      return save(owner, next, deleted);
     }
     return save(owner, next);
   }
@@ -255,6 +282,22 @@
 
   function removeItem(owner, id, itemId) {
     return update(owner, id, (playlist) => ({ ...playlist, items: playlist.items.filter((item) => item.id !== String(itemId)) }));
+  }
+
+  // Embedded songs are independent copies (including shared playlists).
+  // Only library-backed references follow the library deletion.
+  function removeLibrarySong(owner, song) {
+    const ids = new Set([song?.id, song?.librarySync?.clientId].filter(value => value != null).map(String));
+    let changed = false;
+    const playlists = all(owner).map(playlist => {
+      const items = playlist.items.filter(item => item.song || !ids.has(String(item.songId)));
+      if (items.length === playlist.items.length) return playlist;
+      changed = true;
+      let next = normalizePlaylist({ ...playlist, items, updatedAt: now() });
+      if (playlist.collaboration && global.playlistCollaboration) next = global.playlistCollaboration.prepare(playlist, next);
+      return next;
+    });
+    return !changed || save(owner, playlists);
   }
 
   function moveItem(owner, id, itemId, direction) {
@@ -299,6 +342,6 @@
     return () => listeners.delete(listener);
   }
 
-  global.userPlaylists = Object.freeze({ STORAGE_KEY, ready, flush: () => flush() || Promise.resolve(), deletions, setDeletions, PLAYBACK_FIELDS, all, replace, list, get, create, setDetails, rename, remove, duplicate, addSong, removeItem, moveItem, setItemPlayback, setItemNotes, setItemContent, setCoverImage, setPinned, cleanPlayback, subscribe });
+  global.userPlaylists = Object.freeze({ STORAGE_KEY, ready, flush: confirmWrites, confirmWrites, deletions, setDeletions, PLAYBACK_FIELDS, all, replace, list, get, create, setDetails, rename, remove, duplicate, addSong, removeItem, removeLibrarySong, moveItem, setItemPlayback, setItemNotes, setItemContent, setCoverImage, setPinned, cleanPlayback, subscribe });
   init();
 })(window);

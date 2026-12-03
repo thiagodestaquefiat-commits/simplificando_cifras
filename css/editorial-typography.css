@@ -95,3 +95,24 @@
 .editorial-specimen-poster{background:radial-gradient(circle at 75% 0,rgba(35,132,255,.2),transparent 52%),#0b0e12}
 @media(max-width:700px){.editorial-specimen-grid{grid-template-columns:1fr}.editorial-specimen-wide{grid-column:auto}}
 @media(max-width:520px){.editorial-specimen{min-height:300px}.editorial-layered{min-height:104px}.editorial-layered .playlist-ai-editorial-line:first-of-type{padding-left:10px;font-size:clamp(38px,12vw,52px)}.editorial-layered .playlist-ai-editorial-line:last-of-type{margin-top:25px;font-size:clamp(30px,9vw,40px)}}
+
+/* Evidence-driven hierarchy. The controls and contextual delivery stay intact. */
+.playlist-context-metric[hidden]{display:none}
+.playlist-context-metric{font-family:var(--font-ui);font-weight:var(--weight-title,700);line-height:1;letter-spacing:-.055em;font-variant-numeric:tabular-nums}
+.playlist-ai-normal[data-information-layout="count"] .playlist-ai-copy{display:grid;grid-template-columns:minmax(52px,max-content) minmax(0,1fr);column-gap:18px;align-items:center}
+.playlist-ai-normal[data-information-layout="count"] .playlist-ai-kicker{grid-column:1/-1}
+.playlist-ai-normal[data-information-layout="count"] .playlist-ai-title{grid-column:2;grid-row:2;font-size:clamp(22px,4.8vw,36px);line-height:1.1;margin:8px 0}
+.playlist-ai-normal[data-information-layout="count"] .playlist-context-metric{grid-column:1;grid-row:2/span 2;font-size:clamp(64px,15vw,108px);color:#e5f2ff}
+.playlist-ai-normal[data-information-layout="count"] .playlist-ai-description{grid-column:2;font-size:clamp(13px,3vw,16px);margin-top:4px}
+.playlist-ai-normal[data-information-layout="key"] .playlist-context-metric{display:flex;flex-wrap:wrap;align-items:center;gap:.3em;margin:18px 0;font-size:clamp(42px,10vw,76px)}
+.playlist-context-metric [data-tone-role="before"]{color:var(--text-secondary)}
+.playlist-context-metric [data-tone-role="arrow"]{color:var(--text-secondary);font-weight:400}
+.playlist-context-metric [data-tone-role="after"]{color:var(--editorial-blue)}
+.playlist-ai-normal[data-information-layout="editorial"] .playlist-ai-title{font-size:clamp(26px,6vw,42px);line-height:1.08;letter-spacing:-.035em}
+.playlist-ai-normal[data-information-layout]:not([data-information-layout="standard"]) .playlist-ai-description{max-width:42ch}
+
+/* The light communicates one new fact, then returns completely to rest. */
+#playlist-ai-card{position:relative;isolation:isolate;overflow:hidden}
+.roudy-context-reveal-light{position:absolute;inset:0;z-index:0;border-radius:inherit;pointer-events:none;opacity:0;background:radial-gradient(ellipse 72% 120% at 28% 40%,rgba(7,137,231,.6),rgba(7,137,231,.18) 48%,rgba(7,137,231,0) 78%)}
+#playlist-ai-card .playlist-ai-copy,#playlist-ai-card .playlist-ai-actions{position:relative;z-index:1}
+@media(prefers-reduced-motion:reduce){.roudy-context-reveal-light{display:none}}

@@ -15,7 +15,7 @@ const tabsCss = html.match(/\.tab-bar,html\[data-ui-scale\] \.tab-bar\{[^}]+\}/)
       for (const safeBottom of [0, 34]) {
         const page = await browser.newPage({ viewport });
         // Desktop engines report zero safe-area inset; substitute it to test notch geometry too.
-        const css = (tabsCss + searchCss).replaceAll('env(safe-area-inset-bottom)', `${safeBottom}px`);
+        const css = (tabsCss + searchCss).replace(/env\(safe-area-inset-bottom(?:,\s*0px)?\)/g, `${safeBottom}px`);
         await page.setContent(`<style>*{box-sizing:border-box}body{margin:0}#underlying{position:fixed;inset:0;background:red}${css}</style>
           <button id="underlying">Conteúdo da tela anterior</button>
           <section class="roudy-search is-open"><header class="roudy-search-header">Buscar</header><div class="roudy-search-scroll"><button id="last-result" style="display:block;margin-top:1200px">Último resultado</button></div></section>

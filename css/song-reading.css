@@ -163,3 +163,17 @@ html #view-detail.stage-mode #detail-content .song-page-lyrics .stage-summary-la
    Durante o palco, a tela de baixo fica invisível (continua carregada, só não aparece). */
 body.stage-active #view-main{visibility:hidden!important}
 body.stage-active,body.stage-active #app{background:#000!important;box-shadow:none!important}
+
+/* Dedicated ambient background for lyrics in Study; independent of artwork. */
+#view-detail:not(.stage-mode) #detail-content .song-page-lyrics:not([aria-hidden="true"]){
+  position:relative;isolation:isolate;
+  background:
+    linear-gradient(to bottom,#030405 0px,rgba(3,4,5,.97) 16px,rgba(3,4,5,.83) 40px,rgba(3,4,5,.52) 72px,rgba(3,4,5,.21) 108px,rgba(3,4,5,.045) 150px,rgba(3,4,5,0) 190px),
+    linear-gradient(rgba(5,7,10,.4),rgba(5,7,10,.4)),
+    radial-gradient(ellipse 100% 60% at -12% 12%,rgba(7,89,158,.64),rgba(7,89,158,.18) 48%,transparent 82%),
+    radial-gradient(ellipse 100% 48% at 112% 48%,rgba(34,93,103,.5),rgba(34,93,103,.12) 52%,transparent 86%),
+    radial-gradient(ellipse 90% 44% at 12% 94%,rgba(34,45,76,.55),transparent 84%),
+    #0b0b0c!important;
+}
+#view-detail:not(.stage-mode) #detail-content .song-page-lyrics:not([aria-hidden="true"]) :is(.full-chord-sheet,.wa-block,.song-lyrics-stanza){background:transparent!important}
+#view-detail:not(.stage-mode) #detail-content .song-page-lyrics:not([aria-hidden="true"]) :is(.song-lyrics-verse,.letra-linha,.full-chord-line:not(.is-section):not(.is-chord)){color:var(--text-primary,#f5f5f7)}

@@ -30,7 +30,7 @@
       const song = clone(source);
       // Personal synchronization metadata never belongs in a shared document.
       for (const key of ['librarySync', 'privateSource', 'ownerId', 'accountId', 'accessToken', 'email', 'phone']) delete song[key];
-      return { id: item.id, song, playback: clone(item.playback || {}), notes: item.notes || '' };
+      return { id: item.id, ...(item.bpmResetVersion===1?{bpmResetVersion:1}:{}), song, playback: clone(item.playback || {}), notes: item.notes || '' };
     }) };
   }
   function prepare(before, after) {
@@ -86,8 +86,11 @@
     busy = true;
     const account = authOwner(), owner = localOwner(), gen = generation;
     try {
+      if (repo().confirmWrites && !await repo().confirmWrites()) return;
+      guard(account, owner, gen);
       for (const playlist of repo().all(owner).filter(p => p.collaboration)) {
         for (;;) {
+          if (repo().confirmWrites && !await repo().confirmWrites()) return;
           guard(account, owner, gen);
           const current = repo().all(owner).find(p => p.id === playlist.id);
           const op = current?.collaboration.pending?.[0];

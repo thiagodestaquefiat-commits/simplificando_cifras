@@ -66,7 +66,8 @@
       const matched=target;index++;lastAdvance=time;lastMatchedRoot=note;armed=false;candidate=null;candidateSince=0;candidateLastSeen=0;
       return {advanced:true,matched,current:current(),complete:index>=sequence.length,index};
     }
-    return Object.freeze({reset,current,align,seek,sample,getIndex:()=>index,getSequence:()=>sequence.slice()});
+    function clearCandidate(){candidate=null;candidateSince=0;candidateLastSeen=0;}
+    return Object.freeze({reset,current,align,seek,sample,clearCandidate,getIndex:()=>index,getSequence:()=>sequence.slice()});
   }
 
   function create(options={}){
@@ -95,6 +96,7 @@
     }
     function handleFrequency(frequency,audioFrame){
       if(!active)return;
+      if(options.ignoreAudio?.()){previousRms=0;tracker.clearCandidate();return;}
       const target=tracker.current(),shift=Number(options.getPitchShift?.()||0);
       const note=audioFrame&&global.chordAudio ? (target&&global.chordAudio.matches(global.chordAudio.chroma(audioFrame),target.chord,shift)?target.root:null) : ((noteFromFrequency(frequency)===null)?null:(noteFromFrequency(frequency)-shift+120)%12);
       if(manualDisplaced&&target&&note===target.root){manualDisplaced=false;scrollToBlock(target.blockIndex,true);}

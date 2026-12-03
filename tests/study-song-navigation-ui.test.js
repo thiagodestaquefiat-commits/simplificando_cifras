@@ -6,7 +6,7 @@ const {chromium}=require('playwright');
  try{for(const width of [375,390,430,820]){
   const page=await browser.newPage({viewport:{width,height:844},hasTouch:true,serviceWorkers:'block'});
   await page.route('**/api/**',r=>r.fulfill({status:200,contentType:'application/json',body:'{}'}));
-  await page.goto('http://127.0.0.1:4173/',{waitUntil:'domcontentloaded'});
+  await page.goto(process.env.ROUDY_TEST_PREVIEW_URL||'http://127.0.0.1:4173/',{waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>typeof openDetail==='function');
   await page.evaluate(()=>{
    continueWithoutLogin();
@@ -64,7 +64,7 @@ const {chromium}=require('playwright');
   };
   await scrollPastVideo();
   const ordered=()=>page.evaluate(()=>{
-    const boxes=['study-back-button','btn-previous-song','study-song-position','btn-next-song','song-assistant-launch']
+    const boxes=['study-back-button','btn-previous-song','study-song-position','btn-next-song']
       .map(id=>document.getElementById(id).getBoundingClientRect());
     return boxes.every((box,index)=>box.width>0&&(!index||boxes[index-1].right<=box.left));
   });
