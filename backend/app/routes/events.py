@@ -8,7 +8,7 @@ import uuid
 from datetime import datetime, timedelta, timezone
 
 from flask import Blueprint, g, jsonify, request
-from sqlalchemy import case, or_
+from sqlalchemy import case, inspect, or_
 from sqlalchemy.exc import IntegrityError
 
 from ..database import db
@@ -17,6 +17,7 @@ from ..errors import ApiError
 from ..models import (
     CollaborationUser,
     UserHandle,
+    ProfileAvatar,
     ProfileInstrument,
     ContextAcknowledgement,
     Band,
@@ -44,6 +45,8 @@ from ..services.preparation_receipts import (
 
 
 blueprint = Blueprint("events", __name__, url_prefix="/api/collaboration")
+AUDIT_ONLY_PREFIX = "audit."
+MEMBERSHIP_NOTICE_BOUNDARY = "audit.event.member.notice_boundary"
 
 
 @blueprint.get("/capabilities")
@@ -205,13 +208,13 @@ def _leader(event: Event, user_id: str) -> EventMember:
 
 def _change(event: Event, kind: str, summary: str, *, song_id: str | None = None,
             change_type: str | None = None, before=None, after=None,
-            affected_users: list[str] | None = None) -> None:
+            affected_users: list[str] | None = None, audit_only=False) -> None:
     db.session.add(EventChange(
         id=str(uuid.uuid4()),
         event_id=event.id,
         actor_id=g.current_user.id,
         actor_name=g.current_user.name,
-        kind=kind,
+        kind=AUDIT_ONLY_PREFIX + kind if audit_only else kind,
         summary=summary,
         song_id=song_id,
         change_type=change_type,
@@ -219,6 +222,116 @@ def _change(event: Event, kind: str, summary: str, *, song_id: str | None = None
         after_value=after,
         affected_users=affected_users,
     ))
+
+
+def _record_membership_notice_boundary(event: Event, members: list[EventMember]) -> None:
+    if not members:
+        return
+    db.session.flush()  # Usa o ID e a data real de cada vínculo recém-criado.
+    member_ids = [member.id for member in members]
+    # Leia a precisão efetivamente salva, sem depender do timestamp em memória.
+    joined = [_utc(created_at).replace(microsecond=0) for (created_at,) in
+              db.session.query(EventMember.created_at).filter(EventMember.id.in_(member_ids)).all()]
+    # MySQL pode gravar vários registros com a mesma hora até o segundo.
+    # Só os IDs que já existiam nesse instante ficam fora do sino.
+    previous_ids = [change_id for (change_id,) in db.session.query(EventChange.id).filter(
+        EventChange.event_id == event.id, EventChange.created_at >= min(joined),
+        EventChange.created_at < max(joined) + timedelta(seconds=1),
+        ~EventChange.kind.startswith(AUDIT_ONLY_PREFIX, autoescape=True),
+    ).all()]
+    _change(event, "event.member.notice_boundary", "registrou o início dos avisos do integrante",
+            after={"memberships": member_ids, "previousIds": previous_ids},
+            audit_only=True)
+
+
+def _notification_history(event: Event, user_id: str) -> list[dict]:
+    member = next((value for value in event.members if value.user_id == user_id), None)
+    start = _utc(member.created_at) if member and member.created_at else None
+    boundary = None
+    if start:
+        for change in reversed(event.changes):
+            if change.kind != MEMBERSHIP_NOTICE_BOUNDARY or not isinstance(change.after_value, dict):
+                continue
+            memberships, previous_ids = change.after_value.get("memberships"), change.after_value.get("previousIds")
+            if isinstance(memberships, list) and member.id in memberships and isinstance(previous_ids, list):
+                boundary = {value for value in previous_ids if isinstance(value, str)}
+                break
+
+    def before_membership(change):
+        if start is None:
+            return False
+        at = _utc(change.created_at)
+        if boundary is not None:
+            if change.id in boundary:
+                return True
+            return at < start.replace(microsecond=0)
+        # Vínculos anteriores à correção não têm o desempate por ID.
+        return at <= start
+
+    visible_changes = [change for change in event.changes if not change.kind.startswith(AUDIT_ONLY_PREFIX)]
+    return [{
+        "id": item.id,
+        "actorId": item.actor_id,
+        "actorName": item.actor_name,
+        "kind": item.kind,
+        "summary": item.summary,
+        "songId": item.song_id,
+        "changeType": item.change_type,
+        "before": item.before_value,
+        "after": item.after_value,
+        "affectedUsers": item.affected_users or [],
+        "createdAt": _iso(item.created_at),
+        **({"beforeMembership": True} if before_membership(item) else {}),
+    } for item in visible_changes[-50:]]
+
+
+def _repertoire_edit_snapshot(item):
+    return {
+        "title": item.shared_title, "artist": item.shared_artist, "key": item.shared_key,
+        "capo": item.shared_capo, "notes": item.shared_notes, "chordSheet": item.shared_chord_sheet,
+        "sheetKey": (item.vocal_key_state or {}).get("sheetKey") or item.shared_key,
+    }
+
+
+def _record_repertoire_edit(event, item, before, *, metadata_changed=False):
+    from ..services.event_change_notices import is_sheet_transposition
+
+    after = _repertoire_edit_snapshot(item)
+    fields = [
+        ("key", "KEY_CHANGED", "repertoire.key.updated", "o tom oficial"),
+        ("capo", "CAPO_CHANGED", "repertoire.capo.updated", "o capotraste"),
+        ("chordSheet", "STRUCTURE_CHANGED", "repertoire.structure.updated", "a cifra"),
+        ("notes", "PERFORMANCE_NOTES_CHANGED", "repertoire.notes.updated", "as anotações"),
+    ]
+    changed = [entry for entry in fields if before[entry[0]] != after[entry[0]]]
+    title = item.shared_title or "uma música"
+    if not changed:
+        if metadata_changed or any(before[k] != after[k] for k in ("title", "artist")):
+            _change(event, "repertoire.metadata.updated", f"atualizou informações de {title}",
+                    song_id=item.song_id, change_type="METADATA_CHANGED")
+        return
+
+    labels = {field: label for field, _, _, label in changed}
+    if "key" in labels and "chordSheet" in labels and is_sheet_transposition(
+        before["chordSheet"] or "", after["chordSheet"] or "",
+        before["sheetKey"], after["sheetKey"],
+    ):
+        del labels["chordSheet"]
+    # Todos os detalhes mantêm o antes/depois para o preparo, mas o sino
+    # mostra apenas o primeiro registro, com o resumo desta edição.
+    if "key" in labels:
+        summary = f"alterou o tom oficial de {title} de {before['key'] or '—'} para {after['key'] or '—'}"
+        extra = [label for name, label in labels.items() if name != "key"]
+        if extra:
+            summary += " e ajustou " + " e ".join(extra)
+    else:
+        summary = "alterou " + " e ".join(labels.values()) + f" de {title}"
+    for index, (field, change_type, kind, label) in enumerate(changed):
+        old, new = before[field], after[field]
+        if field in {"chordSheet", "notes"}:
+            old, new = content_identity(old), content_identity(new)
+        _change(event, kind, (summary if index == 0 else f"alterou {label} de {title}")[:300],
+                song_id=item.song_id, change_type=change_type, before=old, after=new, audit_only=index > 0)
 
 
 def _iso(value) -> str:
@@ -274,6 +387,9 @@ def _restore_legacy_changes(event: Event, payload: dict) -> bool:
     for raw in payload["notifications"][-50:]:
         if not isinstance(raw, dict):
             continue
+        kind = _text(raw.get("kind"), 80, "notifications.kind") or "event.updated"
+        if kind == MEMBERSHIP_NOTICE_BOUNDARY:
+            continue  # O início do vínculo é confirmado pelo servidor, não pelo cache.
         change_id = _text(raw.get("id"), 36, "notifications.id") or str(uuid.uuid4())
         if change_id in seen or db.session.get(EventChange, change_id) is not None:
             continue
@@ -283,7 +399,7 @@ def _restore_legacy_changes(event: Event, payload: dict) -> bool:
             event_id=event.id,
             actor_id=_text(raw.get("actorId"), 80, "notifications.actorId") or g.current_user.id,
             actor_name=_text(raw.get("actorName"), 120, "notifications.actorName") or g.current_user.name,
-            kind=_text(raw.get("kind"), 80, "notifications.kind") or "event.updated",
+            kind=kind,
             summary=_text(raw.get("summary"), 300, "notifications.summary") or "Atualizou o evento",
             song_id=_text(raw.get("songId"), 120, "notifications.songId") or None,
             change_type=_text(raw.get("changeType"), 80, "notifications.changeType") or None,
@@ -363,19 +479,7 @@ def _serialize_event(event: Event, user_id: str) -> dict:
             "isCurrentUser": member.user_id == user_id,
         } for member in members],
         "repertoire": repertoire,
-        "notifications": [{
-            "id": item.id,
-            "actorId": item.actor_id,
-            "actorName": item.actor_name,
-            "kind": item.kind,
-            "summary": item.summary,
-            "songId": item.song_id,
-            "changeType": item.change_type,
-            "before": item.before_value,
-            "after": item.after_value,
-            "affectedUsers": item.affected_users or [],
-            "createdAt": _iso(item.created_at),
-        } for item in list(event.changes)[-50:]],
+        "notifications": _notification_history(event, user_id),
         "permissions": {
             "isMember": any(member.user_id == user_id for member in event.members),
             "canEditShared": event.leader_id == user_id,
@@ -466,14 +570,18 @@ def _replace_members(event: Event, members: list[dict]) -> None:
     for existing in list(event.members):
         if existing.user_id not in keep:
             db.session.delete(existing)
+    added = []
     for value in members:
         existing = by_id.get(value["id"])
         if existing is None:
-            db.session.add(EventMember(event_id=event.id, user_id=value["id"], name=value["name"], role=value["role"], avatar_url=value["avatarUrl"]))
+            member = EventMember(event_id=event.id, user_id=value["id"], name=value["name"], role=value["role"], avatar_url=value["avatarUrl"])
+            db.session.add(member)
+            added.append(member)
         else:
             existing.name = value["name"]
             existing.role = value["role"]
             existing.avatar_url = value["avatarUrl"]
+    _record_membership_notice_boundary(event, added)
 
 
 def _replace_repertoire(event: Event, items: list[dict]) -> None:
@@ -503,20 +611,11 @@ def _replace_repertoire(event: Event, items: list[dict]) -> None:
                     after={"repertoireItemId": value["id"], "songId": value["songId"]})
         else:
             from ..services.vocal_key_history import mark_manual_edit
+            before = _repertoire_edit_snapshot(existing)
             if existing.song_id != value["songId"]:
                 existing.vocal_key_state = {"sheetKey": value["chordSheetKey"]} if value["chordSheetKey"] else None
             else:
                 mark_manual_edit(existing, value["key"], value["chordSheet"], value["chordSheetKey"])
-            before = {
-                "key": existing.shared_key, "capo": existing.shared_capo,
-                "chordSheet": content_identity(existing.shared_chord_sheet),
-                "notes": content_identity(existing.shared_notes),
-            }
-            after = {
-                "key": value["key"], "capo": value["capo"],
-                "chordSheet": content_identity(value["chordSheet"]),
-                "notes": content_identity(value["notes"]),
-            }
             existing.song_id = value["songId"]
             existing.position = value["position"]
             existing.shared_title = value["title"]
@@ -525,16 +624,7 @@ def _replace_repertoire(event: Event, items: list[dict]) -> None:
             existing.shared_capo = value["capo"]
             existing.shared_chord_sheet = value["chordSheet"]
             existing.shared_notes = value["notes"]
-            for field, change_type, kind in [
-                ("key", "KEY_CHANGED", "repertoire.key.updated"),
-                ("capo", "CAPO_CHANGED", "repertoire.capo.updated"),
-                ("chordSheet", "STRUCTURE_CHANGED", "repertoire.structure.updated"),
-                ("notes", "PERFORMANCE_NOTES_CHANGED", "repertoire.notes.updated"),
-            ]:
-                if before[field] != after[field]:
-                    _change(event, kind, f"alterou {field} de {value['title'] or 'uma música'}",
-                            song_id=value["songId"], change_type=change_type,
-                            before=before[field], after=after[field])
+            _record_repertoire_edit(event, existing, before)
             if value["songData"] is not None:
                 existing.shared_song_data = value["songData"]
 
@@ -561,7 +651,6 @@ def register_user():
 @blueprint.get("/me")
 @authenticated
 def me():
-    from ..models import ProfileAvatar
     avatar = db.session.get(ProfileAvatar, g.current_user.id)
     db.session.commit()
     return jsonify({"id": g.current_user.id, "name": g.current_user.name,
@@ -573,7 +662,6 @@ def me():
 @limiter.limit("30 per minute")
 @authenticated
 def update_profile_avatar():
-    from ..models import ProfileAvatar
     from ..services.profile_avatar import normalize_avatar
     from datetime import datetime, timezone
     payload = _json()
@@ -916,7 +1004,7 @@ def update_event(event_id: str):
     _expected_version(payload, event.version)
     previous_vocalists = vocalist_ids(event)
     refresh_history(previous_vocalists)
-    previous_items = {item.id: item.song_id for item in event.repertoire}
+    previous_items = {item.id: item.song_id for item in sorted(event.repertoire, key=lambda item: item.position)}
     members, leader_id = _members_payload(payload, g.current_user)
     if leader_id != event.leader_id:
         raise ApiError("transferencia_exclusiva", "Use a opção de transferência de liderança para trocar o líder.", 403)
@@ -929,15 +1017,26 @@ def update_event(event_id: str):
     event.description = _text(payload.get("description"), 10000, "description")
     event.band_id = band_id
     event.leader_id = leader_id
+    details_changed = any(attr.history.has_changes() for attr in inspect(event).attrs)
+    previous_members = {member.user_id: (member.name, member.role) for member in event.members}
+    members_changed = previous_members != {member["id"]: (member["name"], member["role"]) for member in members}
+    repertoire = _repertoire_payload(payload)
+    surviving_items = {item["id"] for item in repertoire if previous_items.get(item["id"]) == item["songId"]}
+    reordered = ([item for item in previous_items if item in surviving_items]
+                 != [item["id"] for item in repertoire if item["id"] in surviving_items])
     event.version += 1
     event.updated_at = datetime.now(timezone.utc)
     _replace_members(event, members)
-    _replace_repertoire(event, _repertoire_payload(payload))
+    _replace_repertoire(event, repertoire)
     current_vocalists = vocalist_ids(event)
     current_items = EventRepertoireItem.query.filter_by(event_id=event.id).all()
     added_items = {item.id for item in current_items if previous_items.get(item.id) != item.song_id}
     _adapt_vocal_keys(event, None if current_vocalists != previous_vocalists else added_items)
-    _change(event, "event.updated", "atualizou o evento e o repertório compartilhado")
+    if details_changed or members_changed:
+        _change(event, "event.updated", "atualizou as informações do evento e a ordem do repertório"
+                if reordered else "atualizou as informações do evento")
+    elif reordered:
+        _change(event, "repertoire.order.updated", "reordenou o repertório oficial")
     db.session.commit()
     return jsonify(_serialize_event(event, g.current_user.id)), 200
 
@@ -968,12 +1067,15 @@ def _account_required():
         raise ApiError("login_necessario", "Entre com sua conta para acessar os convites.", 403)
 
 
-def _public_profile(user):
+def _directory_name(name):
     # Legacy profiles can use an email as their display name. Never expose it.
-    name = user.name if "@" not in user.name else "Usuário Roudy"
+    return name if "@" not in name else "Usuário Roudy"
+
+
+def _public_profile(user):
     avatar = user.avatar_url if str(user.avatar_url or "").startswith("https://") else None
     handle = db.session.get(UserHandle, user.id)
-    return {"id": user.id, "name": name, "avatarUrl": avatar, "username": handle.username if handle else None}
+    return {"id": user.id, "name": _directory_name(user.name), "avatarUrl": avatar, "username": handle.username if handle else None}
 
 
 HANDLE_PATTERN = re.compile(r"^[a-z0-9_]{3,24}$")
@@ -1061,16 +1163,30 @@ def search_registered_users():
             ProfileInstrument.instrument == preferred,
         ).exists()
         ordering.append(case((matches, 0), else_=1))
-    rows = (CollaborationUser.query.filter(
+    # Carrega foto e @ da página juntos, sem consultas extras para cada pessoa.
+    rows = (db.session.query(
+        CollaborationUser.id, CollaborationUser.name, CollaborationUser.avatar_url,
+        UserHandle.username, ProfileAvatar.data_url,
+        ProfileAvatar.user_id.is_not(None).label("avatar_set"),
+    ).outerjoin(UserHandle, UserHandle.user_id == CollaborationUser.id)
+    .outerjoin(ProfileAvatar, ProfileAvatar.user_id == CollaborationUser.id)
+    .filter(
         CollaborationUser.id.in_(db.session.query(ExternalIdentity.user_id).filter_by(provider="supabase")),
         CollaborationUser.id != g.current_user.id,
         ~CollaborationUser.name.contains("@"),
         or_(CollaborationUser.name.ilike("%" + query.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%", escape="\\"),
-            CollaborationUser.id.in_(db.session.query(UserHandle.user_id).filter(UserHandle.username.contains(query.lstrip('@').lower(), autoescape=True)))),
+            UserHandle.username.contains(query.lstrip('@').lower(), autoescape=True)),
     ).order_by(*ordering, CollaborationUser.name, CollaborationUser.id).offset(offset).limit(21).all())
+    users = [
+        {"id": row.id, "name": _directory_name(row.name), "username": row.username,
+         # Uma linha com foto nula é remoção explícita, não ausência de personalização.
+         "avatarUrl": row.data_url if row.avatar_set else _avatar_url(row.avatar_url)}
+        for row in rows[:20]
+    ]
     db.session.commit()
-    return jsonify({"users": [_public_profile(user) for user in rows[:20]],
-                    "nextOffset": offset + 20 if len(rows) > 20 else None})
+    response = jsonify({"users": users, "nextOffset": offset + 20 if len(rows) > 20 else None})
+    response.headers["Cache-Control"] = "private, no-store"
+    return response
 
 
 def _direct_invitation_json(invitation, event):
@@ -1163,8 +1279,10 @@ def respond_direct_invitation(invitation_id):
         raise ApiError("convite_expirado", "Convite expirado. Peça um novo convite ao líder.", 410)
     if action == "accept":
         if not EventMember.query.filter_by(event_id=event.id, user_id=g.current_user.id).first():
-            db.session.add(EventMember(event_id=event.id, user_id=g.current_user.id, name=_public_profile(g.current_user)["name"],
-                                       avatar_url=g.current_user.avatar_url, role=invitation.musical_role))
+            member = EventMember(event_id=event.id, user_id=g.current_user.id, name=_public_profile(g.current_user)["name"],
+                                 avatar_url=g.current_user.avatar_url, role=invitation.musical_role)
+            db.session.add(member)
+            _record_membership_notice_boundary(event, [member])
             event.version += 1
             event.updated_at = datetime.now(timezone.utc)
             _change(event, "event.member.joined", "aceitou o convite para participar")
@@ -1228,10 +1346,13 @@ def accept_event_invitation(token: str):
     if expiry < datetime.now(timezone.utc):
         raise ApiError("convite_expirado", "Este convite expirou. Peça um novo link ao líder.", 410)
     member = EventMember.query.filter_by(event_id=event.id, user_id=g.current_user.id).first()
-    if member is None:
-        db.session.add(EventMember(event_id=event.id, user_id=g.current_user.id,
-                                   name=invitation.invited_name or g.current_user.name, role=invitation.musical_role,
-                                   avatar_url=g.current_user.avatar_url))
+    joined_now = member is None
+    if joined_now:
+        member = EventMember(event_id=event.id, user_id=g.current_user.id,
+                             name=invitation.invited_name or g.current_user.name, role=invitation.musical_role,
+                             avatar_url=g.current_user.avatar_url)
+        db.session.add(member)
+        _record_membership_notice_boundary(event, [member])
     if event.band_id:
         band_member = BandMember.query.filter_by(band_id=event.band_id, user_id=g.current_user.id).first()
         if band_member is None:
@@ -1245,7 +1366,7 @@ def accept_event_invitation(token: str):
     event.updated_at = datetime.now(timezone.utc)
     _change(event, "event.member.joined", "entrou no evento pelo convite")
     from ..services.vocal_key_history import is_vocalist
-    if member is None and is_vocalist(invitation.musical_role):
+    if joined_now and is_vocalist(invitation.musical_role):
         _adapt_vocal_keys(event)
     db.session.commit()
     return jsonify(_serialize_event(event, g.current_user.id)), 200
@@ -1261,12 +1382,7 @@ def update_shared_item(event_id: str, item_id: str):
     item = db.session.get(EventRepertoireItem, item_id)
     if item is None or item.event_id != event.id:
         raise ApiError("item_nao_encontrado", "A música não pertence a este repertório.", 404)
-    before = {
-        "key": item.shared_key,
-        "capo": item.shared_capo,
-        "chordSheet": content_identity(item.shared_chord_sheet),
-        "notes": content_identity(item.shared_notes),
-    }
+    before = _repertoire_edit_snapshot(item)
     from ..services.vocal_key_history import mark_manual_edit, refresh_history, vocalist_ids
     refresh_history(vocalist_ids(event))
     next_key = _text(payload.get("key"), 32, "key")
@@ -1277,35 +1393,12 @@ def update_shared_item(event_id: str, item_id: str):
     item.shared_capo = _text(payload.get("capo"), 20, "capo")
     item.shared_chord_sheet = _text(payload.get("chordSheet"), 100000, "chordSheet")
     item.shared_notes = _text(payload.get("notes"), 10000, "notes")
+    previous_song_data = item.shared_song_data
     if "songData" in payload:
         item.shared_song_data = _event_song_data(payload["songData"])
     event.version += 1
     event.updated_at = datetime.now(timezone.utc)
-    after = {
-        "key": item.shared_key,
-        "capo": item.shared_capo,
-        "chordSheet": content_identity(item.shared_chord_sheet),
-        "notes": content_identity(item.shared_notes),
-    }
-    musical_changes = [
-        ("key", "KEY_CHANGED", "repertoire.key.updated"),
-        ("capo", "CAPO_CHANGED", "repertoire.capo.updated"),
-        ("chordSheet", "STRUCTURE_CHANGED", "repertoire.structure.updated"),
-        ("notes", "PERFORMANCE_NOTES_CHANGED", "repertoire.notes.updated"),
-    ]
-    recorded = False
-    for field, change_type, kind in musical_changes:
-        if before[field] == after[field]:
-            continue
-        title = item.shared_title or "uma música"
-        summary = (f"alterou o tom oficial de {title} de {before[field] or '—'} para {after[field] or '—'}"
-                   if field == "key" else f"alterou {field} de {title}")
-        _change(event, kind, summary, song_id=item.song_id, change_type=change_type,
-                before=before[field], after=after[field])
-        recorded = True
-    if not recorded:
-        _change(event, "repertoire.metadata.updated", "alterou metadados de uma música do repertório compartilhado",
-                song_id=item.song_id, change_type="METADATA_CHANGED")
+    _record_repertoire_edit(event, item, before, metadata_changed=previous_song_data != item.shared_song_data)
     db.session.flush()
     refresh_history(vocalist_ids(event))
     db.session.commit()

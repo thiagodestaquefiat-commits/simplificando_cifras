@@ -14,6 +14,7 @@ const server=http.createServer((req,res)=>{const p=new URL(req.url,'http://local
     const event=eventModel.create({id:'notice-test',title:'Ensaio',leaderId:'user-a',members:[{id:'user-a',name:'Usuário A'},{id:'user-b',name:'Usuário B'}],notifications:[
       {id:'own',actorId:'user-a',actorName:'Usuário A',summary:'alterou o evento',createdAt:now},
       {id:'other',actorId:'user-b',actorName:'Usuário B',summary:'alterou o repertório',createdAt:now},
+      {id:'prejoin',actorId:'user-b',actorName:'Usuário B',summary:'adicionou música antes da entrada',createdAt:now,beforeMembership:true},
       {id:'legacy',actorId:'',actorName:'ROUDY',summary:'atualizou o evento',createdAt:now}
     ]});
     setlists=[event];storage.set(EVENT_NOTICE_READ_KEY,{});storage.set('sc_event_messages_v1',{'notice-test':[
@@ -40,7 +41,7 @@ const server=http.createServer((req,res)=>{const p=new URL(req.url,'http://local
   assert.deepEqual(result.chatForA,['message:notice-test:chat-other'],'mensagens próprias continuam fora e mensagens alheias continuam presentes');
   assert.deepEqual(result.afterReload,['other','legacy'],'recuperar dados não transforma atividade própria em não lida');
   assert.deepEqual(result.afterOffline,['other','legacy'],'atividade própria criada offline permanece fora das novidades');
-  assert.deepEqual(result.forA.history,['own','other','legacy'],'o histórico não é alterado');
+  assert.deepEqual(result.forA.history,['own','other','prejoin','legacy'],'o histórico mantém alterações anteriores à entrada');
   assert.deepEqual(result.afterRead,[],'marcação como lida continua funcionando');
   assert.equal(result.unknownForA,true);assert.equal(result.ownForA,false);assert.deepEqual(errors,[]);
   console.log('event-notification-self-filter-ui.test.js: OK');

@@ -92,10 +92,11 @@ index 1a07acd..2c2e496 100644
  </script>
   <script src="js/notification-center.js?v=9"></script>
  <script src="js/user-playlists.js?v=10"></script>
-@@ -3465,6 +3491,7 @@ function closeDetail(){
+@@ -3465,7 +3491,8 @@ function closeDetail(){
    studyMetronome.stop();
    youtubePlayerUI.hide();navigationContext.clear();currentDetailSongOverride=null;updatePlaylistNavigation();
    const vd=document.getElementById('view-detail');vd.style.display='none';vd.style.zIndex='10';
+   sheetMusic.releasePdf();
 +  window.roudyAssistant?.updateLaunchVisibility();
    document.getElementById('event-chat-fab').hidden=document.getElementById('view-sd').style.display!=='flex';
  }
@@ -172,8 +173,8 @@ index 003acec..9f5da97 100644
  // MANUTENÇÃO: Cache dos arquivos do PWA: instalação, troca de versão e atendimento offline.
  // MANUTENÇÃO: Não é o banco da playlist; mudanças de cache não devem apagar dados pessoais.
  // MANUTENÇÃO: Atualize a versão e os recursos necessários quando mudar arquivos carregados pela interface.
--const CACHE_NAME = "simplificando-cifras-v954-pr140-dica-navegacao";
-+const CACHE_NAME = "simplificando-cifras-v955-voz-restaurada";
+-const CACHE_NAME = "simplificando-cifras-v958-partitura-progressiva";
++const CACHE_NAME = "simplificando-cifras-v959-voz-restaurada";
  const APP_CACHE_PREFIX = "simplificando-cifras-v";
  // Compatibility marker: simplificando-cifras-v645-seletor-artes-evento
  // Compatibility marker: simplificando-cifras-v630-biblioteca-compacta
@@ -196,7 +197,7 @@ index 003acec..9f5da97 100644
    "./css/song-section-heading.css?v=1",
    "./js/search-menu.js?v=98",
 @@ -89,12 +89,21 @@ const ASSETS = [
-   "./js/event-user-invites.js?v=12",
+   "./js/event-user-invites.js?v=13",
    "./js/event-collaboration-client.js?v=21",
    "./js/app-auth.js?v=22",
 -  "./css/qr-stage-light.css?v=3",
