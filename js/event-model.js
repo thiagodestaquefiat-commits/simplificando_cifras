@@ -62,6 +62,7 @@
       before: Object.prototype.hasOwnProperty.call(value, "before") ? value.before : null,
       after: Object.prototype.hasOwnProperty.call(value, "after") ? value.after : null,
       affectedUsers: Array.isArray(value.affectedUsers) ? value.affectedUsers.map(String) : [],
+      ...(value.beforeMembership === true ? { beforeMembership: true } : {}),
       createdAt: value.createdAt || new Date().toISOString()
     };
   }

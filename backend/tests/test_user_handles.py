@@ -1,10 +1,14 @@
+import base64
+from io import BytesIO
+
 import pytest
+from PIL import Image
 from sqlalchemy.exc import IntegrityError
 
 from app.database import db
 from app.models import UserHandle
 from test_event_permissions import auth
-from test_event_invitations import create_leader_event
+from test_event_invitations import FakeSupabase, create_leader_event
 
 BASE = '/api/collaboration'
 
@@ -50,3 +54,46 @@ def test_username_search_and_separation_from_name(client, app):
         users=client.get(BASE+'/directory/users',query_string={'q':term},headers=auth('signed-leader-user')).get_json()['users']
         assert len(users)==1 and users[0]['username']=='ana_guitar'
     assert client.get(BASE+'/directory/users?q=@@',headers=auth('signed-leader-user')).get_json()['users']==[]
+
+
+@pytest.mark.parametrize("google_url", ["https://example.invalid/from-google.jpg", None])
+def test_directory_respects_saved_and_removed_profile_avatar(client, app, google_url):
+    class AuthWithPicture(FakeSupabase):
+        def validate(self, token):
+            identity = super().validate(token)
+            if identity and identity["id"] == "member-user" and google_url:
+                identity["user_metadata"]["picture"] = google_url
+            return identity
+
+    app.extensions["supabase_auth"] = AuthWithPicture()
+    member = auth("signed-member-user")
+    searcher = auth("signed-leader-user")
+    assert client.post(BASE + "/me/username", headers=member,
+                       json={"username": "musico_foto"}).status_code == 201
+
+    def search(term="@musico_foto"):
+        response = client.get(BASE + "/directory/users", headers=searcher, query_string={"q": term})
+        assert response.status_code == 200
+        assert response.headers["Cache-Control"] == "private, no-store"
+        user, = response.json["users"]
+        assert user["id"] == "member-user" and user["username"] == "musico_foto"
+        return user["avatarUrl"]
+
+    assert search() == google_url
+    previous = google_url
+    for color in ("blue", "green"):
+        image = BytesIO()
+        Image.new("RGB", (12, 12), color).save(image, format="PNG")
+        value = "data:image/png;base64," + base64.b64encode(image.getvalue()).decode("ascii")
+        saved = client.patch(BASE + "/me/avatar", headers=member, json={"avatarUrl": value})
+        assert saved.status_code == 200
+        expected = saved.json["avatarUrl"]
+        assert expected.startswith("data:image/jpeg;base64,") and expected != previous
+        assert search("member-user") == search() == expected
+        previous = expected
+
+    removed = client.patch(BASE + "/me/avatar", headers=member, json={"avatarUrl": None})
+    assert removed.status_code == 200
+    assert client.get(BASE + "/me", headers=member).json["avatarUrl"] is None
+    assert search() is None
+    assert client.get(BASE + "/directory/users?q=musico_foto").status_code == 401
