@@ -2508,14 +2508,40 @@ function renderLyricsReadingText(text){
     const line=songFormat.cleanSheetLine(raw);
     if(!line.trim())return '<div class="song-lyrics-stanza-break" aria-hidden="true"></div>';
     if(SHEET_SECTION_LINE.test(line))return renderSongSectionHeading(line,'song-lyrics-section-title');
-    if(isChordLine(line))return '';
+    if(isChordLine(line)||isTablatureMarkerLine(line))return '';
     // Na página Letra, os espaços que alinhavam o acorde em cima da sílaba não têm mais função.
     return `<div class="full-chord-line song-lyrics-verse">${eventEsc(line.replace(/\s{2,}/g,' ').trim())}</div>`;
   }).join('');
 }
 
 // Trechos de tablatura do Cifra Club ("Parte 1 de 3", "E|--3--1--|") não são letra: a página Letra pula.
-function isTablatureMarkerLine(value){const text=String(value||'').trim();return /^parte\s+\d+\s+de\s+\d+\s*:?$/i.test(text)||/^[A-Ga-g][#b]?\s*\|/.test(text)||/^[|\-0-9hpbr\/\\~x() ]{6,}$/i.test(text)&&/-{3,}/.test(text);}
+// Thiago, 07/12/2026: riff, solo e tablatura também apareciam na Letra e cifra com setas e espaços
+// quebrados. Pedaço de tablatura que não virou tablatura completa (aba Tablaturas), setas de batida
+// ("↓ ↑ ↓ ↑") e "Parte 3 de 3 - 2x" não são letra nem cifra: saem das duas páginas.
+const TAB_ARROW_CHARS=/[←-⇿➔-➾⬅-⬇▲▼]/;
+function isTablatureMarkerLine(value){
+  const text=String(value||'').replace(/[   -‏  ⁠　﻿]/g,' ').trim();
+  if(!text)return false;
+  if(/^parte\s+\d+\s+de\s+\d+(?:\s*[-–—]?\s*\(?\d+\s*x\)?)?\s*:?$/i.test(text))return true;
+  if(/^[A-Ga-g][#b]?\d?\s*[|:]\s*[-0-9|hpbrstvx\/\\~^().=*+<>\s]*-/i.test(text)||/^[A-Ga-g][#b]?\s*\|/.test(text))return true;
+  if(/-{3,}/.test(text)&&/^[|\-0-9hpbrstvx\/\\~^().=*+<>\s]+$/i.test(text))return true;
+  return TAB_ARROW_CHARS.test(text)&&/^[\s←-⇿➔-➾⬅-⬇▲▼|().,:;\-–—x0-9]+$/i.test(text);
+}
+function withoutTablatureLines(value){
+  const text=String(value||'');
+  return text.includes('\n')?text.split('\n').filter(line=>!isTablatureMarkerLine(line)).join('\n'):isTablatureMarkerLine(text)?'':text;
+}
+// O título logo acima de um trecho que só tem tablatura ("[Riff]", "Solo:") sai junto com ela.
+function headingOnlyAnnouncesTablature(rows,index){
+  let found=false;
+  for(let j=index+1;j<rows.length;j++){
+    const text=songFormat.cleanSheetLine(rows[j]).trim();
+    if(!text){if(found)return true;continue;}
+    if(isTablatureMarkerLine(text)){found=true;continue;}
+    return found&&(SHEET_SECTION_LINE.test(text)||/^\s*\[[^\]]{1,60}\]\s*$/.test(text));
+  }
+  return found;
+}
 function renderLyricsReadingRows(content){
   const rows=[],pendingTitles=[];
   String(content||'').replace(/\r\n?/g,'\n').split('\n').forEach(raw=>{
@@ -2959,7 +2985,11 @@ function renderFullChordSheet(sheet,totalShift,songId,contentMode='combined'){
       // Só nome de seção vira título (cinza). Letra que veio no lugar do nome volta a ser letra (branca).
       const name=String(section.nome||'').trim(),firstLyric=String(section.linhas?.[0]?.letra||'').trim();
       const heading=!name?'':isChordLine(name)?renderMusicalText(name,totalShift,true):SHEET_SECTION_LINE.test(name)?renderSongSectionHeading(name.replace(/:$/,''),contentMode==='lyrics'?'song-lyrics-section-title':''):(contentMode==='chords'||name.localeCompare(firstLyric,'pt-BR',{sensitivity:'base'})===0?'':`<div class="full-chord-line">${eventEsc(name)}</div>`);
-      const lines=(section.linhas||[]).map(line=>{
+      // Seção que só tem tablatura/riff (sem acorde nem letra de verdade) fica na aba Tablaturas.
+      const sectionLines=section.linhas||[];
+      if(sectionLines.length&&sectionLines.every(line=>!(line.acordes||[]).length&&!withoutTablatureLines(line.letra).trim()))return '';
+      const lines=sectionLines.map(original=>{
+        const line={...original,letra:withoutTablatureLines(original.letra)};
         const ordered=[...(line.acordes||[])].sort((a,b)=>a.posicao-b.posicao);
         let chordLine='',rawChordLine='';
         ordered.forEach(item=>{
@@ -2979,15 +3009,19 @@ function renderFullChordSheet(sheet,totalShift,songId,contentMode='combined'){
     }).join('');
     if(contentMode!=='lyrics'||structured)return `<article class="full-chord-sheet full-chord-sheet-sections">${structured}</article>`;
   }
-  const renderRows=content=>{const rows=String(content||'').replace(/\r\n?/g,'\n').split('\n');let skip=-1;return rows.map((raw,rowIndex)=>{
+  const renderRows=content=>{const rows=String(content||'').replace(/\r\n?/g,'\n').split('\n');let skip=-1,lastBlank=true;return rows.map((raw,rowIndex)=>{
     if(rowIndex===skip)return '';
     const text=songFormat.cleanSheetLine(raw).trimEnd();
-    if(!text.trim()) return contentMode==='chords'?'':contentMode==='lyrics'?'<div class="song-lyrics-stanza-break" aria-hidden="true"></div>':'<div class="full-chord-line">&nbsp;</div>';
+    // Tablatura/riff/setas saem (ficam na aba Tablaturas); várias linhas em branco seguidas viram uma só.
+    if(isTablatureMarkerLine(text))return '';
+    if(!text.trim()){if(lastBlank)return '';lastBlank=true;return contentMode==='chords'?'':contentMode==='lyrics'?'<div class="song-lyrics-stanza-break" aria-hidden="true"></div>':'<div class="full-chord-line">&nbsp;</div>';}
+    if((SHEET_SECTION_LINE.test(text)||/^\s*\[[^\]]{1,60}\]\s*$/.test(text))&&headingOnlyAnnouncesTablature(rows,rowIndex))return '';
+    lastBlank=false;
     if(isChordLine(text)){
       if(contentMode==='combined'){
         // Linha de acordes + linha de letra logo abaixo: renderiza juntas para o acorde acompanhar a letra no zoom.
         const next=songFormat.cleanSheetLine(rows[rowIndex+1]??'').trimEnd();
-        if(next.trim()&&!isChordLine(next)&&!SHEET_SECTION_LINE.test(next)&&!/^\s*\[[^\]]{1,60}\]/.test(next)){
+        if(next.trim()&&!isChordLine(next)&&!isTablatureMarkerLine(next)&&!SHEET_SECTION_LINE.test(next)&&!/^\s*\[[^\]]{1,60}\]/.test(next)){
           const pair=renderChordLyricPair(text,next,totalShift);
           if(pair){skip=rowIndex+1;return pair;}
         }
