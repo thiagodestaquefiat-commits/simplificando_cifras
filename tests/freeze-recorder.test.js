@@ -22,11 +22,13 @@ recorder.freeze(400);
 recorder.request('get', '/api/collaboration/events/abcdefghijklmnopqrstuvwxyz?x=1', 4200, 200, false);
 recorder.request('post', '/api/resumo-harmonico', 300, 200, false);   // rápido: fica fora
 recorder.request('get', '/api/library/songs', 9000, 0, true);
+recorder.request('put', '/api/collaboration/events/12345', 400, 400, false, 'entrada_invalida <b>');
 const text = recorder.report();
 assert.match(text, /Travadas de tela \(≥ 250 ms\): 2 · pior 820 ms em Escala/);
-assert.match(text, /Servidor lento .*: 2 · pior 4,2 s em GET \/api\/collaboration\/events\/:id/);
+assert.match(text, /Servidor lento .*: 3 · pior 4,2 s em GET \/api\/collaboration\/events\/:id/);
 assert.match(text, /TRAVOU 400 ms · Música \(Letra e cifra\)/);
 assert.match(text, /SERVIDOR FALHOU · GET \/api\/library\/songs .*depois de 9,0 s/);
+assert.match(text, /PUT \/api\/collaboration\/events\/:id \(400 entrada_invalidab\)/, 'erro do servidor aparece com o código, sem HTML');
 assert.doesNotMatch(text, /resumo-harmonico|abcdefghijklmnop|x=1/, 'pedido rápido e ids ficam fora');
 assert.match(text, /170 músicas · 6 escalas/);
 

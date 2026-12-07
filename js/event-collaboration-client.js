@@ -153,20 +153,33 @@
     return body;
   }
 
+  let registeredCache = null;
+  const REGISTERED_TTL_MS = 5 * 60 * 1000;
   async function ensureRegistered(fallback) {
     let identity = readIdentity() || ensureLocalIdentity(fallback);
     if (global.appAuth && global.appAuth.getAccessToken && global.appAuth.getAccessToken()) {
       const subject=global.appAuth.getState?.().user?.id,key=subject?'sc_event_account_identity_v1:'+encodeURIComponent(subject):null;
+      const token=global.appAuth.getAccessToken();
+      // Thiago, 07/12/2026 (diagnóstico no celular): cada ação de escala perguntava "/me" de novo e, na
+      // abertura, o mesmo pedido saía 3 vezes ao mesmo tempo (até 9 s com o servidor acordando). A resposta
+      // vale por 5 minutos para a mesma conta e o mesmo token; pedidos simultâneos esperam o mesmo resultado.
+      const fresh=registeredCache&&registeredCache.subject===subject&&registeredCache.token===token&&Date.now()-registeredCache.at<REGISTERED_TTL_MS;
+      if(!fresh)registeredCache={subject,token,at:Date.now(),promise:(async()=>{
+        try{
+          if(global.navigator?.onLine===false)throw new CollaborationError('Sem conexão.',0,'offline');
+          const remoteUser=await request("/me", { method: "GET" });
+          if(key)global.storage.set(key,{subject,user:remoteUser});
+          return remoteUser;
+        }catch(error){
+          const saved=key&&global.storage.get(key,null);
+          if(!error.offline||saved?.subject!==subject||!saved.user?.id)throw error;
+          return saved.user;
+        }
+      })()};
+      const pending=registeredCache;
       let user;
-      try{
-        if(global.navigator?.onLine===false)throw new CollaborationError('Sem conexão.',0,'offline');
-        user=await request("/me", { method: "GET" });
-        if(key)global.storage.set(key,{subject,user});
-      }catch(error){
-        const saved=key&&global.storage.get(key,null);
-        if(!error.offline||saved?.subject!==subject||!saved.user?.id)throw error;
-        user=saved.user;
-      }
+      try{user=await pending.promise;}
+      catch(error){if(registeredCache===pending)registeredCache=null;throw error;}
       // Authentication is not consent to transfer legacy ownership. Keep the
       // device identity untouched; use the authenticated identity only in memory.
       return { user, authSubject: subject, accessToken: null, status: "supabase", legacyUserIds: [] };

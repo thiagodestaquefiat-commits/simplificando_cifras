@@ -128,10 +128,15 @@ panel.innerHTML=`<h3>Adicionar integrantes</h3><p>Busque cada pessoa da banda e 
     await global.eventCollaboration.inviteUser(eventId,user.id,role);return user;
   }
   function updateBadge(){if(global.notificationCenter){global.notificationCenter.update();return;}const button=byId('user-invitations-button');if(!button)return;button.hidden=!owner();button.querySelector('.event-notification-badge')?.remove();if(invitations.length){const badge=document.createElement('span');badge.className='event-notification-badge';badge.textContent=invitations.length>99?'99+':String(invitations.length);button.appendChild(badge);}button.setAttribute('aria-label',`Convites para escalas${invitations.length?': '+invitations.length+' pendentes':''}`);}
+  let lastRefresh={account:null,at:0};
   async function refresh(showError=false){
     const account=owner(),seq=++refreshSequence;if(!account){invitations=[];inboxOwner=null;updateBadge();return;}
     if(inboxOwner!==account){invitations=[];inboxOwner=account;}updateBadge();
     if(navigator.onLine===false){if(showError&&byId('user-invitations-status'))byId('user-invitations-status').textContent='Conecte-se à internet para consultar seus convites.';return;}
+    // Diagnóstico no celular (07/12/2026): login, foco e conexão disparavam a mesma consulta 3 vezes
+    // em poucos segundos. Sem a pessoa abrir os convites, uma consulta a cada 10 s por conta basta.
+    if(!showError&&lastRefresh.account===account&&Date.now()-lastRefresh.at<10000)return;
+    lastRefresh={account,at:Date.now()};
     try{
       const body=await global.eventCollaboration.listInvitations();if(seq!==refreshSequence||account!==owner())return;
       invitations=body.invitations||[];updateBadge();if(byId('user-invitations-list'))renderInbox();

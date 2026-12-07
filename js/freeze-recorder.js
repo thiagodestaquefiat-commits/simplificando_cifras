@@ -69,7 +69,7 @@
       env.onChange && env.onChange();
     }
     function freezes() { return entries.filter((entry) => entry.kind === "freeze"); }
-    function slowRequests() { return entries.filter((entry) => entry.kind === "request" && (entry.ms >= SLOW_REQUEST_MS || entry.failed)); }
+    function slowRequests() { return entries.filter((entry) => entry.kind === "request" && (entry.ms >= SLOW_REQUEST_MS || entry.failed || entry.status >= 400)); }
     function clock(at) { const date = new Date(at); return [date.getHours(), date.getMinutes(), date.getSeconds()].map((n) => String(n).padStart(2, "0")).join(":"); }
     function seconds(ms) { return ms >= 1000 ? `${(ms / 1000).toFixed(1).replace(".", ",")} s` : `${Math.round(ms)} ms`; }
     function worst(list) { return list.reduce((max, entry) => (!max || entry.ms > max.ms ? entry : max), null); }
@@ -95,7 +95,7 @@
         ...entries.filter((entry) => entry.kind === "freeze" || entry.kind === "mark" || slow.includes(entry)).map((entry) => {
           if (entry.kind === "freeze") return `${clock(entry.at)} · TRAVOU ${seconds(entry.ms)} · ${entry.screen}`;
           if (entry.kind === "mark") return `${clock(entry.at)} · ${entry.text} · ${entry.screen}`;
-          return `${clock(entry.at)} · SERVIDOR ${entry.failed ? "FALHOU" : seconds(entry.ms)} · ${entry.method} ${entry.path}${entry.status ? ` (${entry.status})` : ""}${entry.failed ? ` depois de ${seconds(entry.ms)}` : ""} · ${entry.screen}`;
+          return `${clock(entry.at)} · SERVIDOR ${entry.failed ? "FALHOU" : seconds(entry.ms)} · ${entry.method} ${entry.path}${entry.status ? ` (${entry.status}${entry.code ? " " + entry.code : ""})` : ""}${entry.failed ? ` depois de ${seconds(entry.ms)}` : ""} · ${entry.screen}`;
         }),
       ];
       return lines.filter((line, index) => line !== "" || lines[index - 1] !== "").join("\n").trim();
@@ -104,7 +104,7 @@
       entries,
       add,
       freeze(ms) { if (ms >= FREEZE_MS) add({ kind: "freeze", ms: Math.round(ms) }); },
-      request(method, url, ms, status, failed) { add({ kind: "request", method: String(method || "GET").toUpperCase(), path: cleanPath(url), ms: Math.round(ms), status: status || 0, failed: Boolean(failed) }); },
+      request(method, url, ms, status, failed, code) { add({ kind: "request", method: String(method || "GET").toUpperCase(), path: cleanPath(url), ms: Math.round(ms), status: status || 0, failed: Boolean(failed), ...(code ? { code: String(code).replace(/[^\w.-]/g, "").slice(0, 40) } : {}) }); },
       mark(text) { add({ kind: "mark", text: String(text || "").slice(0, 80) }); },
       freezes, slowRequests, report,
       restore(saved) { (Array.isArray(saved) ? saved : []).slice(-MAX_ENTRIES).forEach((entry) => entries.push(entry)); },
@@ -165,7 +165,11 @@
       const method = init?.method || input?.method || "GET";
       const start = global.performance.now();
       return originalFetch(input, init).then((response) => {
-        if (/\/api\//.test(String(url || ""))) recorder.request(method, url, global.performance.now() - start, response.status, false);
+        if (!/\/api\//.test(String(url || ""))) return response;
+        const ms = global.performance.now() - start;
+        // Erro do servidor: guarda só o código do erro (ex.: entrada_invalida), nunca a mensagem nem o corpo.
+        if (response.status >= 400) response.clone().json().then((body) => recorder.request(method, url, ms, response.status, false, body?.erro?.codigo), () => recorder.request(method, url, ms, response.status, false));
+        else recorder.request(method, url, ms, response.status, false);
         return response;
       }, (error) => {
         if (/\/api\//.test(String(url || "")) && error?.name !== "AbortError") recorder.request(method, url, global.performance.now() - start, 0, true);
