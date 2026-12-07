@@ -208,6 +208,30 @@
     return root.length >= 4 && word.startsWith(root);
   }
 
+  // Linhas da letra já normalizadas, guardadas por música: a busca não refaz o trabalho a cada pesquisa.
+  const lineCache = new Map();
+  function lyricLines(song) {
+    const cacheKey = song && song.id != null ? `${song.id}|${song.updatedAt || ""}` : null;
+    if (cacheKey && lineCache.has(cacheKey)) return lineCache.get(cacheKey);
+    const lines = lyricsOf(song).split("\n").map((line) => line.trim()).filter(Boolean).map((line) => ({ line, words: normalize(line).split(" ") }));
+    if (cacheKey) {
+      if (lineCache.size > 2000) lineCache.clear();
+      lineCache.set(cacheKey, lines);
+    }
+    return lines;
+  }
+
+  // Prepara as letras em pedaços pequenos, cedendo a vez para a tela entre eles: com bibliotecas grandes a
+  // primeira busca não congela o celular (suíte de travamentos, 07/12/2026). Depois disso a busca é rápida.
+  async function warm(songs, chunk) {
+    const list = Array.isArray(songs) ? songs : [];
+    const size = Math.max(5, Number(chunk) || 20);
+    for (let index = 0; index < list.length; index += size) {
+      list.slice(index, index + size).forEach((song) => { if (profile(song).hasLyrics) lyricLines(song); });
+      if (index + size < list.length) await new Promise((resolve) => setTimeout(resolve, 0));
+    }
+  }
+
   function searchByWord(options) {
     const settings = options || {};
     const query = String(settings.query || "").trim();
@@ -237,11 +261,10 @@
       const candidate = profile(song);
       if (!candidate.hasLyrics) return null;
       seen.add(title);
-      const lines = lyricsOf(song).split("\n").map((line) => line.trim()).filter(Boolean);
+      const lines = lyricLines(song);
       let termScore = 0, bestLine = "", bestHits = 0;
       const found = new Set();
-      lines.forEach((line) => {
-        const words = normalize(line).split(" ");
+      lines.forEach(({ line, words }) => {
         let hits = 0;
         weighted.forEach(([stem, weight]) => {
           if (words.some((word) => wordMatches(word, stem))) { hits += weight; found.add(stem); }
@@ -281,6 +304,7 @@
   global.closingSuggestions = Object.freeze({
     suggest,
     searchByWord,
+    warm,
     looksLikeReference,
     profile,
     lyricsOf,

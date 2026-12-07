@@ -2,7 +2,7 @@ const NAVIGATION_TIMEOUT_MS = 3000;
 // MANUTENÇÃO: Cache dos arquivos do PWA: instalação, troca de versão e atendimento offline.
 // MANUTENÇÃO: Não é o banco da playlist; mudanças de cache não devem apagar dados pessoais.
 // MANUTENÇÃO: Atualize a versão e os recursos necessários quando mudar arquivos carregados pela interface.
-const CACHE_NAME = "simplificando-cifras-v955-escalas-ao-vivo-encerramento-tom";
+const CACHE_NAME = "simplificando-cifras-v955-escalas-ao-vivo-encerramento-travamentos";
 const APP_CACHE_PREFIX = "simplificando-cifras-v";
 // Compatibility marker: simplificando-cifras-v645-seletor-artes-evento
 // Compatibility marker: simplificando-cifras-v630-biblioteca-compacta
@@ -130,7 +130,7 @@ const ASSETS = [
   "./js/sheet-music.js?v=1",
   "./js/editor/song-format.js?v=20",
   "./js/event-repository.js?v=11",
-  "./js/closing-suggestions.js?v=3",
+  "./js/closing-suggestions.js?v=4",
   "./index.html",
   "./js/contextual-copy.js?v=10",
   "./assets/search/musicas-album.svg",

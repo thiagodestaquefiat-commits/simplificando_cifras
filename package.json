@@ -31,6 +31,7 @@
     "test:assistant": "node tests/assistant-action-manager.test.js && node tests/assistant-dialogue.test.js && node tests/assistant-sequences.test.js && node tests/assistant-memory.test.js && node tests/assistant-language.test.js && node tests/app-assistant.test.js && node tests/assistant-intent-client.test.js",
     "test:assistant:ui": "node tests/assistant-language-ui.test.js && node tests/assistant-memory-ui.test.js && node tests/assistant-sequences-ui.test.js && node tests/assistant-dialogue-ui.test.js && node tests/assistant-first-delivery-ui.test.js && node tests/assistant-second-delivery-ui.test.js && node tests/assistant-context-ui.test.js",
     "test:technical-integration": "node tests/chord-line-brackets.test.js && node tests/event-version-poll.test.js && node tests/home-cached-account-playlists.test.js && node tests/no-reload-during-use.test.js && node tests/pending-shared-playlist.test.js && node tests/preview-share-links.test.js && node tests/service-worker-slow-network.test.js",
-    "test:pr140-adjustments": "node tests/context-card-presentation.test.js && node tests/context-card-reveal.test.js && node tests/playlist-loading.test.js && node tests/playlist-pull-search.test.js && node tests/playlist-scroll-tone.test.js && node tests/song-title-marquee.test.js && node tests/chord-audio-hint.test.js"
+    "test:pr140-adjustments": "node tests/context-card-presentation.test.js && node tests/context-card-reveal.test.js && node tests/playlist-loading.test.js && node tests/playlist-pull-search.test.js && node tests/playlist-scroll-tone.test.js && node tests/song-title-marquee.test.js && node tests/chord-audio-hint.test.js",
+    "test:travamentos": "node -r ./tests/support/browser-env.js tests/travamentos-ui.test.js"
   }
 }

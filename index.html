@@ -1570,7 +1570,7 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}html{overscroll
 <script src="js/study-evidence.js?v=2"></script>
 <script src="js/context-intelligence.js?v=6"></script>
 <script src="js/event-repository.js?v=11"></script>
-<script src="js/closing-suggestions.js?v=3"></script>
+<script src="js/closing-suggestions.js?v=4"></script>
 <script src="js/event-chat-audio.js?v=7"></script>
 <script src="js/event-chat.js?v=10"></script>
 <script src="js/support-attachment.js?v=2"></script>
@@ -6629,8 +6629,14 @@ async function addSuggestedSongToEvent(eventId,songId,button){
 const eventClosingState=new Map();
 function eventClosingResults(event,items,state){
   if(!state?.query||!window.closingSuggestions)return [];
-  return closingSuggestions.searchByWord({query:state.query,words:state.words||[],themes:state.themes||[],candidates:musicas,
+  // A escala se redesenha sozinha a cada mudança do líder: a busca roda uma vez por pesquisa/biblioteca/repertório,
+  // não a cada desenho (com 300 músicas ela levava mais de 1 s e travava a tela — suíte de travamentos, 07/12/2026).
+  const signature=[musicas.length,musicas.reduce((max,song)=>String(song.updatedAt||'')>max?String(song.updatedAt):max,''),event.repertoire.map(item=>item.songId).join(','),(state.words||[]).join(' '),(state.themes||[]).join(' ')].join('|');
+  if(state.cache?.signature===signature)return state.cache.results;
+  const results=closingSuggestions.searchByWord({query:state.query,words:state.words||[],themes:state.themes||[],candidates:musicas,
     excludeIds:event.repertoire.map(item=>item.songId),excludeTitles:items.map(item=>eventSongVariant(event,item,appCurrentUser.id)?.title).filter(Boolean),limit:5});
+  state.cache={signature,results};
+  return results;
 }
 function eventClosingSuggestionsMarkup(event,items,canShared){
   // Todos os membros podem buscar e ver as opções; só o líder (quem edita o repertório oficial) adiciona.
@@ -6665,6 +6671,7 @@ async function searchEventClosing(eventId,form){
   const id=String(eventId),event=findEvent(eventId),query=String(form?.querySelector('input')?.value||'').trim().slice(0,300);if(!event)return;
   if(!query){eventClosingState.delete(id);rerenderEventClosing(eventId);return;}
   const state={query,draft:query,words:[],themes:[],status:'',message:''};eventClosingState.set(id,state);
+  await closingSuggestions.warm(musicas);if(eventClosingState.get(id)!==state)return;
   const items=event.repertoire.filter(item=>Boolean(eventSongSource(event,item))),local=eventClosingResults(event,items,state);
   // Palavra que já acha 3 ou mais louvores não precisa de IA; versículo ou frase sem resultado bom, sim (se houver internet).
   const askAi=(closingSuggestions.looksLikeReference(query)||local.length<3)&&navigator.onLine!==false&&Boolean(window.appAuth?.getAccessToken?.());
