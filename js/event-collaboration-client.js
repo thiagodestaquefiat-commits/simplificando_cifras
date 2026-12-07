@@ -403,7 +403,18 @@
       if(operation.changes?.songData)await requireEventSongData();
       if (ownerId !== personalQueueOwner()) break;
       const path = "/events/" + encodeURIComponent(operation.eventId) + "/repertoire/" + encodeURIComponent(operation.itemId) + "/personal";
-      const body = await request(path, operation.action === "delete" ? { method: "DELETE" } : { method: "PUT", body: JSON.stringify(operation.changes) });
+      let body;
+      try {
+        body = await request(path, operation.action === "delete" ? { method: "DELETE" } : { method: "PUT", body: JSON.stringify(operation.changes) });
+      } catch (error) {
+        // Ajuste pessoal de uma música que não existe mais na escala (ou escala apagada): não há onde salvar.
+        // Antes ficava na fila e era reenviado para sempre, com erro 404 a cada sincronização (07/12/2026).
+        if (ownerId === personalQueueOwner() && (error.code === "item_nao_encontrado" || error.code === "evento_nao_encontrado")) {
+          clearPersonalOperation(operation.eventId, operation.itemId, ownerId);
+          continue;
+        }
+        throw error;
+      }
       if (ownerId !== personalQueueOwner()) break;
       clearPersonalOperation(operation.eventId, operation.itemId, ownerId);
       if (global.syncRealtime) global.syncRealtime.publishPersonalEvent(operation.eventId);
