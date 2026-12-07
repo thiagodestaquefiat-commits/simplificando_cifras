@@ -39,3 +39,13 @@ def test_invalid_cover(client):
                     {"baseVersion": 0, "coverImage": None, "position": {"x": True, "y": 0}},
                     {"baseVersion": 0, "coverImage": None, "position": {"x": -1, "y": 0}}):
         assert client.put(URL, headers=auth(token), json=content).status_code == 400
+
+
+def test_cover_column_fits_large_photos_on_mysql():
+    """Capa de até 1,5 MB não cabe em TEXT (64 KB) do MySQL: dava erro 500 em produção (07/12/2026)."""
+    from sqlalchemy.dialects import mysql
+    from app.models.profile_cover import ProfileCover
+    column_type = ProfileCover.__table__.c.data_url.type.dialect_impl(mysql.dialect())
+    assert type(column_type).__name__ == "MEDIUMTEXT"
+    source = open("backend/app/database.py", encoding="utf-8").read()
+    assert "ALTER TABLE profile_covers MODIFY COLUMN data_url MEDIUMTEXT NULL" in source
