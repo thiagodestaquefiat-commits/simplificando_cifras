@@ -73,3 +73,17 @@ console.log('closing-suggestions permissões ok');
   assert.deepEqual(closingSuggestions.searchByWord({ query: 'xyzabc', candidates: lib }), [], 'sem relação não sugere nada');
   console.log('closing-suggestions busca pela pregação ok');
 }
+
+// "Algo novo" não pode trazer música que só tem a palavra "novo" (ex.: Boate Azul).
+{
+  const lib = [
+    song(20, 'Algo Novo', 'C', 'Eu quero viver algo novo\nUm mover do teu espírito\nAlgo novo em nós\nRenova o coração\nFaz novas todas as coisas'),
+    song(21, 'Teu Toque', 'A', 'Faz algo novo em mim\nTeu toque me transforma\nSenhor eu me rendo\nVem me renovar\nMeu coração é teu'),
+    song(22, 'Boate Azul', 'C', 'Doente de amor procurei remédio na vida noturna\nCom a flor da noite em uma boate aqui na zona sul\nA dor do amor é com outro amor que a gente cura\nVim curar a dor deste mal de amor na boate azul\nE sozinho de novo'),
+    song(23, 'Azusa', 'Dm', 'Podes fazer de novo neste povo\nComo em Azusa derrama teu fogo\nQueremos ver o teu poder\nSopra o vento do avivamento\nAviva tua obra'),
+  ];
+  const ids = closingSuggestions.searchByWord({ query: 'Algo novo', candidates: lib }).map(item => item.song.id);
+  assert.ok(ids.includes(20) && ids.includes(21), 'acha as que têm "algo novo"');
+  assert.ok(!ids.includes(22) && !ids.includes(23), 'uma palavra comum ("novo") sozinha não basta');
+  console.log('closing-suggestions frase de 2 palavras ok');
+}

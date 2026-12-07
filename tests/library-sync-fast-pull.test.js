@@ -45,3 +45,24 @@ assert.equal(downloaded.songs[0].librarySync.contentHash, sync.contentHash(newer
 const diag = sync.diagnostics();
 assert.ok(Array.isArray(diag.rows));
 console.log('library-sync-fast-pull.test.js: OK');
+
+// 6) Abrir o app sem nada novo na nuvem não regrava a biblioteca inteira (era 1-4 s de IndexedDB no celular).
+(async () => {
+  const ctx = { console, structuredClone, setTimeout, clearTimeout, crypto: globalThis.crypto, navigator: { onLine: true },
+    storage: { get: (_k, f) => f, set: () => true }, apiConfig: { libraryEndpoint: p => p }, addEventListener() {},
+    fetch: async () => ({ ok: true, status: 200, json: async () => ({ songs: structuredClone(remote) }) }),
+    appAuth: { getAccessToken: () => 'u', subscribe(fn) { ctx._auth = fn; } } };
+  ctx.window = ctx;
+  vm.runInNewContext(fs.readFileSync('js/song-model.js', 'utf8'), ctx);
+  vm.runInNewContext(fs.readFileSync('js/library-sync.js', 'utf8'), ctx);
+  let songs = [{ ...structuredClone(song), librarySync: { clientId: 'c1', serverVersion: 4, syncedAt: remote[0].updatedAt, contentHash: ctx.librarySync.contentHash(song), baseSongData: structuredClone(song), conflict: null } }];
+  let writes = 0, renders = 0;
+  ctx.librarySync.initialize({ getSongs: () => songs, setSongs: v => { songs = v; }, persist: () => { writes += 1; return true; }, render: () => { renders += 1; }, activateOwner: () => ({ songs, migrationCandidate: false }) });
+  ctx._auth({ authenticated: true, user: { id: 'u' } });
+  await new Promise(r => setTimeout(r, 30));
+  const before = writes;
+  await ctx.librarySync.pull({ silent: true });
+  assert.equal(writes - before, 0, 'nada novo: não regrava');
+  assert.equal(ctx.librarySync.getStatus().phase, 'synced');
+  console.log('library-sync-fast-pull.test.js: OK (sem regravar quando nada muda)');
+})().catch(error => { console.error(error); process.exitCode = 1; });

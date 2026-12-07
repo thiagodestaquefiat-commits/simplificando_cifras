@@ -272,11 +272,17 @@
         if (hits > bestHits) { bestHits = hits; bestLine = line; }
       });
       weighted.forEach(([stem, weight]) => { if (found.has(stem)) termScore += weight; });
+      // Thiago, 07/12/2026: "Algo novo" trazia "Boate Azul" só pela palavra "novo". Frase com 2+ palavras
+      // precisa bater a maioria delas (ou várias palavras da IA) — uma palavra comum sozinha não basta.
+      const typedFound = typed.filter((stem) => found.has(stem)).length, extraFound = extra.filter((stem) => found.has(stem)).length;
+      const typedNeeded = typed.length <= 2 ? typed.length : Math.max(2, Math.ceil(typed.length * 0.4));
+      const strongEnough = (typed.length && typedFound >= typedNeeded) || extraFound >= 2 || (typedFound + extraFound >= 2 && typed.length <= 1);
       const titleWords = title.split(" ");
       const titleScore = weighted.reduce((sum, [stem, weight]) => sum + (titleWords.some((word) => wordMatches(word, stem)) ? weight : 0), 0);
       const themeScore = cosine(queryThemes, candidate.themes);
       const score = termScore + titleScore + themeScore * 3;
-      if (!termScore && !titleScore && themeScore < 0.35) return null;
+      const titleHits = weighted.filter(([stem]) => titleWords.some((word) => wordMatches(word, stem))).length;
+      if (!strongEnough && titleHits < Math.max(1, typedNeeded) && themeScore < 0.5) return null;
       const distance = targetKey ? keyDistance(song.key, targetKey) : 0;
       const sharedThemes = Object.keys(queryThemes).filter((theme) => candidate.themes[theme])
         .sort((a, b) => (candidate.themes[b] + queryThemes[b]) - (candidate.themes[a] + queryThemes[a]));

@@ -1,9 +1,9 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const settle=()=>new Promise(resolve=>setTimeout(resolve,15));
 async function run(){
-  let owner='A',listener,songs=[],resolveA,resolveB,delayB=false,persistFails=false;
+  let owner='A',listener,songs=[],resolveA,resolveB,delayB=false,persistFails=false,versionB=1;
   const caches=new Map(),storage=new Map();
-  const record=id=>({clientId:`song-${id}`,version:1,updatedAt:'2026-10-01T00:00:00Z',songData:{id,title:`Privada ${id}`,key:'C',blocos:[{c:'C G'}]}});
+  const record=id=>({clientId:`song-${id}`,version:id==='B'?versionB:1,updatedAt:'2026-10-01T00:00:00Z',songData:{id,title:`Privada ${id}`,key:'C',blocos:[{c:'C G'}]}});
   const response=body=>({ok:true,status:200,json:async()=>body});
   const context={window:null,console,structuredClone,Date,setTimeout,clearTimeout,crypto:global.crypto,navigator:{onLine:true},
     storage:{get:(key,fallback)=>storage.get(key)??fallback,set:(key,value)=>{storage.set(key,value);return true;}},
@@ -34,7 +34,9 @@ async function run(){
   assert.equal(songs.length,0);assert.equal(context.librarySync.getStatus().phase,'unauthenticated');
   assert.equal(context.librarySync.diagnostics().summary.cloud,0);
 
-  delayB=false;persistFails=true;owner='B';listener({authenticated:true,user:{id:'B'}});await settle();
+  // A nuvem mudou enquanto B estava fora (versão nova): o login precisa gravar e a falha tem que aparecer.
+  // (Sem nada novo, desde 07/12/2026 o pull não regrava a biblioteca — não há o que salvar.)
+  versionB=2;delayB=false;persistFails=true;owner='B';listener({authenticated:true,user:{id:'B'}});await settle();
   assert.equal(context.librarySync.getStatus().phase,'error');
   assert.match(context.librarySync.getStatus().error,/salvar neste dispositivo/);
   console.log('account-switch-sync.test.js: OK (resposta atrasada A/B, logout e falha de persistência)');

@@ -2,7 +2,7 @@ const NAVIGATION_TIMEOUT_MS = 3000;
 // MANUTENÇÃO: Cache dos arquivos do PWA: instalação, troca de versão e atendimento offline.
 // MANUTENÇÃO: Não é o banco da playlist; mudanças de cache não devem apagar dados pessoais.
 // MANUTENÇÃO: Atualize a versão e os recursos necessários quando mudar arquivos carregados pela interface.
-const CACHE_NAME = "simplificando-cifras-v959-sync-base-cache";
+const CACHE_NAME = "simplificando-cifras-v960-sync-sem-regravar";
 const APP_CACHE_PREFIX = "simplificando-cifras-v";
 // Compatibility marker: simplificando-cifras-v645-seletor-artes-evento
 // Compatibility marker: simplificando-cifras-v630-biblioteca-compacta
@@ -62,7 +62,7 @@ const ASSETS = [
   "./assets/search/medley-editorial-20261202.jpg",
   "./assets/search/eventos-editorial-20261202.webp",
   "./assets/search/eventos-editorial-20261202.jpg",
-  "./js/freeze-recorder.js?v=4",
+  "./js/freeze-recorder.js?v=5",
   "./js/song-title-marquee.js?v=1",
   "./js/context-card-reveal.js?v=1",
   "./js/context-card-presentation.js?v=1",
@@ -131,7 +131,7 @@ const ASSETS = [
   "./js/sheet-music.js?v=1",
   "./js/editor/song-format.js?v=20",
   "./js/event-repository.js?v=11",
-  "./js/closing-suggestions.js?v=4",
+  "./js/closing-suggestions.js?v=5",
   "./index.html",
   "./js/contextual-copy.js?v=10",
   "./assets/search/musicas-album.svg",
@@ -153,7 +153,7 @@ const ASSETS = [
   "./css/study-song-navigation.css?v=10",
   "./js/storage.js?v=7",
   "./js/demo-library.js?v=5",
-  "./js/library-sync.js?v=26",
+  "./js/library-sync.js?v=27",
   "./js/library-sync-policy.js?v=1",
   "./js/library-recovery.js?v=2",
   "./js/event-share.js?v=7",
