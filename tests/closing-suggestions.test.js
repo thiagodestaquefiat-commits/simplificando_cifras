@@ -47,3 +47,29 @@ assert.doesNotMatch(markupSource, /if\(!canShared/, 'todos os membros veem as su
 assert.match(markupSource, /\$\{canShared\?`<button type="button" onclick="addClosingSuggestionToEvent/, 'só o líder vê o botão de adicionar');
 assert.match(html.slice(html.indexOf('function addClosingSuggestionToEvent('), html.indexOf('function openEventOrderSheet(')), /eventModel\.canEditShared\(event,actor\.id\)/, 'adicionar continua exigindo o líder');
 console.log('closing-suggestions permissões ok');
+
+// Encerramento pela pregação (Thiago, 06-07/12/2026): versículo, palavra-chave ou frase -> 3 a 5 louvores.
+{
+  const lib = [cruz, sangue, fiel, fogo, cruz2, semLetra,
+    song(10, 'Grande é o Senhor', 'A', 'Tua fidelidade é grande\nTuas misericórdias se renovam a cada manhã\nGrande é a tua fidelidade\nNunca falhou nem falhará\nSempre fiel ao teu povo'),
+    song(11, 'Príncipe da Paz', 'C', 'Maravilhoso Conselheiro\nDeus forte, Pai da eternidade\nPríncipe da paz és tu\nO governo está sobre os teus ombros\nTeu reino não terá fim')];
+  const byWord = closingSuggestions.searchByWord({ query: 'fidelidade', candidates: lib, targetKey: 'D' });
+  assert.equal(byWord[0].song.id, 10, 'palavra-chave acha a música pela letra');
+  assert.match(byWord[0].matchLine, /fidelidade/i, 'mostra o trecho da letra que combina');
+  assert.ok(byWord.length <= 5);
+  assert.ok(!byWord.some(item => item.song.id === 6), 'música sem letra não entra');
+
+  const phrase = closingSuggestions.searchByWord({ query: 'o sangue do Cordeiro tem poder', candidates: lib, excludeIds: [2] });
+  assert.ok(phrase.length && phrase.every(item => item.song.id !== 2), 'frase acha pelo tema e respeita o repertório');
+  assert.ok(phrase.slice(0, 2).some(item => [1, 5].includes(item.song.id)));
+
+  assert.ok(closingSuggestions.looksLikeReference('Isaías 9:6'));
+  assert.ok(closingSuggestions.looksLikeReference('Sl 23'));
+  assert.ok(closingSuggestions.looksLikeReference('1 Coríntios 13.4-7'));
+  assert.ok(!closingSuggestions.looksLikeReference('graça'));
+  assert.deepEqual(closingSuggestions.searchByWord({ query: 'Isaías 9:6', candidates: lib }).length, 0, 'offline, só a referência não basta');
+  const verse = closingSuggestions.searchByWord({ query: 'Isaías 9:6', words: ['maravilhoso', 'conselheiro', 'paz'], themes: ['adoracao'], candidates: lib });
+  assert.equal(verse[0].song.id, 11, 'com as palavras da IA, o versículo acha a música');
+  assert.deepEqual(closingSuggestions.searchByWord({ query: 'xyzabc', candidates: lib }), [], 'sem relação não sugere nada');
+  console.log('closing-suggestions busca pela pregação ok');
+}

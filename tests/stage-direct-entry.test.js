@@ -102,7 +102,7 @@ const server = http.createServer((req, res) => {
       assert.equal(await page.locator('#modal-overlay').isVisible(),false);
       assert.match(await page.locator('#detail-content').innerText(),/Letra completa do teste/);
       assert.deepEqual(await page.evaluate(() => [scrollTimer,activeStagePreferences.contentMode,document.fullscreenElement]),[null,'lyrics',null]);
-      await page.getByRole('button',{name:'Sair do Modo Palco',exact:true}).click();
+      await page.getByRole('button',{name:'Sair do Ao Vivo',exact:true}).click();
       assert.equal(await page.locator('#youtube-song-player.is-linked').isVisible(),true);
       await page.evaluate(() => {
         musicas.push(songModel.create({id:'capo-stored',title:'Capo gravado',key:'D',capo:'Capotraste casa 2',blocos:[{l:'',c:'C G/B Am F'}]}));
@@ -147,7 +147,7 @@ const server = http.createServer((req, res) => {
       assert.equal(await page.locator('#stage-next').isVisible(),true);
       assert.equal(await page.locator('#stage-upcoming-preview').isVisible(),true);
       assert.equal(await page.locator('.stage-heading').isVisible(),true);
-      assert.equal(await page.getByRole('button',{name:'Sair do Modo Palco',exact:true}).isVisible(),true);
+      assert.equal(await page.getByRole('button',{name:'Sair do Ao Vivo',exact:true}).isVisible(),true);
       const compactStart=await page.locator('#stage-scroll-pause').boundingBox();
       const compactUpcoming=await page.locator('#stage-upcoming-preview').boundingBox();
       assert.ok(compactStart.y>=compactUpcoming.y+compactUpcoming.height);

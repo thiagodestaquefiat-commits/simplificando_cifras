@@ -45,6 +45,7 @@
     withPreviewApi,
     get API_BASE_URL() { return configuredBaseUrl(); },
     harmonicSummaryEndpoint() { return endpoint("/api/resumo-harmonico"); },
+    closingThemesEndpoint() { return endpoint("/api/encerramento/temas"); },
     sharedSongsEndpoint(path) { return endpoint("/api/shared-songs/" + String(path || "").replace(/^\//, "")); },
     musicSourceEndpoint(path) { return endpoint("/api/music-sources" + (String(path || "").startsWith("/") ? path : "/" + String(path || ""))); },
     authEndpoint(path) { return endpoint("/api/auth" + (String(path || "").startsWith("/") ? path : "/" + String(path || ""))); },

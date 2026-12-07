@@ -173,7 +173,7 @@ async function openApp(browser, baseUrl, width, height) {
     await page.waitForTimeout(250);
     const scrollAfterPause = await page.locator("#view-detail").evaluate((element) => element.scrollTop);
     assert.ok(Math.abs(scrollAfterPause - scrollWhenPaused) <= 1, `auto-scroll deveria permanecer pausado: ${scrollWhenPaused} -> ${scrollAfterPause}`);
-    await page.getByRole("button", { name: "Sair do Modo Palco", exact: true }).click();
+    await page.getByRole("button", { name: "Sair do Ao Vivo", exact: true }).click();
     assert.equal(await page.locator("#chord-diagrams-section").isVisible(), true);
 
     await page.locator(".back-btn").first().click();
@@ -204,7 +204,7 @@ async function openApp(browser, baseUrl, width, height) {
     assert.ok(await page.locator("#view-detail").evaluate((element) => element.classList.contains("stage-mode")));
     assert.equal(await page.locator("#btn-next-song").isDisabled(), true);
     assert.equal(await page.locator("#event-chat-fab").isVisible(), false);
-    await page.getByRole("button", { name: "Sair do Modo Palco", exact: true }).click();
+    await page.getByRole("button", { name: "Sair do Ao Vivo", exact: true }).click();
     await page.locator("#view-detail .back-btn").click();
     assert.equal(await page.locator("#event-chat-fab").isVisible(), true);
 

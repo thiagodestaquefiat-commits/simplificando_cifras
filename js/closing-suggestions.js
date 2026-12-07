@@ -177,6 +177,101 @@
       .slice(0, limit);
   }
 
+  // Encerramento pela pregação (Thiago, 06-07/12/2026): a equipe digita o versículo, a palavra-chave ou
+  // a frase que o pastor pregou e o app procura de 3 a 5 louvores nas letras da biblioteca.
+  // Funciona offline com as palavras digitadas; com internet, a IA só acrescenta palavras e temas
+  // (ex.: "Isaías 9:6" -> maravilhoso, conselheiro, paz). Nunca inventa música: só o que já está na biblioteca.
+  const BIBLE_BOOKS = new Set(("genesis gn exodo ex levitico lv numeros nm deuteronomio dt josue js juizes jz rute rt samuel sm reis rs cronicas cr " +
+    "esdras ed neemias ne ester et jo salmo salmos sl proverbios pv eclesiastes ec cantares ct isaias is jeremias jr lamentacoes lm ezequiel ez " +
+    "daniel dn oseias os joel jl amos am obadias ob jonas jn miqueias mq naum na habacuque hc sofonias sf ageu ag zacarias zc malaquias ml " +
+    "mateus mt marcos mc lucas lc joao atos at romanos rm corintios co galatas gl efesios ef filipenses fp colossenses cl tessalonicenses ts " +
+    "timoteo tm tito tt filemom fm hebreus hb tiago tg pedro pe judas jd apocalipse ap capitulo versiculo cap vers").split(/\s+/));
+
+  function queryStems(text, isReference) {
+    const result = [];
+    normalize(text).split(" ").forEach((word) => {
+      if (word.length < 3 || STOPWORDS.has(word) || /^\d+$/.test(word)) return;
+      if (isReference && BIBLE_BOOKS.has(word)) return;
+      const stem = word.length > 5 ? word.replace(/(mente|es|s)$/, "") : word;
+      if (!result.includes(stem)) result.push(stem);
+    });
+    return result;
+  }
+
+  function looksLikeReference(text) {
+    return /\d/.test(String(text || "")) && /(^|\s)[1-3]?\s*[a-zà-ú]{2,}\.?\s*\d{1,3}(?:\s*[:.,]\s*\d{1,3}(?:\s*[-–]\s*\d{1,3})?)?\s*$/i.test(String(text || "").trim());
+  }
+
+  function wordMatches(word, stem) {
+    if (word === stem) return true;
+    const root = stem.length >= 6 ? stem.slice(0, stem.length - 1) : stem;
+    return root.length >= 4 && word.startsWith(root);
+  }
+
+  function searchByWord(options) {
+    const settings = options || {};
+    const query = String(settings.query || "").trim();
+    const reference = looksLikeReference(query);
+    const typed = queryStems(query, reference);
+    const extra = queryStems((settings.words || []).join(" "), false).filter((stem) => !typed.includes(stem));
+    if (!typed.length && !extra.length) return [];
+    const queryThemes = {};
+    const padded = ` ${normalize(query + " " + (settings.words || []).join(" "))} `;
+    Object.entries(THEMES).forEach(([theme, stems]) => {
+      stems.forEach((stem) => {
+        if (stem.includes(" ") ? padded.includes(` ${stem.trim()}`) : padded.split(" ").some((word) => word.startsWith(stem))) queryThemes[theme] = (queryThemes[theme] || 0) + 1;
+      });
+    });
+    (settings.themes || []).forEach((theme) => { if (THEMES[theme]) queryThemes[theme] = (queryThemes[theme] || 0) + 2; });
+    const targetKey = settings.targetKey || "";
+    const limit = Math.max(1, Math.min(5, Number(settings.limit) || 5));
+    const excluded = new Set((settings.excludeIds || []).map(String));
+    const excludedTitles = new Set((settings.excludeTitles || []).map(normalize).filter(Boolean));
+    const seen = new Set();
+    const weighted = [...typed.map((stem) => [stem, 2]), ...extra.map((stem) => [stem, 1])];
+
+    const scored = (Array.isArray(settings.candidates) ? settings.candidates : []).map((song) => {
+      if (!song || excluded.has(String(song.id))) return null;
+      const title = identity(song);
+      if (!title || excludedTitles.has(title) || seen.has(title)) return null;
+      const candidate = profile(song);
+      if (!candidate.hasLyrics) return null;
+      seen.add(title);
+      const lines = lyricsOf(song).split("\n").map((line) => line.trim()).filter(Boolean);
+      let termScore = 0, bestLine = "", bestHits = 0;
+      const found = new Set();
+      lines.forEach((line) => {
+        const words = normalize(line).split(" ");
+        let hits = 0;
+        weighted.forEach(([stem, weight]) => {
+          if (words.some((word) => wordMatches(word, stem))) { hits += weight; found.add(stem); }
+        });
+        if (hits > bestHits) { bestHits = hits; bestLine = line; }
+      });
+      weighted.forEach(([stem, weight]) => { if (found.has(stem)) termScore += weight; });
+      const titleWords = title.split(" ");
+      const titleScore = weighted.reduce((sum, [stem, weight]) => sum + (titleWords.some((word) => wordMatches(word, stem)) ? weight : 0), 0);
+      const themeScore = cosine(queryThemes, candidate.themes);
+      const score = termScore + titleScore + themeScore * 3;
+      if (!termScore && !titleScore && themeScore < 0.35) return null;
+      const distance = targetKey ? keyDistance(song.key, targetKey) : 0;
+      const sharedThemes = Object.keys(queryThemes).filter((theme) => candidate.themes[theme])
+        .sort((a, b) => (candidate.themes[b] + queryThemes[b]) - (candidate.themes[a] + queryThemes[a]));
+      return {
+        song,
+        score: score + (targetKey && distance === 0 ? 0.3 : 0),
+        matchLine: bestLine.length > 90 ? bestLine.slice(0, 87).trimEnd() + "…" : bestLine,
+        sharedThemes,
+        semitones: targetKey ? semitonesTo(song.key, targetKey) : 0,
+        keyDistance: distance
+      };
+    }).filter(Boolean);
+
+    return scored
+      .sort((a, b) => b.score - a.score || String(a.song.title || "").localeCompare(String(b.song.title || ""), "pt-BR"))
+      .slice(0, limit);
+  }
+
   const THEME_LABELS = Object.freeze({
     cruz: "Cruz", graca: "Graça", fidelidade: "Fidelidade", entrega: "Entrega", espirito: "Espírito Santo",
     adoracao: "Adoração", presenca: "Presença", confianca: "Confiança", vitoria: "Vitória", consolo: "Consolo",
@@ -185,6 +280,8 @@
 
   global.closingSuggestions = Object.freeze({
     suggest,
+    searchByWord,
+    looksLikeReference,
     profile,
     lyricsOf,
     semitonesTo,

@@ -76,7 +76,7 @@ async function assertIcons(page, ids, label) {
         renderEventNoticeButton(findEvent('ensaio'));
         return bell===document.querySelector('#event-notification-button svg');
       }),true,'atualizar notificações não substitui o SVG');
-      await page.getByRole('button',{name:'Voltar para Eventos'}).tap();
+      await page.getByRole('button',{name:'Voltar para Escalas'}).tap();
       await assertIcons(page,tabs,'barra após voltar do evento');
       await assertIcons(page,['user-invitations-button','events-more-action'],'ações da lista após voltar');
       await page.locator('#tab-search').tap();

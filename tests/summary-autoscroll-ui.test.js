@@ -114,7 +114,7 @@ const server=http.createServer((req,res)=>{
       await page.locator('#stage-scroll-pause').click();assert.equal(await page.evaluate(()=>scrollTimer),null);
       const bounds=await stage.boundingBox();assert.ok(bounds.x>=0&&bounds.x+bounds.width<=viewport.width);
       assert.ok((await plus(stage).boundingBox()).height>=44);
-      await page.getByRole('button',{name:'Sair do Modo Palco',exact:true}).click();
+      await page.getByRole('button',{name:'Sair do Ao Vivo',exact:true}).click();
       assert.equal(await value(normal),'2,00x');
       assert.equal(await normal.locator('input').inputValue(),'120');
       await page.reload();await page.getByText('Resumo de teste',{exact:true}).click();

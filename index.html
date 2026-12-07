@@ -32,7 +32,7 @@
 <link rel="stylesheet" href="js/account-tools.css?v=4">
 <link rel="stylesheet" href="js/account-profile.css?v=5">
 <link rel="stylesheet" href="js/event-member-profile.css?v=2">
-  <link rel="stylesheet" href="js/event-detail-refactor.css?v=152">
+  <link rel="stylesheet" href="js/event-detail-refactor.css?v=153">
 <link rel="stylesheet" href="css/qr-stage-light.css?v=3">
 <link rel="stylesheet" href="js/event-chat-song.css?v=8">
 <link rel="stylesheet" href="js/account-contribution.css?v=14">
@@ -1570,9 +1570,9 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}html{overscroll
 <script src="js/study-evidence.js?v=2"></script>
 <script src="js/context-intelligence.js?v=6"></script>
 <script src="js/event-repository.js?v=11"></script>
-<script src="js/closing-suggestions.js?v=1"></script>
+<script src="js/closing-suggestions.js?v=2"></script>
 <script src="js/event-chat-audio.js?v=7"></script>
-<script src="js/event-chat.js?v=9"></script>
+<script src="js/event-chat.js?v=10"></script>
 <script src="js/support-attachment.js?v=2"></script>
 <script src="js/youtube-api.js?v=8"></script>
 <script src="js/youtube-song-linker.js?v=2"></script>
@@ -1598,11 +1598,11 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}html{overscroll
 <script src="js/editor/song-editor-state.js"></script>
 <script src="js/editor/song-editor-renderer.js"></script>
 <script src="js/editor/song-editor.js"></script>
-<script src="js/ai/api-config.js?v=8"></script>
+<script src="js/ai/api-config.js?v=9"></script>
 <script src="js/song-reports.js?v=1"></script>
 <script src="js/app-auth.js?v=22"></script>
 <script src="js/profile-cover.js?v=3"></script>
-<script src="js/ui-i18n.js?v=16"></script>
+<script src="js/ui-i18n.js?v=17"></script>
 <script src="js/tuner.js?v=5"></script>
 <script src="js/chord-audio.js?v=2"></script>
 <script src="js/chord-preview.js?v=2"></script>
@@ -1610,9 +1610,9 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}html{overscroll
 <script src="js/scroll-diagnostics.js?v=1"></script>
 <script src="js/sync-realtime.js?v=2"></script>
 <script src="js/event-collaboration-client.js?v=21"></script>
-<script src="js/event-share.js?v=6"></script>
-<script src="js/preparation-receipts.js?v=1"></script>
-<script src="js/contextual-copy.js?v=9"></script>
+<script src="js/event-share.js?v=7"></script>
+<script src="js/preparation-receipts.js?v=2"></script>
+<script src="js/contextual-copy.js?v=10"></script>
 <script src="js/context-card-presentation.js?v=1"></script>
 <script src="js/context-card-reveal.js?v=1"></script>
 <script src="js/song-title-marquee.js?v=1"></script>
@@ -1624,16 +1624,16 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}html{overscroll
 <script src="js/summary-organizer.js?v=6"></script>
 <script src="js/ai/ai-harmonic-summary.js?v=21"></script>
 <script src="js/ai/camera-capture.js?v=6"></script>
- <script src="js/event-user-invites.js?v=12"></script>
+ <script src="js/event-user-invites.js?v=13"></script>
 <script>
 // Biblioteca de QR Code do PIX (Contribua) carrega sob demanda. O leitor de QR foi removido (18/11).
 window.roudyLoadScript=(function(){const pending={};return function(src){if(!pending[src])pending[src]=new Promise((resolve,reject)=>{const tag=document.createElement("script");tag.src=src;tag.onload=resolve;tag.onerror=()=>{delete pending[src];reject(new Error("Não foi possível carregar o leitor de QR Code."));};document.head.appendChild(tag);});return pending[src];};})();
 window.roudyQrLibs={code:()=>window.QRCode?Promise.resolve():window.roudyLoadScript("js/vendor/qrcode.min.js?v=1")};
 </script>
- <script src="js/notification-center.js?v=9"></script>
+ <script src="js/notification-center.js?v=10"></script>
 <script src="js/user-playlists.js?v=10"></script>
 <script src="js/song-share.js?v=3"></script>
- <script src="js/home-playlists.js?v=60"></script>
+ <script src="js/home-playlists.js?v=61"></script>
 <script src="js/playlist-collaboration.js?v=4"></script>
 <script src="js/personal-playlist-sync.js?v=6"></script>
 <script>try{personalPlaylistSync.start();}catch(error){console.error(error);}</script>
@@ -6631,25 +6631,64 @@ function eventClosingKeyLabel(key,semitones,targetKey){
   return targetRoot&&noteIdx(root(shifted))===noteIdx(targetRoot)?targetRoot+shifted.slice(root(shifted).length):shifted;
 }
 function eventClosingSuggestions(event,items){
+  // Tom da última música do repertório: o louvor de encerramento é oferecido nesse tom.
   const last=items[items.length-1];if(!last||!window.closingSuggestions)return {reference:null,targetKey:'',suggestions:[]};
   const reference=eventSongVariant(event,last,appCurrentUser.id),effective=eventModel.effectiveRepertoireItem(event,last.id,appCurrentUser.id);
-  const targetKey=effective?.effective?.key||reference?.key||'';
-  if(!reference||!targetKey)return {reference,targetKey,suggestions:[]};
-  const presentTitles=items.map(item=>eventSongVariant(event,item,appCurrentUser.id)?.title).filter(Boolean);
-  const suggestions=closingSuggestions.suggest({reference,targetKey,candidates:musicas,excludeIds:event.repertoire.map(item=>item.songId),excludeTitles:presentTitles,limit:3});
-  return {reference,targetKey,suggestions};
+  return {reference,targetKey:effective?.effective?.key||reference?.key||'',suggestions:[]};
+}
+// Encerramento pela pregação (Thiago, 06-07/12/2026): substitui as sugestões automáticas pelo tema da última
+// música. A equipe digita o versículo, a palavra-chave ou a frase do pastor e o ROUDY procura de 3 a 5 louvores
+// nas letras da biblioteca. A busca fica só neste aparelho (nada novo no banco); a IA só acrescenta palavras.
+const eventClosingState=new Map();
+function eventClosingResults(event,items,state){
+  if(!state?.query||!window.closingSuggestions)return [];
+  const {targetKey}=eventClosingSuggestions(event,items);
+  return closingSuggestions.searchByWord({query:state.query,words:state.words||[],themes:state.themes||[],candidates:musicas,targetKey,
+    excludeIds:event.repertoire.map(item=>item.songId),excludeTitles:items.map(item=>eventSongVariant(event,item,appCurrentUser.id)?.title).filter(Boolean),limit:5});
 }
 function eventClosingSuggestionsMarkup(event,items,canShared){
-  // Todos os membros veem as sugestões; só o líder (quem edita o repertório oficial) pode adicionar.
-  if(!items.length)return'';
-  const {reference,targetKey,suggestions}=eventClosingSuggestions(event,items);if(!reference)return'';
-  const intro=`Mesmo tema de “${eventEsc(reference.title)}”, no tom ${eventEsc(targetKey)}`;
-  if(!suggestions.length)return `<section class="event-repertoire-suggestions event-closing-suggestions"><h3>Para encerrar</h3><p>Nenhuma música da sua Playlist com o mesmo tema de “${eventEsc(reference.title)}”.</p></section>`;
-  return `<section class="event-repertoire-suggestions event-closing-suggestions"><h3>Para encerrar</h3><p>${intro}${canShared?'':'. Só o líder adiciona ao repertório.'}</p><div>${suggestions.map(({song,semitones,sharedThemes})=>{
+  // Todos os membros podem buscar e ver as opções; só o líder (quem edita o repertório oficial) adiciona.
+  if(!items.length||!window.closingSuggestions)return'';
+  const id=String(event.id),state=eventClosingState.get(id)||{query:''},{targetKey}=eventClosingSuggestions(event,items);
+  const results=eventClosingResults(event,items,state),value=state.draft??state.query??'';
+  const status=state.status==='loading'?'Buscando os temas da palavra…':state.words?.length?`Temas: ${state.words.slice(0,6).join(' · ')}`:state.message||'';
+  const empty=!state.query||results.length||state.status==='loading'||state.message?'':closingSuggestions.looksLikeReference(state.query)&&!state.words?.length
+    ?'Para buscar pelo versículo é preciso internet. Sem internet, digite uma palavra da pregação (ex.: graça).'
+    :`Nenhum louvor da sua biblioteca combina com “${eventEsc(state.query)}”. Tente outra palavra.`;
+  const rows=results.map(({song,semitones,matchLine})=>{
     const key=eventClosingKeyLabel(song.key,semitones,targetKey),original=semitones&&song.key?` · original ${eventEsc(song.key)}`:'';
-    const themes=sharedThemes.slice(0,2).map(theme=>closingSuggestions.themeLabel(theme)).join(', ');
-    return `<article class="event-suggestion-row">${eventSongArtwork(song,'event-suggestion-artwork')}<span class="event-suggestion-copy"><strong>${eventEsc(song.title)}</strong><small>Tom ${eventEsc(key||'—')}${original}${themes?` · ${eventEsc(themes)}`:''}</small></span>${canShared?`<button type="button" onclick="addClosingSuggestionToEvent(${attrJs(event.id)},${attrJs(song.id)},this)" aria-label="Adicionar ${eventEsc(song.title)} no tom ${eventEsc(key)} ao final do repertório"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v10M7 12h10"></path></svg></button>`:''}</article>`;
-  }).join('')}</div></section>`;
+    return `<article class="event-suggestion-row">${eventSongArtwork(song,'event-suggestion-artwork')}<span class="event-suggestion-copy"><strong>${eventEsc(song.title)}</strong><small>Tom ${eventEsc(key||'—')}${original}</small>${matchLine?`<small class="event-closing-match">“${eventEsc(matchLine)}”</small>`:''}</span>${canShared?`<button type="button" onclick="addClosingSuggestionToEvent(${attrJs(event.id)},${attrJs(song.id)},this)" aria-label="Adicionar ${eventEsc(song.title)} no tom ${eventEsc(key)} ao final do repertório"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v10M7 12h10"></path></svg></button>`:''}</article>`;
+  }).join('');
+  return `<section class="event-repertoire-suggestions event-closing-suggestions"><h3>Encerramento</h3><p>Digite o versículo, a palavra-chave ou a frase da pregação${targetKey?` · tom ${eventEsc(targetKey)}`:''}${canShared?'':'. Só o líder adiciona ao repertório.'}</p><form class="event-closing-search" role="search" onsubmit="event.preventDefault();searchEventClosing(${attrJs(event.id)},this)"><input id="event-closing-input" type="search" name="q" maxlength="300" enterkeyhint="search" autocomplete="off" value="${eventEsc(value)}" placeholder="Ex.: Isaías 9:6, graça, Ele é fiel" aria-label="Versículo, palavra-chave ou frase da pregação" oninput="eventClosingDraft(${attrJs(event.id)},this.value)"><button type="submit" aria-label="Buscar louvores para encerrar"${state.status==='loading'?' disabled':''}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"></circle><path d="m16 16 4.5 4.5"></path></svg></button></form>${status?`<p class="event-closing-status" role="status">${eventEsc(status)}</p>`:''}${rows?`<div>${rows}</div>`:empty?`<p class="event-closing-status">${empty}</p>`:''}</section>`;
+}
+function eventClosingDraft(eventId,value){const id=String(eventId),state=eventClosingState.get(id)||{query:''};state.draft=String(value||'').slice(0,300);eventClosingState.set(id,state);}
+function rerenderEventClosing(eventId){if(String(currentSdId)===String(eventId)&&document.getElementById('view-sd')?.style.display==='flex')openSD(eventId,{preserveScroll:true,refreshChat:false});}
+async function fetchClosingThemes(texto){
+  const token=window.appAuth?.getAccessToken?.();if(!token)throw new Error('Entre na sua conta para buscar pelo versículo.');
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000);
+  try{
+    let response;
+    try{response=await fetch(apiConfig.closingThemesEndpoint(),{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json','Authorization':`Bearer ${token}`},body:JSON.stringify({texto}),signal:controller.signal});}
+    catch(error){if(error?.name==='AbortError')throw error;throw new Error('Sem conexão com o servidor. Busque por uma palavra da pregação.');}
+    const data=await response.json().catch(()=>({}));
+    if(!response.ok)throw new Error(data?.erro?.mensagem||'Não foi possível buscar os temas agora.');
+    return {palavras:Array.isArray(data.palavras)?data.palavras.map(String).slice(0,12):[],temas:Array.isArray(data.temas)?data.temas.map(String).slice(0,3):[]};
+  }finally{clearTimeout(timer);}
+}
+async function searchEventClosing(eventId,form){
+  const id=String(eventId),event=findEvent(eventId),query=String(form?.querySelector('input')?.value||'').trim().slice(0,300);if(!event)return;
+  if(!query){eventClosingState.delete(id);rerenderEventClosing(eventId);return;}
+  const state={query,draft:query,words:[],themes:[],status:'',message:''};eventClosingState.set(id,state);
+  const items=event.repertoire.filter(item=>Boolean(eventSongSource(event,item))),local=eventClosingResults(event,items,state);
+  // Palavra que já acha 3 ou mais louvores não precisa de IA; versículo ou frase sem resultado bom, sim (se houver internet).
+  const askAi=(closingSuggestions.looksLikeReference(query)||local.length<3)&&navigator.onLine!==false&&Boolean(window.appAuth?.getAccessToken?.());
+  if(askAi)state.status='loading';
+  else if(closingSuggestions.looksLikeReference(query)&&!local.length)state.message=navigator.onLine===false?'':'Entre na sua conta para buscar pelo versículo.';
+  rerenderEventClosing(eventId);
+  if(!askAi)return;
+  try{const data=await fetchClosingThemes(query);if(eventClosingState.get(id)!==state)return;state.words=data.palavras;state.themes=data.temas;}
+  catch(error){if(eventClosingState.get(id)!==state)return;state.message=local.length?'':(error?.name==='AbortError'?'A busca demorou. Tente uma palavra da pregação.':error?.message||'');}
+  state.status='';rerenderEventClosing(eventId);
 }
 async function addClosingSuggestionToEvent(eventId,songId,button){
   let event=findEvent(eventId);const song=musicas.find(item=>String(item.id)===String(songId)),actor=event&&eventPermissionActor(event);if(!event||!song||!eventModel.canEditShared(event,actor.id)||event.repertoire.some(item=>String(item.songId)===String(song.id)))return;
@@ -6772,7 +6811,10 @@ function openSD(id,options={}){
   const referenceActions=`<div class="event-reference-actions"><div class="event-reference-utilities"><button type="button" class="event-reference-icon" onclick="scrollEventMembers()" aria-label="Ver participantes"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"></circle><path d="M3.5 19c.5-4 2.4-6 5.5-6s5 2 5.5 6M17 9a2.5 2.5 0 0 1 0 5M16.5 14.5c2.5.2 3.8 1.7 4 4.5"></path></svg></button><button type="button" class="event-reference-icon" onclick="openEventChat()" aria-label="Abrir chat da escala"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.3a7.7 7.7 0 0 1-8 7.4 8.8 8.8 0 0 1-3.2-.6L4 20l1.4-4a7 7 0 0 1-1.4-4.2A7.7 7.7 0 0 1 12 4a7.7 7.7 0 0 1 8 7.3Z"></path></svg></button><button type="button" class="event-reference-icon" onclick="sharePlaylist('${eventEsc(event.id)}')" aria-label="Compartilhar escala"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0-11 4 4m-4-4L8 8M5 12v7h14v-7"></path></svg></button><button type="button" class="event-reference-icon event-reference-icon--more" onclick="openEventMoreActions()" aria-label="Mais ações da escala"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.5"></circle><circle cx="12" cy="12" r="1.5"></circle><circle cx="19" cy="12" r="1.5"></circle></svg></button></div><button type="button" class="event-stage-entry event-stage-entry--origin" onclick="openStageFromEvent('${eventEsc(event.id)}')">▶ Ao Vivo</button></div>${canShared?'<div class="event-reference-admin-surface" aria-hidden="true"></div>':''}<div class="event-reference-admin" aria-label="Ações da escala"><div class="event-reference-admin-chips">${adminChips}</div></div>`;
   const emptyRepertoire=canShared?'<div class="event-repertoire-empty-state"><button class="event-repertoire-primary-add" type="button" onclick="openEventAddSongs('+attrJs(event.id)+')"><span aria-hidden="true">＋</span>Adicionar músicas</button></div>'+eventSuggestionMarkup(event):`<div class="empty-state"><div class="event-empty-note" aria-hidden="true">${roudyListLoading.noteIcon('song',{standalone:true})}</div><p>Nenhuma música adicionada</p></div>`;
   const repertoireContent=rows?`<div class="event-section-title event-section-title--repertoire">Repertório</div><div class="event-repertoire-list">${rows}</div>${eventClosingSuggestionsMarkup(event,availableItems,canShared)}`:emptyRepertoire;
+  // A escala aberta se atualiza sozinha (mudança do líder): quem está digitando o encerramento não perde o texto nem o cursor.
+  const closingInput=document.activeElement?.id==='event-closing-input'?{start:document.activeElement.selectionStart,end:document.activeElement.selectionEnd}:null;
   eventDetailContent.innerHTML=`${eventMeta}${referenceActions}${repertoireContent}${eventParticipantsMarkup(event)}`;
+  if(closingInput){const input=document.getElementById('event-closing-input');if(input){input.focus({preventScroll:true});try{input.setSelectionRange(closingInput.start,closingInput.end);}catch(_){}}}
   restoreEventSuggestionArtwork(eventDetailContent,retainedSuggestionArtwork);
   renderEventChatButton(event);
   if(currentAuthState.authenticated&&options.refreshChat!==false){
@@ -7636,7 +7678,7 @@ function openEventChatStyleMenu(trigger, scope='style'){
 </script>
 <script src="js/event-chat-selection.js?v=4"></script>
 <script src="js/song-search.js?v=2"></script>
-<script src="js/search-menu.js?v=98"></script>
+<script src="js/search-menu.js?v=99"></script>
 <script src="js/android-back.js?v=4"></script>
 <script src="js/pull-refresh.js?v=4"></script>
 <script>
@@ -8047,7 +8089,7 @@ if ('serviceWorker' in navigator) {
 <script src="js/card-bevel.js?v=1"></script>
 <script src="js/event-scroll-lock.js?v=1"></script>
 <script src="js/login-signin.js?v=3"></script>
-<script src="js/study-dedication-preview.js?v=1"></script>
+<script src="js/study-dedication-preview.js?v=2"></script>
 <script src="js/study-preparation.js?v=1"></script>
 </body>
 </html>
