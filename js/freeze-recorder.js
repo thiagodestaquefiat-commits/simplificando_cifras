@@ -137,7 +137,7 @@
         cores: nav.hardwareConcurrency, memory: nav.deviceMemory,
         network: nav.connection?.effectiveType || (nav.onLine === false ? "offline" : "?"),
         songs: Array.isArray(songs) ? songs.length : undefined, events: Array.isArray(events) ? events.length : undefined,
-        version: (global.document.querySelector('script[src*="freeze-recorder.js"]')?.getAttribute("src") || "").split("v=")[1] || "?",
+        version: ["freeze-recorder", "library-sync"].map((name) => (global.document.querySelector(`script[src*="${name}.js"]`)?.getAttribute("src") || "").split("v=")[1] || "?").join("/"),
         load: navEntry ? navEntry.loadEventEnd || navEntry.domContentLoadedEventEnd : undefined,
       };
     },

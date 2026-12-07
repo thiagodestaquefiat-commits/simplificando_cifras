@@ -2,7 +2,7 @@ const NAVIGATION_TIMEOUT_MS = 3000;
 // MANUTENÇÃO: Cache dos arquivos do PWA: instalação, troca de versão e atendimento offline.
 // MANUTENÇÃO: Não é o banco da playlist; mudanças de cache não devem apagar dados pessoais.
 // MANUTENÇÃO: Atualize a versão e os recursos necessários quando mudar arquivos carregados pela interface.
-const CACHE_NAME = "simplificando-cifras-v958-sync-leve";
+const CACHE_NAME = "simplificando-cifras-v959-sync-base-cache";
 const APP_CACHE_PREFIX = "simplificando-cifras-v";
 // Compatibility marker: simplificando-cifras-v645-seletor-artes-evento
 // Compatibility marker: simplificando-cifras-v630-biblioteca-compacta
@@ -62,7 +62,7 @@ const ASSETS = [
   "./assets/search/medley-editorial-20261202.jpg",
   "./assets/search/eventos-editorial-20261202.webp",
   "./assets/search/eventos-editorial-20261202.jpg",
-  "./js/freeze-recorder.js?v=3",
+  "./js/freeze-recorder.js?v=4",
   "./js/song-title-marquee.js?v=1",
   "./js/context-card-reveal.js?v=1",
   "./js/context-card-presentation.js?v=1",
@@ -153,7 +153,7 @@ const ASSETS = [
   "./css/study-song-navigation.css?v=10",
   "./js/storage.js?v=7",
   "./js/demo-library.js?v=5",
-  "./js/library-sync.js?v=25",
+  "./js/library-sync.js?v=26",
   "./js/library-sync-policy.js?v=1",
   "./js/library-recovery.js?v=2",
   "./js/event-share.js?v=7",
