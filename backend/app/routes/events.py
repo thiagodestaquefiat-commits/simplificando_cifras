@@ -7,7 +7,7 @@ import secrets
 import uuid
 from datetime import datetime, timedelta, timezone
 
-from flask import Blueprint, g, jsonify, request
+from flask import Blueprint, current_app, g, jsonify, request
 from sqlalchemy import case, or_
 from sqlalchemy.exc import IntegrityError
 
@@ -385,7 +385,7 @@ def _serialize_event(event: Event, user_id: str) -> dict:
     }
 
 
-def _members_payload(payload: dict, actor) -> tuple[list[dict], str]:
+def _members_payload(payload: dict, actor, drop_unregistered: bool = False) -> tuple[list[dict], str]:
     raw_members = payload.get("members", [])
     if not isinstance(raw_members, list):
         raise ApiError("entrada_invalida", "Membros deve ser uma lista.", 400)
@@ -411,6 +411,13 @@ def _members_payload(payload: dict, actor) -> tuple[list[dict], str]:
         raise ApiError("lider_invalido", "O líder precisa ser integrante do evento.", 400)
     migration = payload.get("legacyMigration") is True and leader_id == actor.id
     missing = [item["id"] for item in members if db.session.get(CollaborationUser, item["id"]) is None]
+    if missing and drop_unregistered and leader_id not in missing:
+        # Thiago, 07/12/2026 (diagnóstico no celular): quem excluiu a conta some do servidor, mas continua
+        # na cópia da escala nos celulares. Ao salvar, a escala inteira era recusada (membro_nao_registrado)
+        # para sempre e as mudanças do líder se perdiam. Na edição, essa pessoa só sai da lista.
+        current_app.logger.info("event_update_dropped_unregistered_members count=%d", len(missing))
+        members = [item for item in members if item["id"] not in set(missing)]
+        missing = []
     if missing and not migration:
         raise ApiError(
             "membro_nao_registrado",
@@ -917,7 +924,7 @@ def update_event(event_id: str):
     previous_vocalists = vocalist_ids(event)
     refresh_history(previous_vocalists)
     previous_items = {item.id: item.song_id for item in event.repertoire}
-    members, leader_id = _members_payload(payload, g.current_user)
+    members, leader_id = _members_payload(payload, g.current_user, drop_unregistered=True)
     if leader_id != event.leader_id:
         raise ApiError("transferencia_exclusiva", "Use a opção de transferência de liderança para trocar o líder.", 403)
     band_id = _band_id_payload(payload, members)

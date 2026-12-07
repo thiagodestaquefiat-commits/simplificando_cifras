@@ -26,9 +26,13 @@
   function cleanPath(url) {
     let path = String(url || "");
     try { path = new URL(path, global.location?.href || "http://localhost").pathname; } catch (_) { path = path.split("?")[0]; }
-    return path.split("/").map((part) => {
+    const collections = new Set(["events", "repertoire", "messages", "users", "invitations", "direct-invitations", "personal-playlists", "shared-playlists", "shared-songs", "songs"]);
+    const actions = new Set(["version", "members", "messages", "repertoire", "shared", "personal", "leader", "invitations", "direct-invitations", "respond", "me", "cover", "username", "versions", "sync", "audio", "chat"]);
+    const parts = path.split("/");
+    return parts.map((part, index) => {
       if (!part) return part;
-      if (/^\d+$/.test(part) || /^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(part) || /^[A-Za-z0-9_-]{20,}$/.test(part) || /\d/.test(part) && part.length > 12) return ":id";
+      if (collections.has(parts[index - 1]) && !actions.has(part) && index > 2) return ":id";
+      if (/^\d+$/.test(part) || /^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(part) || /^(?=.*\d)[A-Za-z0-9_-]{20,}$/.test(part) || /\d/.test(part) && part.length > 12) return ":id";
       return part.length > 40 ? part.slice(0, 40) + "…" : part;
     }).join("/");
   }
@@ -93,7 +97,7 @@
         "",
         "Linha do tempo:",
         ...entries.filter((entry) => entry.kind === "freeze" || entry.kind === "mark" || slow.includes(entry)).map((entry) => {
-          if (entry.kind === "freeze") return `${clock(entry.at)} · TRAVOU ${seconds(entry.ms)} · ${entry.screen}`;
+          if (entry.kind === "freeze") return `${clock(entry.at)} · TRAVOU ${seconds(entry.ms)} · ${entry.screen}${entry.cause ? ` · causa: ${entry.cause}` : ""}`;
           if (entry.kind === "mark") return `${clock(entry.at)} · ${entry.text} · ${entry.screen}`;
           return `${clock(entry.at)} · SERVIDOR ${entry.failed ? "FALHOU" : seconds(entry.ms)} · ${entry.method} ${entry.path}${entry.status ? ` (${entry.status}${entry.code ? " " + entry.code : ""})` : ""}${entry.failed ? ` depois de ${seconds(entry.ms)}` : ""} · ${entry.screen}`;
         }),
@@ -103,7 +107,7 @@
     return {
       entries,
       add,
-      freeze(ms) { if (ms >= FREEZE_MS) add({ kind: "freeze", ms: Math.round(ms) }); },
+      freeze(ms, cause) { if (ms >= FREEZE_MS) add({ kind: "freeze", ms: Math.round(ms), ...(cause ? { cause: String(cause).slice(0, 160) } : {}) }); },
       request(method, url, ms, status, failed, code) { add({ kind: "request", method: String(method || "GET").toUpperCase(), path: cleanPath(url), ms: Math.round(ms), status: status || 0, failed: Boolean(failed), ...(code ? { code: String(code).replace(/[^\w.-]/g, "").slice(0, 40) } : {}) }); },
       mark(text) { add({ kind: "mark", text: String(text || "").slice(0, 80) }); },
       freezes, slowRequests, report,
@@ -143,7 +147,20 @@
 
   // Tela travada: o Chrome do Android informa tarefas longas; no iPhone, mede o intervalo entre quadros.
   let longTaskSupported = false;
+  function scriptName(script) {
+    const file = String(script.sourceURL || "").split("/").pop().split("?")[0] || "index.html";
+    const fn = script.sourceFunctionName || String(script.invoker || "").replace(/^https?:\/\/[^ ]+/, "").slice(0, 60) || "?";
+    return `${fn} (${file}) ${Math.round(script.duration)} ms`;
+  }
   try {
+    // Quadros longos (Chrome 123+): além do tempo, dizem qual função do app segurou a tela.
+    new PerformanceObserver((list) => list.getEntries().forEach((entry) => {
+      const scripts = [...(entry.scripts || [])].filter((script) => script.duration >= 50).sort((a, b) => b.duration - a.duration).slice(0, 2);
+      recorder.freeze(entry.blockingDuration || entry.duration, scripts.map(scriptName).join(" + "));
+    })).observe({ type: "long-animation-frame", buffered: true });
+    longTaskSupported = true;
+  } catch (_) { /* navegador sem quadros longos */ }
+  if (!longTaskSupported) try {
     new PerformanceObserver((list) => list.getEntries().forEach((entry) => recorder.freeze(entry.duration))).observe({ type: "longtask", buffered: true });
     longTaskSupported = true;
   } catch (_) { /* Safari */ }
