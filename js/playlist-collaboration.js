@@ -112,7 +112,17 @@
       }
     } finally { busy = false; }
   }
+  // Diagnóstico no celular (07/12/2026): abertura, foco e o intervalo de 15 s pediam a lista ao mesmo tempo
+  // (duas respostas grandes processadas em seguida, ~700 ms cada). Uma consulta por vez; quem chega no meio
+  // espera a atual e, se precisar, roda mais uma depois.
+  let refreshing = null, refreshAgain = false;
   async function refresh(showError = false) {
+    if (refreshing) { refreshAgain = true; return refreshing; }
+    refreshing = refreshOnce(showError);
+    try { return await refreshing; }
+    finally { refreshing = null; if (refreshAgain) { refreshAgain = false; refresh(); } }
+  }
+  async function refreshOnce(showError = false) {
     const account = authOwner(), owner = localOwner(), gen = generation;
     if (!account || navigator.onLine === false) return;
     try {

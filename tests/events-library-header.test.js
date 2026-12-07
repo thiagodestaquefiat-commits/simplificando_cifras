@@ -6,7 +6,7 @@ const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 const sw = fs.readFileSync(path.join(__dirname, '..', 'service-worker.js'), 'utf8');
 const eventCss = fs.readFileSync(path.join(__dirname, '..', 'js', 'event-detail-refactor.css'), 'utf8');
 
-assert.match(html, /mainTitle\.textContent=tab==='setlists'\?'Eventos':'ROUDY'/);
+assert.match(html, /mainTitle\.textContent=tab==='setlists'\?'Escalas':'ROUDY'/);
 assert.match(html, /event-month-heading/);
 assert.match(html, /date\.weekday/);
 assert.match(html, /class="setlist-item"/);

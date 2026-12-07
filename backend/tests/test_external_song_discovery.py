@@ -95,3 +95,25 @@ def test_selected_web_source_keeps_existing_daily_quota(client, monkeypatch):
     }, headers=auth_headers(client))
     assert response.status_code == 429
     assert response.get_json()["erro"]["codigo"] == "limite_busca_web"
+
+
+def test_selected_source_already_in_catalog_skips_scraper_and_quota(client, monkeypatch):
+    """Salvar música da web: se ela já está no catálogo, não espera o ScraperAPI nem gasta a cota."""
+    from app.routes import resumo_harmonico
+    from app.services.ia_service import IaService
+    from app.schemas.resumo_harmonico import ResumoHarmonicoResponse, ResumoEstruturado, TrechoHarmonico
+
+    ready = ResumoHarmonicoResponse(
+        titulo="Oceanos", artista="Kemuel", tom="D",
+        harmonicSummary=ResumoEstruturado(blocos=[TrechoHarmonico(acordes=["D", "A"], fraseGuia="Tu me chamas")]),
+        observacoes=[], confianca="media",
+    )
+    monkeypatch.setattr(IaService, "ready_catalog_result", lambda self, payload, user_id: ready)
+    monkeypatch.setattr(resumo_harmonico, "_user_web_quota", lambda limit: pytest.fail("cota não deve ser consumida"))
+    monkeypatch.setattr(client.application.extensions["music_source_registry"], "fetch",
+                        lambda *args: pytest.fail("não deve abrir o Cifra Club"))
+    response = client.post("/api/resumo-harmonico", json={
+        "tipo": "pesquisa", "titulo": "Oceanos", "artista": "Kemuel", "sourceProvider": "cifraclub", "sourceId": "kemuel/oceanos",
+    }, headers=auth_headers(client))
+    assert response.status_code == 200
+    assert response.get_json()["titulo"] == "Oceanos"

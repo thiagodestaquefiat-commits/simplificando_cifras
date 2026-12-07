@@ -83,7 +83,7 @@ const server = http.createServer((request, response) => {
     assert.equal(await page.getByText("Configurar Modo Palco", { exact: true }).count(), 0);
     assert.equal(await page.locator("#stage-performance-header").isVisible(), true);
     assert.equal(await page.locator("#stage-performance-header").isVisible(), true);
-    await page.getByRole("button", { name: "Sair do Modo Palco", exact: true }).click();
+    await page.getByRole("button", { name: "Sair do Ao Vivo", exact: true }).click();
     assert.equal(await page.locator('#song-control-panel .song-scroll-slider-wrap').isVisible(), true);
     assert.equal(await page.locator("#btn-font").count(), 0);
     assert.equal(await page.locator('.scroll-speed-value').last().textContent(), savedSpeed);

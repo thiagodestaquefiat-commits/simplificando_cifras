@@ -47,14 +47,14 @@
       const source=lookup(item.songId)||{},shared=item.shared||{};
       return {title:clean(shared.title)||clean(source.title),artist:clean(shared.artist)||clean(source.artist)};
     }).filter(song=>song.title);
-    const id=clean(event?.id),title=clean(event?.title)||'Evento ROUDY',date=formatDate(event?.date),time=clean(event?.time),location=clean(event?.location)||clean(event?.eventLocation?.name)||clean(event?.eventLocation?.formattedAddress);
+    const id=clean(event?.id),title=clean(event?.title)||'Escala ROUDY',date=formatDate(event?.date),time=clean(event?.time),location=clean(event?.location)||clean(event?.eventLocation?.name)||clean(event?.eventLocation?.formattedAddress);
     const identity=[id,title,clean(event?.date),time,location].join('|');
     return Object.freeze({id,title,date,time,location,songs:Object.freeze(songs.map(Object.freeze)),visibleSongs:Object.freeze(songs.slice(0,4).map(Object.freeze)),remainingCount:Math.max(0,songs.length-4),variant:gradientVariant(identity),link:clean(options.link)});
   }
 
   function cardMarkup(data){
     const songs=data.visibleSongs.map(song=>`<li><strong>${escapeHtml(song.title)}</strong>${song.artist?`<span>${escapeHtml(song.artist)}</span>`:''}</li>`).join('');
-return `<article class="event-share-card event-share-card--compact event-share-card--v${data.variant}" style="aspect-ratio:${FORMATS.compact.ratio};--event-share-signature:${signatureColor(data.variant)}" aria-label="Prévia completa do evento ${escapeHtml(data.title)}"><span class="event-share-brand" role="img" aria-label="RD"></span><header><h2>${escapeHtml(data.title)}</h2><p>${[data.date,data.time].filter(Boolean).map(escapeHtml).join(' · ')}</p>${data.location?`<p>${escapeHtml(data.location)}</p>`:''}</header><section><h3>REPERTÓRIO</h3>${songs?`<ol>${songs}</ol>`:'<p class="event-share-empty">Repertório ainda vazio</p>'}${data.remainingCount?`<strong class="event-share-remaining">+ ${data.remainingCount} ${data.remainingCount===1?'música':'músicas'}</strong>`:''}</section><footer aria-label="RD"><span class="event-share-signature" role="img" aria-label="RD"></span></footer></article>`;
+return `<article class="event-share-card event-share-card--compact event-share-card--v${data.variant}" style="aspect-ratio:${FORMATS.compact.ratio};--event-share-signature:${signatureColor(data.variant)}" aria-label="Prévia completa da escala ${escapeHtml(data.title)}"><span class="event-share-brand" role="img" aria-label="RD"></span><header><h2>${escapeHtml(data.title)}</h2><p>${[data.date,data.time].filter(Boolean).map(escapeHtml).join(' · ')}</p>${data.location?`<p>${escapeHtml(data.location)}</p>`:''}</header><section><h3>REPERTÓRIO</h3>${songs?`<ol>${songs}</ol>`:'<p class="event-share-empty">Repertório ainda vazio</p>'}${data.remainingCount?`<strong class="event-share-remaining">+ ${data.remainingCount} ${data.remainingCount===1?'música':'músicas'}</strong>`:''}</section><footer aria-label="RD"><span class="event-share-signature" role="img" aria-label="RD"></span></footer></article>`;
   }
 
   function drawWrapped(context,text,x,y,maxWidth,lineHeight,maxLines){
@@ -81,7 +81,7 @@ return `<article class="event-share-card event-share-card--compact event-share-c
   const canvasBlob=canvas=>new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(new Error('Não foi possível gerar a imagem.')),'image/png',1));
   async function renderImage(data,documentRef){const logo=await loadSignatureLogo();return canvasBlob(renderToCanvas(data,documentRef,'compact',logo))}
   function shareText(data){return [data.title,[data.date,data.time].filter(Boolean).join(' · '),data.location,data.link].filter(Boolean).join('\n')}
-  function imageFilename(data){const slug=clean(data.title).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zA-Z0-9]+/g,'-').replace(/^-|-$/g,'').toLowerCase()||'evento';return `roudy-${slug}.png`}
+  function imageFilename(data){const slug=clean(data.title).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zA-Z0-9]+/g,'-').replace(/^-|-$/g,'').toLowerCase()||'escala';return `roudy-${slug}.png`}
   async function share(data,imageBlob,navigatorRef=global.navigator){
     if(!imageBlob)return {kind:'unavailable'};
     const file=typeof global.File==='function'?new global.File([imageBlob],imageFilename(data),{type:'image/png'}):null;

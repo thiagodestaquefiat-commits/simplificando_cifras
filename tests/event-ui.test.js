@@ -80,7 +80,7 @@ const server = http.createServer((request, response) => {
       renderBandToolbar();
     });
     assert.equal(await page.locator("#active-band-select").inputValue(), "band-test");
-    await page.getByRole("button", { name: "Novo evento", exact: false }).click();
+    await page.getByRole("button", { name: "Nova escala", exact: false }).click();
     assert.equal(await page.locator("#fs-band").inputValue(), "band-test");
     assert.equal(await page.locator("#fs-date").getAttribute("type"), "date");
     assert.equal(await page.getByText("Toque para escolher no calendário", { exact: true }).count(), 1);
@@ -96,7 +96,7 @@ const server = http.createServer((request, response) => {
     await page.locator("#event-member-name").fill("Ana Souza");
     await page.locator("#event-member-role").selectOption({ label: "Vocal" });
     await page.locator(".event-add-member button").click();
-    await page.getByRole("button", { name: "Salvar evento" }).click();
+    await page.getByRole("button", { name: "Salvar escala" }).click();
     await page.waitForFunction(() => setlists.some(event => event.title === "Culto de teste"));
     assert.equal(await page.evaluate(() => findEvent(setlists.find(event => event.title === 'Culto de teste').id).members.some(member => member.name === 'Ana Souza')), false, 'convite ainda não aceito não cria membro');
     await page.evaluate(() => {
@@ -125,7 +125,7 @@ const server = http.createServer((request, response) => {
     });
     expectedOrder.unshift(expectedOrder.pop());
     assert.deepEqual(await page.locator("#pl-selected .pl-sel-row").allTextContents(), expectedOrder);
-    await page.getByRole("button", { name: "Salvar evento" }).click();
+    await page.getByRole("button", { name: "Salvar escala" }).click();
     await page.waitForFunction(() => document.getElementById('modal-overlay').style.display === 'none');
     const expectedIds=await page.evaluate(() => setlists.find(event=>event.title==='Culto de teste').musicas.map(id=>String(id)));
     await page.reload({ waitUntil: "domcontentloaded" });
@@ -156,11 +156,11 @@ const server = http.createServer((request, response) => {
     assert.equal(Math.round(chatPositionAfterScroll.x), Math.round(chatPositionBeforeScroll.x));
     assert.equal(Math.round(chatPositionAfterScroll.y), Math.round(chatPositionBeforeScroll.y));
     await page.evaluate(() => { document.getElementById("view-sd").scrollTop = 0; document.getElementById("sd-content").style.minHeight = ""; });
-    await page.getByRole("button", { name: "Modo Palco", exact: false }).click();
+    await page.getByRole("button", { name: "Ao Vivo", exact: false }).click();
     assert.equal(await page.getByText("Configurar Modo Palco", { exact: true }).count(), 0);
     assert.equal(await page.locator('#view-detail.stage-mode').count(), 1);
     assert.equal(await page.locator("#event-chat-fab").isVisible(), false);
-    await page.getByRole("button", { name: "Sair do Modo Palco", exact: true }).click();
+    await page.getByRole("button", { name: "Sair do Ao Vivo", exact: true }).click();
     await page.locator("#view-detail .back-btn").click();
     assert.equal(await page.locator("#event-chat-fab").isVisible(), true);
     assert.equal(await page.locator(".event-notification-badge").textContent(), "2");
@@ -246,7 +246,7 @@ const server = http.createServer((request, response) => {
       openAddSetlist({ ...saved, location: 'Local anterior', description: 'Informação anterior' });
     });
     assert.equal(await page.locator('#fs-location, #fs-description').count(), 0);
-    await page.getByRole('button', { name: 'Salvar evento', exact: true }).click();
+    await page.getByRole('button', { name: 'Salvar escala', exact: true }).click();
     await page.waitForFunction(() => document.getElementById('modal-overlay').style.display === 'none');
     assert.deepEqual(await page.evaluate(() => {
       const saved = setlists.find(event => event.title === 'Culto de teste');

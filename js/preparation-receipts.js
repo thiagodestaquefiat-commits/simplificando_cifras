@@ -43,7 +43,7 @@
   }
   async function markLocal({ userId, event, itemId, reviewedAt }) {
     if (!global.eventModel.canAccess(event, userId)) throw new Error('Somente integrantes podem confirmar preparação.');
-    const item = findItem(event, itemId);if (!item) throw new Error('A música não pertence a este evento.');
+    const item = findItem(event, itemId);if (!item) throw new Error('A música não pertence a esta escala.');
     const current = await revision(event, item, userId), values = root(), key = contextKey(userId, event.id, item.id), existing = values[key];
     if (existing && existing.reviewedRevision === current.hash) return existing;
     const receipt = {

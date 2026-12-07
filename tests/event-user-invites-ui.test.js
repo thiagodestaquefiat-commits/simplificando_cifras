@@ -82,7 +82,7 @@ const event={id:'event-test',title:'Ensaio de domingo',date:'2026-10-11',leaderI
   assert.equal(await page.locator('#roudy-notification-items img').count(),0,'notificação escapa conteúdo');
   await page.getByRole('button',{name:'Marcar todas como lidas',exact:true}).click();
   assert.equal(await page.locator('.notification-unread').count(),0);
-  await page.getByRole('button',{name:'Ver evento',exact:true}).click();
+  await page.getByRole('button',{name:'Ver escala',exact:true}).click();
   assert.equal(await page.locator('#view-detail').isVisible(),false,'abre evento diretamente, sem camada de música');
   assert.equal(await page.locator('#view-sd').isVisible(),true);
   await page.evaluate(()=>notificationCenter.open());await page.getByRole('button',{name:'Abrir conversa',exact:true}).click();

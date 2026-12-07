@@ -30,7 +30,7 @@
       ?countLabel(count,singular,plural):libraryLoading?loading:unavailable;
     const eventReady=typeof searchEventListAvailable!=='undefined'&&searchEventListAvailable;
     const event=(!accountId||eventReady||!linking)?nextEvent():null;
-    let eventLabel='Nenhum próximo evento';
+    let eventLabel='Nenhum próxima escala';
     if(event){
       const shortDate=cardEventDate.format(new Date(`${event.date}T12:00:00`)).replace(' de ',' ');
       const [hour,minute]=String(event.time||'').split(':');

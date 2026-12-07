@@ -14,7 +14,7 @@
   function eventFor(eventId) { return context.getEvent(eventId); }
   function assertAccess(eventId) {
     const event = eventFor(eventId);
-    if (!event || !global.eventModel.canAccess(event, currentUser().id)) throw new Error("Você não participa deste evento.");
+    if (!event || !global.eventModel.canAccess(event, currentUser().id)) throw new Error("Você não participa desta escala.");
     return event;
   }
   function endpoint(eventId, suffix) {

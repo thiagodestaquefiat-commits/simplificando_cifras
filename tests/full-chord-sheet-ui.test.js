@@ -94,7 +94,7 @@ const response = {
       assert.equal(await page.getByText("Configurar Modo Palco", { exact: true }).count(), 0);
       assert.equal(await page.getByText("Primeira linha completa fornecida pelo usuário", { exact: true }).count(), 1);
       assert.match(await page.locator("#detail-content .full-chord-sheet").innerText(), /Db\s+Ab\s+Bbm\s+Gb/);
-      await page.getByRole("button", { name: "Sair do Modo Palco", exact: true }).click();
+      await page.getByRole("button", { name: "Sair do Ao Vivo", exact: true }).click();
 
       await page.evaluate(() => editMusica("private-song"));
       assert.equal(await page.getByLabel("Cifra / Resumo", { exact: true }).count(), 1);

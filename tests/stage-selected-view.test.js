@@ -48,7 +48,7 @@ const server=http.createServer((req,res)=>{
   assert.equal(await page.evaluate(()=>currentSongView),view);
   await page.locator('#stage-prev').click();assert.equal(await page.evaluate(()=>currentDetailId),'selected-1');
   assert.equal(await page.evaluate(()=>currentSongView),view);
-  await page.getByRole('button',{name:'Sair do Modo Palco',exact:true}).click();
+  await page.getByRole('button',{name:'Sair do Ao Vivo',exact:true}).click();
   assert.equal(await page.evaluate(()=>currentSongView),view);
   assert.equal(await page.evaluate(()=>JSON.stringify(musicas.filter(s=>String(s.id).startsWith('selected-')))),before);
   assert.deepEqual(errors,[]);await context.close();

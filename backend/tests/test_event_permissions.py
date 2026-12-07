@@ -384,3 +384,27 @@ def test_event_with_base64_member_avatar_is_created_without_the_photo(client):
     avatars = {member["id"]: member["avatarUrl"] for member in created.get_json()["members"]}
     assert avatars["leader-user"] is None
     assert avatars["member-user"] == "https://lh3.googleusercontent.com/a/foto"
+
+
+def test_update_drops_member_whose_account_was_deleted(client):
+    """Diagnóstico no celular (07/12/2026): integrante que excluiu a conta travava a escala para sempre
+    com membro_nao_registrado; as mudanças do líder nunca chegavam ao servidor."""
+    from app.database import db
+    from app.models import CollaborationUser, EventMember
+
+    leader = register(client, "leader-user", "Líder")
+    register(client, "member-user", "Integrante")
+    payload = event_payload()
+    created = client.post("/api/collaboration/events", headers=auth(leader), json=payload)
+    assert created.status_code == 201, created.get_json()
+    with client.application.app_context():
+        EventMember.query.filter_by(user_id="member-user").delete()
+        db.session.delete(db.session.get(CollaborationUser, "member-user"))
+        db.session.commit()
+
+    update = {**payload, "title": "Culto de domingo (atualizado)", "remoteVersion": created.get_json()["remoteVersion"]}
+    response = client.put("/api/collaboration/events/event-sunday", headers=auth(leader), json=update)
+    assert response.status_code == 200, response.get_json()
+    body = response.get_json()
+    assert body["title"] == "Culto de domingo (atualizado)"
+    assert [member["id"] for member in body["members"]] == ["leader-user"]

@@ -460,3 +460,40 @@ def test_invisible_characters_do_not_break_chords_or_sections():
     assert sections[0].linhas[0].letra == "Em qualquer lugar"
     assert [item.acorde for item in sections[0].linhas[0].acordes] == ["D9"]
     assert [item.acorde for item in sections[1].linhas[0].acordes] == ["C7M", "D9"]
+
+
+class _SlowRoutingClient(RoutingHttpClient):
+    def __init__(self, pages, slow_url, delay):
+        super().__init__(pages)
+        self.slow_url, self.delay = slow_url, delay
+
+    def get_text(self, url, *, allowed_hosts, allowed_content_types):
+        import time as _time
+        if url == self.slow_url:
+            _time.sleep(self.delay)
+        return super().get_text(url, allowed_hosts=allowed_hosts, allowed_content_types=allowed_content_types)
+
+
+def test_slow_simplified_page_starts_main_in_parallel(monkeypatch):
+    """Thiago, 07/12/2026: a simplificada lenta e inexistente não segura a principal."""
+    import time as _time
+    monkeypatch.setattr(web_search, "CIFRACLUB_HEDGE_SECONDS", 0.05)
+    main = "https://www.cifraclub.com.br/gabriela-rocha/me-atraiu/"
+    client = _SlowRoutingClient({main: "<pre><b>C7M</b>\nLetra principal</pre>"}, main + "simplificada.html", 0.4)
+    started = _time.monotonic()
+    sheet, _meta, used = web_search._fetch_cifraclub(main, client, deadline=_time.monotonic() + 30)
+    assert used == main and "Letra principal" in sheet
+    assert sorted(call[0] for call in client.calls) == sorted([main + "simplificada.html", main])
+    assert _time.monotonic() - started < 0.6
+
+
+def test_slow_simplified_page_still_wins_when_it_exists(monkeypatch):
+    import time as _time
+    monkeypatch.setattr(web_search, "CIFRACLUB_HEDGE_SECONDS", 0.05)
+    main = "https://www.cifraclub.com.br/gabriela-rocha/me-atraiu/"
+    client = _SlowRoutingClient({
+        main + "simplificada.html": "<pre><b>G</b>\nLetra simples</pre>",
+        main: "<pre><b>C7M</b>\nLetra principal</pre>",
+    }, main + "simplificada.html", 0.2)
+    sheet, _meta, used = web_search._fetch_cifraclub(main, client, deadline=_time.monotonic() + 30)
+    assert used == main + "simplificada.html" and "Letra simples" in sheet

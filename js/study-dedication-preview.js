@@ -25,7 +25,7 @@
         refs = selected.map(song => { const item = matched.find(item => String(item.songId) === String(song.id)); return [{ eventId: String(event.id), itemId: String(item.id), revision: String(item.updatedAt || '') }]; });
         return true;
       });
-      if (!event) throw new Error('É necessário um evento acessível com duas músicas da sua biblioteca.');
+      if (!event) throw new Error('É necessário uma escala acessível com duas músicas da sua biblioteca.');
     }
     if (selected.length < (kind === 'song' ? 1 : 2)) throw new Error('Adicione músicas à sua biblioteca antes de testar.');
     const times = kind === 'consistency' ? [now - 86400000, now - 60000] : [now - 3600000, now - 60000];
