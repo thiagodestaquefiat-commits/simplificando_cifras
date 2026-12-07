@@ -305,3 +305,27 @@ def test_web_sheet_uses_page_key_shape_and_capo_not_ai_guess():
                                                      modoGeracao="conhecimento_modelo"))
     assert result.tom == "D" and result.capotraste == 2
     assert result.observacoes[0] == "Tom: D (acordes na forma de C, capotraste na 2ª casa)."
+
+
+def test_ready_catalog_result_answers_selected_source_without_scraper():
+    """Thiago, 07/12/2026: música já no catálogo volta direto, antes de abrir o Cifra Club."""
+    from app.schemas.resumo_harmonico import ResumoEstruturado, TrechoHarmonico
+    from unittest.mock import MagicMock
+
+    cached = ResumoHarmonicoResponse(
+        titulo="Oceanos", artista="Kemuel", tom="D",
+        harmonicSummary=ResumoEstruturado(blocos=[TrechoHarmonico(acordes=["D", "A", "Bm", "G"], fraseGuia="Tu me chamas")]),
+        observacoes=[], confianca="media",
+    )
+    fake_shared = MagicMock()
+    fake_shared.search_personal.return_value = None
+    match = MagicMock(score=0.97)
+    match.song.song_data = cached.model_dump(mode="json")
+    fake_shared.search.return_value = match
+    service = IaService(FakeProvider(), shared_songs=fake_shared)
+    request = ResumoHarmonicoRequest(tipo="pesquisa", titulo="Oceanos", artista="Kemuel",
+                                     sourceProvider="cifraclub", sourceId="kemuel/oceanos")
+    assert service.ready_catalog_result(request, "user-1").titulo == "Oceanos"
+
+    fake_shared.search.return_value = None
+    assert service.ready_catalog_result(request, "user-1") is None

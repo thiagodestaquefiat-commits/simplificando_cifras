@@ -4,6 +4,7 @@ import logging
 import re
 import time
 import unicodedata
+from concurrent.futures import ThreadPoolExecutor, TimeoutError as FutureTimeout
 from difflib import SequenceMatcher
 from dataclasses import dataclass
 from html.parser import HTMLParser
@@ -264,12 +265,16 @@ def direct_url(name: str, titulo: str, artista: str | None) -> str | None:
 
 
 RENDER_RETRY_MIN_SECONDS = 25
+# Quanto esperar pela versão simplificada antes de pedir também a principal em paralelo.
+CIFRACLUB_HEDGE_SECONDS = 4.0
 
 
 def _fetch_page(url: str, http_client, name: str, hosts: tuple[str, ...], include_article: bool,
-                deadline: float | None = None, allow_render: bool = True) -> tuple[str | None, dict]:
+                deadline: float | None = None, allow_render: bool = True, render_only: bool = False) -> tuple[str | None, dict]:
     supports_render = getattr(http_client, "supports_render", False)
-    attempts = (False, True) if supports_render and allow_render else (False,)
+    if render_only and not supports_render:
+        return None, {}
+    attempts = (True,) if render_only else (False, True) if supports_render and allow_render else (False,)
     # Página carregou mas sem cifra (ex.: redirecionou para a página do artista): conta como "não achou".
     no_sheet = False
     for render in attempts:
@@ -322,14 +327,38 @@ def _fetch_cifraclub(url: str, client, deadline: float | None = None,
     Devolve (cifra, metadados, endereço usado).
     """
     simple = simplified_url(url)
-    if simple:
-        sheet, meta = _fetch_page(simple, client, "cifraclub", CIFRACLUB_HOSTS, False, deadline, allow_render=False)
+    if not simple:
+        sheet, meta = _fetch_page(url, client, "cifraclub", CIFRACLUB_HOSTS, False, deadline, allow_render=allow_render)
+        return sheet, meta, url
+    # Thiago, 07/12/2026: salvar música achada na web demorava. Se a simplificada não responde em
+    # poucos segundos, a principal já é pedida em paralelo (sem render, 1 crédito do ScraperAPI),
+    # em vez de esperar a simplificada terminar para só então começar a principal.
+    pool = ThreadPoolExecutor(max_workers=2, thread_name_prefix="cifraclub")
+    try:
+        simple_future = pool.submit(_fetch_page, simple, client, "cifraclub", CIFRACLUB_HOSTS, False, deadline, False)
+        main_future = None
+        try:
+            sheet, meta = simple_future.result(timeout=CIFRACLUB_HEDGE_SECONDS)
+        except FutureTimeout:
+            logger.info("cifraclub_hedge_main_started url=%s after=%.1fs", url, CIFRACLUB_HEDGE_SECONDS)
+            main_future = pool.submit(_fetch_page, url, client, "cifraclub", CIFRACLUB_HOSTS, False, deadline, False)
+            sheet, meta = simple_future.result()
         if sheet:
             logger.info("cifraclub_simplified_used url=%s", simple)
             return sheet, meta, simple
         logger.info("cifraclub_simplified_missing url=%s", simple)
         if deadline is not None and time.monotonic() >= deadline:
             return None, meta, url
+        if main_future is not None:
+            sheet, meta = main_future.result()
+            if sheet or meta.get("http_404") or not allow_render:
+                return sheet, meta, url
+            # Sem cifra no HTML: só falta a tentativa com render (JavaScript), como antes.
+            sheet, meta = _fetch_page(url, client, "cifraclub", CIFRACLUB_HOSTS, False, deadline,
+                                      allow_render=True, render_only=True)
+            return sheet, meta, url
+    finally:
+        pool.shutdown(wait=False)
     sheet, meta = _fetch_page(url, client, "cifraclub", CIFRACLUB_HOSTS, False, deadline, allow_render=allow_render)
     return sheet, meta, url
 

@@ -220,6 +220,18 @@ class IaService:
                    shared_songs=SharedSongService, shared_min_score=config.get("SHARED_SONG_MIN_SCORE", 0.9),
                    web_quota=_user_web_quota(config.get("SCRAPER_USER_LIMIT", "10 per day")))
 
+    def ready_catalog_result(self, payload: ResumoHarmonicoRequest, user_id: str | None = None) -> ResumoHarmonicoResponse | None:
+        """Fonte escolhida (Cifra Club) para uma música que já está no catálogo ou na conta: responde sem scraper.
+
+        O resultado é o mesmo que generate() já devolvia nesse caso; a diferença é que antes a rota
+        baixava a cifra pelo ScraperAPI primeiro e só depois via o catálogo — a pessoa esperava o
+        scraper à toa e gastava a cota do dia (Thiago, 07/12/2026).
+        """
+        if payload.tipo != "pesquisa" or payload.modoGeracao == "conhecimento_modelo":
+            return None
+        cached = self._shared_song_result(payload, user_id)
+        return ensure_client_chords(cached) if cached is not None else None
+
     def _shared_song_result(self, payload: ResumoHarmonicoRequest, user_id: str | None = None) -> ResumoHarmonicoResponse | None:
         if self._shared_songs is None or not payload.titulo:
             return None

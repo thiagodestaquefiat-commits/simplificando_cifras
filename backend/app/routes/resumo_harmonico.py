@@ -54,10 +54,15 @@ def resumo_harmonico():
         context={"max_text_length": current_app.config["MAX_TEXT_LENGTH"]},
     )
     online_source = None
+    service = IaService.from_config(current_app.config)
     if payload.tipo == "pesquisa":
         if payload.modoGeracao != "conhecimento_modelo" and (not payload.sourceProvider or not payload.sourceId):
             raise ApiError("fonte_nao_selecionada", "Escolha uma fonte antes de gerar a música.", 400)
         if payload.sourceProvider and payload.sourceId:
+            # Catálogo primeiro: música que já está completa no ROUDY volta na hora, sem scraper e sem cota.
+            ready = service.ready_catalog_result(payload, g.current_user.id)
+            if ready is not None:
+                return jsonify(ready.model_dump(mode="json")), 200
             if payload.sourceProvider == "cifraclub":
                 quota = _user_web_quota(current_app.config.get("SCRAPER_USER_LIMIT", "10 per day"))
                 if quota is not None and not quota(g.current_user.id):
@@ -74,7 +79,6 @@ def resumo_harmonico():
                 "text", online_source.content, "text/plain",
                 filename=None, size_bytes=len(online_source.content.encode("utf-8")),
             )
-    service = IaService.from_config(current_app.config)
     result = service.generate(payload, extracted, request_id=g.get("request_id", ""), online_source=online_source,
                             user_id=g.current_user.id)
     return jsonify(result.model_dump(mode="json")), 200
