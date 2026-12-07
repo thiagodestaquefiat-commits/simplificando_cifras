@@ -67,7 +67,7 @@ panel.innerHTML=`<h3>Adicionar integrantes</h3><p>Busque cada pessoa da banda e 
     try{
       const event=await global.saveSetlist({keepOpen:true});
       if(account!==owner()||panel!==byId('event-user-invite-panel'))return;
-      if(!event||event.remoteVersion==null)throw new Error('Preencha e salve o evento na nuvem antes de convidar.');
+      if(!event||event.remoteVersion==null)throw new Error('Preencha e salve a escala na nuvem antes de convidar.');
       await global.eventCollaboration.inviteUser(event.id,user.id,role);
       if(account===owner()&&panel===byId('event-user-invite-panel')){status.textContent='Convite enviado. Aguardando aceite do integrante.';button.textContent='Convite enviado';}
     }catch(error){if(account===owner()&&panel===byId('event-user-invite-panel')){status.textContent=message(error);button.disabled=false;}}
@@ -108,8 +108,8 @@ panel.innerHTML=`<h3>Adicionar integrantes</h3><p>Busque cada pessoa da banda e 
   }
   async function inviteFromSheet(user,button,guard){
     const account=owner(),eventId=sheetEventId,role=sheetRole,generation=sheetOpenGeneration,status=byId('event-people-search-status');if(!account||!eventId||!user||button.disabled)return {ok:false};
-    if(guard)guard();if(global.appConfirm&&!global.appConfirm(`Convidar ${user.name} como ${global.eventInviteRoleLabel?.(role)||role} para o evento?`))return {ok:false,cancelled:true};if(guard)guard();button.disabled=true;status.textContent=`Enviando convite para ${user.name}…`;
-    try{await global.eventCollaboration.inviteUser(eventId,user.id,role);if(guard)guard();if(account!==owner()||eventId!==sheetEventId||generation!==sheetOpenGeneration)return {ok:false};button.querySelector('.event-people-search-more').textContent='✓';button.setAttribute('aria-label',`${user.name}: convite enviado`);status.textContent='Convite enviado. A pessoa entrará no evento após aceitar.';return {ok:true};}
+    if(guard)guard();if(global.appConfirm&&!global.appConfirm(`Convidar ${user.name} como ${global.eventInviteRoleLabel?.(role)||role} para a escala?`))return {ok:false,cancelled:true};if(guard)guard();button.disabled=true;status.textContent=`Enviando convite para ${user.name}…`;
+    try{await global.eventCollaboration.inviteUser(eventId,user.id,role);if(guard)guard();if(account!==owner()||eventId!==sheetEventId||generation!==sheetOpenGeneration)return {ok:false};button.querySelector('.event-people-search-more').textContent='✓';button.setAttribute('aria-label',`${user.name}: convite enviado`);status.textContent='Convite enviado. A pessoa entrará na escala após aceitar.';return {ok:true};}
     catch(error){if(account===owner()&&eventId===sheetEventId&&generation===sheetOpenGeneration){button.disabled=false;status.textContent=message(error);}return {ok:false,message:message(error)};}
   }
   async function inviteFromVoice(eventId,user,guard){
@@ -120,14 +120,14 @@ panel.innerHTML=`<h3>Adicionar integrantes</h3><p>Busque cada pessoa da banda e 
   }
   async function inviteScanned(eventId,rawIdentity,requestedRole='Outra'){
     const account=owner(),identity=String(rawIdentity||'').trim(),term=identity.replace(/^@+/,''),role=global.eventInviteRoles?.().includes(requestedRole)?requestedRole:'Outra';if(!account)throw new Error('Entre com sua conta para convidar integrantes.');if(!eventId||term.length<2)throw new Error('Este QR Code não contém um perfil válido.');
-    const event=global.findEvent?.(eventId);if(!event||event.remoteVersion==null)throw new Error('Salve o evento na nuvem antes de convidar.');
+    const event=global.findEvent?.(eventId);if(!event||event.remoteVersion==null)throw new Error('Salve a escala na nuvem antes de convidar.');
     const data=await global.eventCollaboration.searchUsers(term,0,role),normalized=term.toLocaleLowerCase('pt-BR'),users=data.users||[],user=users.find(item=>String(item.id)===identity||String(item.username||'').toLocaleLowerCase('pt-BR')===normalized)||(users.length===1?users[0]:null);
     if(!user)throw new Error('Não encontramos um perfil ROUDY correspondente a este QR Code.');
-    if((event.members||[]).some(member=>String(member.id)===String(user.id)))throw new Error(`${user.name} já participa deste evento.`);
-    if(global.appConfirm&&!global.appConfirm(`Convidar ${user.name} como ${global.eventInviteRoleLabel?.(role)||role} para o evento?`))throw new Error('Convite cancelado.');
+    if((event.members||[]).some(member=>String(member.id)===String(user.id)))throw new Error(`${user.name} já participa desta escala.`);
+    if(global.appConfirm&&!global.appConfirm(`Convidar ${user.name} como ${global.eventInviteRoleLabel?.(role)||role} para a escala?`))throw new Error('Convite cancelado.');
     await global.eventCollaboration.inviteUser(eventId,user.id,role);return user;
   }
-  function updateBadge(){if(global.notificationCenter){global.notificationCenter.update();return;}const button=byId('user-invitations-button');if(!button)return;button.hidden=!owner();button.querySelector('.event-notification-badge')?.remove();if(invitations.length){const badge=document.createElement('span');badge.className='event-notification-badge';badge.textContent=invitations.length>99?'99+':String(invitations.length);button.appendChild(badge);}button.setAttribute('aria-label',`Convites para eventos${invitations.length?': '+invitations.length+' pendentes':''}`);}
+  function updateBadge(){if(global.notificationCenter){global.notificationCenter.update();return;}const button=byId('user-invitations-button');if(!button)return;button.hidden=!owner();button.querySelector('.event-notification-badge')?.remove();if(invitations.length){const badge=document.createElement('span');badge.className='event-notification-badge';badge.textContent=invitations.length>99?'99+':String(invitations.length);button.appendChild(badge);}button.setAttribute('aria-label',`Convites para escalas${invitations.length?': '+invitations.length+' pendentes':''}`);}
   async function refresh(showError=false){
     const account=owner(),seq=++refreshSequence;if(!account){invitations=[];inboxOwner=null;updateBadge();return;}
     if(inboxOwner!==account){invitations=[];inboxOwner=account;}updateBadge();
@@ -141,7 +141,7 @@ panel.innerHTML=`<h3>Adicionar integrantes</h3><p>Busque cada pessoa da banda e 
     if(global.notificationCenter){global.notificationCenter.open();return;}
     if(!owner()){global.showToast('Entre com sua conta para consultar convites.');return;}
     global.closeModal();
-    byId('modal-body').innerHTML='<div class="modal-title">Convites para eventos</div><div id="user-invitations-status" role="status" aria-live="polite">Carregando…</div><div id="user-invitations-list"></div><button id="user-invitations-close" class="btn btn-outline" type="button">Fechar</button>';
+    byId('modal-body').innerHTML='<div class="modal-title">Convites para escalas</div><div id="user-invitations-status" role="status" aria-live="polite">Carregando…</div><div id="user-invitations-list"></div><button id="user-invitations-close" class="btn btn-outline" type="button">Fechar</button>';
     byId('user-invitations-close').addEventListener('click',global.closeModal);byId('modal-overlay').style.display='flex';refresh(true);
   }
   function renderInbox(){
@@ -156,7 +156,7 @@ panel.innerHTML=`<h3>Adicionar integrantes</h3><p>Busque cada pessoa da banda e 
       const result=await global.eventCollaboration.respondInvitation(invitation.id,action);if(account!==owner())return;
       if(result.event)global.receiveInvitedEvent?.(result.event);
       invitations=invitations.filter(item=>item.id!==invitation.id);updateBadge();if(list===byId('user-invitations-list'))renderInbox();
-      global.showToast(action==='accept'?'Convite aceito. O evento está na sua lista.':'Convite rejeitado.');
+      global.showToast(action==='accept'?'Convite aceito. A escala está na sua lista.':'Convite rejeitado.');
     }catch(error){if(account===owner()&&list===byId('user-invitations-list')){status.textContent=message(error);card.querySelectorAll('button').forEach(b=>b.disabled=false);}}
   }
   global.eventUserInvites=Object.freeze({openEditor,openSearchSheet,closeSearchSheet,inviteScanned,inviteFromVoice,openInbox,refresh,renderInbox,getPending:()=>inboxOwner===owner()?invitations.slice():[]});

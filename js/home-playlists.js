@@ -140,7 +140,7 @@
       const available = playlist.items.filter(itemSong).length;
       return `<button type="button" class="home-playlist-row" data-playlist-id="${esc(playlist.id)}">${artwork(playlist.name, playlist.coverImage, playlistSongs(playlist))}<span class="home-playlist-copy"><strong>${esc(playlist.name)}</strong><small>${playlist.pinned ? `<span class="home-playlist-pinned-mark" aria-label="Fixada">${pinIcon(true)}</span> ` : ""}Playlist · ${esc(countLabel(available))}${playlist.sharedFrom ? " · recebida" : ""}</small></span></button>`;
     }).join("");
-    const empty = playlists.length ? "" : `<p class="home-playlists-hint">Monte playlists do seu jeito: por estilo (rock, blues, samba…), por ministro ou por evento. Cada música guarda o tom daquela playlist.</p>`;
+    const empty = playlists.length ? "" : `<p class="home-playlists-hint">Monte playlists do seu jeito: por estilo (rock, blues, samba…), por ministro ou por escala. Cada música guarda o tom daquela playlist.</p>`;
     const sortLabel = { recent: "Recentes", added: "Adicionado recentemente", name: "Alfabeticamente", creator: "Por criador" }[sortMode];
     target.innerHTML = `<button type="button" class="home-playlists-sort" onclick="homePlaylists.openSortSheet()" aria-label="Classificar playlists; ordem atual: ${esc(sortLabel)}"><img src="assets/icons/icone-ajuste-vertical.svg" alt="" aria-hidden="true"><span>${esc(sortLabel)}</span></button>${rows}${empty}`;
     installPlaylistLongPress(target);
@@ -399,7 +399,7 @@
     const memberInitial = memberName.trim().charAt(0).toUpperCase() || "V";
     applyPlaylistBackdrop(target, playlist.coverImage, available.map((entry) => entry.song));
     target.innerHTML = `<div class="home-playlist-detail-hero"><button type="button" class="home-playlist-back" onclick="homePlaylists.back()" aria-label="Voltar para as playlists"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button><div class="home-playlist-search-reveal"><label class="home-playlist-search-field"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg><input type="search" placeholder="Buscar nesta playlist" aria-label="Buscar nesta playlist" autocomplete="off"><button type="button" aria-label="Limpar busca">×</button></label></div><div class="home-playlist-cover">${artwork(playlist.name, playlist.coverImage, available.map((entry) => entry.song))}<button type="button" class="home-playlist-cover-edit" onclick="homePlaylists.chooseCover()" aria-label="Adicionar ou alterar foto da playlist"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l4.2-1 10.6-10.6a2.4 2.4 0 0 0-3.4-3.4L4.8 15.6 4 20Z"/></svg></button></div><div class="home-playlist-heading"><h2>${esc(playlist.name)}</h2><div class="home-playlist-member"><button type="button" class="home-playlist-member-add" onclick="homePlaylists.share()" aria-label="Adicionar pessoa à playlist">＋</button><span class="home-playlist-member-avatar${memberAvatar ? " has-image" : ""}">${memberAvatar ? `<img src="${esc(memberAvatar)}" alt="">` : esc(memberInitial)}</span><strong>${esc(memberName)}</strong></div><small>Playlist · ${esc(countLabel(available.length))}${playlist.sharedFrom ? " · recebida" : ""}</small></div></div>
-      <div class="home-playlist-actions"><button type="button" class="home-playlist-action-round" onclick="homePlaylists.renameCurrent()" aria-label="Editar nome da playlist"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l4.2-1 10.6-10.6a2.4 2.4 0 0 0-3.4-3.4L4.8 15.6 4 20Z"/></svg></button><button type="button" class="home-playlist-action-round" onclick="homePlaylists.share()" aria-label="Compartilhar playlist"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0-11 4 4m-4-4L8 8M5 12v7h14v-7"/></svg></button><button type="button" class="home-playlist-play" onclick="homePlaylists.play()" ${available.length ? "" : "disabled"} aria-label="Abrir primeira música no Estudo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10-6.5z"/></svg></button><button type="button" class="home-playlist-action-round home-playlist-tone-action" onclick="homePlaylists.openKeys()" ${available.length ? "" : "disabled"} aria-label="Ajustar tons das músicas"><span aria-hidden="true">Tom</span></button><button type="button" class="home-playlist-action-round" onclick="homePlaylists.useInEvent()" aria-label="Adicionar playlist a um evento"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16M12 13v5M9.5 15.5h5"/></svg></button></div>
+      <div class="home-playlist-actions"><button type="button" class="home-playlist-action-round" onclick="homePlaylists.renameCurrent()" aria-label="Editar nome da playlist"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l4.2-1 10.6-10.6a2.4 2.4 0 0 0-3.4-3.4L4.8 15.6 4 20Z"/></svg></button><button type="button" class="home-playlist-action-round" onclick="homePlaylists.share()" aria-label="Compartilhar playlist"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0-11 4 4m-4-4L8 8M5 12v7h14v-7"/></svg></button><button type="button" class="home-playlist-play" onclick="homePlaylists.play()" ${available.length ? "" : "disabled"} aria-label="Abrir primeira música no Estudo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10-6.5z"/></svg></button><button type="button" class="home-playlist-action-round home-playlist-tone-action" onclick="homePlaylists.openKeys()" ${available.length ? "" : "disabled"} aria-label="Ajustar tons das músicas"><span aria-hidden="true">Tom</span></button><button type="button" class="home-playlist-action-round" onclick="homePlaylists.useInEvent()" aria-label="Adicionar playlist a uma escala"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16M12 13v5M9.5 15.5h5"/></svg></button></div>
       <button type="button" class="home-playlist-add-row" onclick="homePlaylists.openAddSongs()"><span aria-hidden="true">＋</span><strong>Adicionar uma música</strong></button><div class="home-playlist-songs">${entries.length ? "" : `<div class="home-playlist-empty"><strong>Playlist vazia</strong><span>Adicione músicas da sua biblioteca. Cada uma fica com o tom desta playlist.</span><button type="button" onclick="homePlaylists.openAddSongs()">Adicionar músicas</button></div>`}</div>`;
     if (entries.length) {
       const songs = target.querySelector(".home-playlist-songs");
@@ -840,7 +840,7 @@
     menuSheet(playlist.name, [
       ["Nome e dados", "homePlaylists.renameCurrent()"],
       ["Duplicar", "homePlaylists.duplicateCurrent()"],
-      ["Usar em um evento", "homePlaylists.useInEvent()"],
+      ["Usar em uma escala", "homePlaylists.useInEvent()"],
       ["Apagar playlist", "homePlaylists.deleteCurrent()", true]
     ]);
   }
@@ -1146,9 +1146,9 @@
       <div class="playlist-picker">
         <header class="playlist-picker-header"><button type="button" onclick="closeEventAdminSheet()">Cancelar</button></header>
         <div class="playlist-picker-scroll">
-          <div class="playlist-picker-heading"><h2>Usar em qual evento?</h2></div>
+          <div class="playlist-picker-heading"><h2>Usar em qual escala?</h2></div>
           <div class="home-playlist-context-preview">${artwork(playlist.name,playlist.coverImage,playlistSongs(playlist))}<span><strong>${esc(playlist.name)}</strong><small>${countLabel(playlist.items.length)}</small></span></div>
-          <div class="playlist-picker-tools"><label><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg><input type="search" aria-label="Buscar evento" placeholder="Buscar evento"></label></div>
+          <div class="playlist-picker-tools"><label><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg><input type="search" aria-label="Buscar escala" placeholder="Buscar escala"></label></div>
           <div data-upcoming-events>${events.map(event => {
             const present = !eventItemsFromPlaylist(playlist, event).length;
             return `<button type="button" class="playlist-picker-row${present?' is-selected':''}" ${present?'disabled':''} onclick="homePlaylists.addPlaylistToEvent(${js(playlist.id)},${js(event.id)},this)">
@@ -1157,9 +1157,9 @@
               <svg class="playlist-picker-status" viewBox="0 0 24 24" aria-hidden="true">${present?'<circle cx="12" cy="12" r="10"/><path d="m7.5 12 3 3 6-7"/>':'<circle cx="12" cy="12" r="9"/><path d="M12 7v10M7 12h10"/>'}</svg>
             </button>`;
           }).join('')}</div>
-          <p class="playlist-picker-empty" data-upcoming-empty ${events.length?'hidden':''}>Nenhum evento futuro disponível para adicionar esta playlist.</p>
+          <p class="playlist-picker-empty" data-upcoming-empty ${events.length?'hidden':''}>Nenhuma escala futura disponível para adicionar esta playlist.</p>
         </div>
-      </div>`, "Usar playlist em evento");
+      </div>`, "Usar playlist em escala");
     const picker = document.querySelector('.playlist-picker');
     picker.querySelector('input').addEventListener('input',event=>{
       const query=global.songSearch.normalize(event.target.value);
@@ -1188,9 +1188,9 @@
     let event = global.findEvent(eventId);
     if (!playlist || !event) return;
     if (!global.eventModel.canEditShared(event, global.eventPermissionActor(event).id)) { toast("Somente o líder pode editar o repertório oficial."); return; }
-    if (!(upcomingEventTime(event) > Date.now())) { toast("Este evento já passou ou está sem data definida."); return; }
+    if (!(upcomingEventTime(event) > Date.now())) { toast("Esta escala já passou ou está sem data definida."); return; }
     const items = eventItemsFromPlaylist(playlist, event);
-    if (!items.length) { toast("Todas as músicas desta playlist já estão no evento."); return; }
+    if (!items.length) { toast("Todas as músicas desta playlist já estão na escala."); return; }
     event = global.eventModel.create({ ...event, repertoire: [...event.repertoire, ...items], syncState: "pending", pendingShared: true });
     event = global.eventModel.withSharedChange(event, global.eventPermissionActor(event), "repertoire.song.added", `adicionou a playlist ${playlist.name} ao repertório oficial`, { changeType: "SONG_ADDED", after: { count: items.length } });
     const nextEvents = global.eventRepository.upsert(setlists, event).events;

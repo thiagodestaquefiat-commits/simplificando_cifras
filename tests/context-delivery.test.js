@@ -22,7 +22,7 @@ const start = delivery.copyFor({ actionType: 'START_PREPARATION', eventId: 'even
 assert.match(start.title, /5 músicas/);
 const continueCopy = delivery.copyFor({ actionType: 'CONTINUE_PREPARATION', eventId: 'event-1', evidence: { pendingCount: 3 } }, events);
 assert.match(continueCopy.title, /3 músicas/);
-assert.equal(delivery.copyFor({ actionType: 'ENTER_STAGE_MODE', eventId: 'event-1', evidence: { eventPhase: 'TODAY', state: 'READY' } }, events).actionLabel, 'Modo Palco');
+assert.equal(delivery.copyFor({ actionType: 'ENTER_STAGE_MODE', eventId: 'event-1', evidence: { eventPhase: 'TODAY', state: 'READY' } }, events).actionLabel, 'Ao Vivo');
 
 const values = new Map();
 const ackContext = {

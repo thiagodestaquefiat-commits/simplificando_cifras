@@ -31,8 +31,8 @@ const unknownCount = copy.resolve(action('START_PREPARATION', { fingerprint: 'st
 assert.doesNotMatch(unknownCount.text, /\b0\b|Falta|Faltam|músicas dando sopa/);
 
 const stage = copy.resolve(action('ENTER_STAGE_MODE', { evidence: { eventPhase: 'TODAY', state: 'READY' } }), { events });
-assert.equal(stage.actionLabel, 'Modo Palco');
-assert.match(stage.text, /palco|tocar|ensaio|fechar o app|sem assunto/i);
+assert.equal(stage.actionLabel, 'Ao Vivo');
+assert.match(stage.text, /ao vivo|tocar|ensaio|fechar o app|sem assunto/i);
 assert.ok(['ENTER_STAGE_MODE.today'].some(prefix => stage.variantId.startsWith(prefix)), 'finalização exige NBA de palco e estado pronto');
 assert.equal(copy.resolve(action('ENTER_STAGE_MODE', { fingerprint: 'stage:not-ready', evidence: { eventPhase: 'TODAY', state: 'IN_PROGRESS' } }), { events }), null, 'copy de finalização exige READY comprovado');
 const notReady = copy.resolve(action('START_PREPARATION', { fingerprint: 'not-ready', evidence: { pendingCount: 2, eventPhase: 'TODAY' } }), { events });
@@ -56,7 +56,7 @@ const unknownTomorrow = copy.resolve(action('OPEN_UPCOMING_EVENT', { fingerprint
 assert.doesNotMatch(unknownTomorrow.text, /pendente|não estudou|atrasad/i, 'estado desconhecido não presume falta de estudo');
 const emptyEvent = copy.resolve(action('OPEN_UPCOMING_EVENT', { fingerprint: 'empty-event', evidence: { eventMoment: 'WITHIN_WEEK', daysUntil: 6, repertoireCount: 0 } }), { events });
 assert.equal(emptyEvent.actionLabel, 'Adicionar músicas');
-assert.equal(upcoming.actionLabel, 'Abrir evento', 'eventos com repertório preservam o CTA de abrir');
+assert.equal(upcoming.actionLabel, 'Abrir escala', 'eventos com repertório preservam o CTA de abrir');
 const emptyVariants=new Set();
 for(let index=0;index<40;index++) emptyVariants.add(copy.resolve(action('OPEN_UPCOMING_EVENT', {fingerprint:'empty-'+index,evidence:{repertoireCount:0}}),{events}).text);
 assert.deepEqual([...emptyVariants].sort(),[
@@ -105,11 +105,11 @@ assert.doesNotMatch(addedPast.text, /Ainda dá tempo/);
 const pendingOnly = copy.resolve(action('START_PREPARATION', { fingerprint: 'pending-only', evidence: { eventPhase: 'APPROACHING', hoursUntil: 18, pendingCount: 2 } }), { events });
 assert.doesNotMatch(pendingOnly.text, /Música nova|adicionou música/);
 const notToday = copy.resolve(action('START_PREPARATION', { fingerprint: 'not-today', evidence: { eventPhase: 'PREPARATION', pendingCount: 3 } }), { events });
-assert.doesNotMatch(notToday.text, /É hoje|Evento amanhã|em cima da hora/);
+assert.doesNotMatch(notToday.text, /É hoje|Escala amanhã|em cima da hora/);
 const tomorrow = copy.resolve(action('START_PREPARATION', { fingerprint: 'tomorrow', evidence: { eventPhase: 'APPROACHING', hoursUntil: 18, pendingCount: 3 } }), { events });
-assert.match(tomorrow.text, /Evento amanhã\. Nada de descobrir o tom no palco/);
+assert.match(tomorrow.text, /Escala amanhã\. Nada de descobrir o tom na hora/);
 const approachingWithoutReliableHours = copy.resolve(action('START_PREPARATION', { fingerprint: 'approaching-unknown', evidence: { eventPhase: 'APPROACHING', pendingCount: 3 } }), { events });
-assert.doesNotMatch(approachingWithoutReliableHours.text, /Evento amanhã/);
+assert.doesNotMatch(approachingWithoutReliableHours.text, /Escala amanhã/);
 const today = copy.resolve(action('START_PREPARATION', { fingerprint: 'today', evidence: { eventPhase: 'TODAY', pendingCount: 3 } }), { events });
 assert.match(today.variantId, /\.today\./);
 

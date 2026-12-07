@@ -9,7 +9,7 @@ const textNode = (value, protectedContent = false) => ({
 });
 const label = textNode('Acordes');
 const lyrics = textNode('Acordes', true);
-const attrs = new Map([['placeholder', 'Nome do evento']]);
+const attrs = new Map([['placeholder', 'Nome da escala']]);
 const input = {
   nodeType: 1,
   tagName: 'INPUT',
@@ -43,7 +43,7 @@ assert.equal(label.nodeValue, 'Acordes');
 assert.equal(attrs.get('placeholder'), 'Nombre del evento');
 i18n.setLanguage('pt-BR');
 assert.equal(label.nodeValue, 'Acordes');
-assert.equal(attrs.get('placeholder'), 'Nome do evento');
+assert.equal(attrs.get('placeholder'), 'Nome da escala');
 i18n.setLanguage('it');
 assert.equal(label.nodeValue, 'Accordi');
 assert.equal(i18n.translate('0 músicas'), '0 brani');
