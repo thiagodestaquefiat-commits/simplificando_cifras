@@ -197,6 +197,14 @@
   }
 
   function list(owner) { return all(owner).filter(playlist => !playlist.collaboration?.deleted); }
+  // Só leitura, sem copiar tudo (all() faz cópia profunda de todas as playlists, com músicas e capas).
+  // Diagnóstico no celular (07/12/2026): a checagem de 15 em 15 s copiava tudo só para ver se havia envio
+  // pendente e travava a tela ~400 ms a cada vez, inclusive com a música aberta.
+  function hasPendingCollaboration(owner) {
+    if (!("all" in memory)) memory.all = localRead("all");
+    const values = memory.all && memory.all[String(owner || "local")];
+    return Array.isArray(values) && values.some(value => value && value.collaboration && Array.isArray(value.collaboration.pending) && value.collaboration.pending.length > 0 && !value.collaboration.blocked);
+  }
 
   // Remote reception bypasses edit hooks. Each playlist and its durable queue are
   // saved together in one storage write, so a failed write never acknowledges an edit.
@@ -342,6 +350,6 @@
     return () => listeners.delete(listener);
   }
 
-  global.userPlaylists = Object.freeze({ STORAGE_KEY, ready, flush: confirmWrites, confirmWrites, deletions, setDeletions, PLAYBACK_FIELDS, all, replace, list, get, create, setDetails, rename, remove, duplicate, addSong, removeItem, removeLibrarySong, moveItem, setItemPlayback, setItemNotes, setItemContent, setCoverImage, setPinned, cleanPlayback, subscribe });
+  global.userPlaylists = Object.freeze({ STORAGE_KEY, ready, flush: confirmWrites, confirmWrites, deletions, setDeletions, PLAYBACK_FIELDS, all, hasPendingCollaboration, replace, list, get, create, setDetails, rename, remove, duplicate, addSong, removeItem, removeLibrarySong, moveItem, setItemPlayback, setItemNotes, setItemContent, setCoverImage, setPinned, cleanPlayback, subscribe });
   init();
 })(window);

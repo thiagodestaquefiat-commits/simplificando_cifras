@@ -133,9 +133,11 @@
     const acc = account(), owner = ownerId();
     if (!acc || !token() || !playlists() || global.navigator.onLine === false || owner === "local") return;
     const guard = () => { if (account() !== acc || ownerId() !== owner) throw new Error("conta_alterada"); };
-    const pending = playlists().all(owner).some((value) => !value.collaboration && (!value.cloud || value.cloud.signature !== signature(value)))
+    // Uma cópia só das playlists (antes era uma cópia completa para cada playlist da nuvem — ~350 ms no celular).
+    const localPlaylists = playlists().all(owner), localIds = new Set(localPlaylists.map((value) => value.id));
+    const pending = localPlaylists.some((value) => !value.collaboration && (!value.cloud || value.cloud.signature !== signature(value)))
       || Object.keys(playlists().deletions ? playlists().deletions(owner) : {}).length > 0 || !recovered(owner)
-      || lastRemoteIds.some((id) => !playlists().all(owner).some((value) => value.id === id)); // sumiu do aparelho: baixa de novo
+      || lastRemoteIds.some((id) => !localIds.has(id)); // sumiu do aparelho: baixa de novo
     const since = cursorOwner === acc + "|" + owner && cursor && !pending ? "?since=" + encodeURIComponent(cursor) : "";
     const { body } = await request("GET", since);
     guard();

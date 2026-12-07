@@ -83,6 +83,8 @@
   }
   async function flush() {
     if (busy || !authOwner() || global.navigator.onLine === false) return;
+    // Nada para enviar: não copia as playlists nem espera o armazenamento (era ~400 ms a cada 15 s).
+    if (repo().hasPendingCollaboration && !repo().hasPendingCollaboration(localOwner())) return;
     busy = true;
     const account = authOwner(), owner = localOwner(), gen = generation;
     try {
@@ -175,7 +177,7 @@
     receive(remote, owner); ui();
   }
   global.playlistCollaboration = Object.freeze({ snapshot, prepare, promote, receive, flush, refresh, invite, respond, readNotice, resolveConflict,
-    hasPending: () => repo().all(localOwner()).some(p => p.collaboration?.pending?.length),
+    hasPending: () => repo().hasPendingCollaboration ? repo().hasPendingCollaboration(localOwner()) : repo().all(localOwner()).some(p => p.collaboration?.pending?.length),
     preview: token => global.fetch(global.apiConfig.API_BASE_URL + '/api/collaborative-playlists/links/' + encodeURIComponent(token)).then(async response => { const body = await response.json(); if (!response.ok) throw new Error(body.erro?.mensagem || 'Convite inválido.'); return body; }),
     getInbox: () => inboxOwner === authOwner() ? inbox : { invitations: [], notifications: [] }, subscribe: fn => { listeners.add(fn); return () => listeners.delete(fn); } });
   repo().subscribe(schedule);

@@ -68,6 +68,12 @@ def ensure_additive_collaboration_columns() -> None:
             audio_column = next((column for column in inspector.get_columns("event_audio") if column["name"] == "data"), None)
             if audio_column and type(audio_column["type"]).__name__.upper() == "BLOB":
                 connection.execute(text("ALTER TABLE event_audio MODIFY COLUMN data MEDIUMBLOB NOT NULL"))
+        # Foto de capa do perfil: TEXT do MySQL guarda só 64 KB e a capa pode ter até 1,5 MB — salvar dava
+        # erro 500 e o app tentava de novo a cada minuto (diagnóstico no celular, 07/12/2026). Só aumenta.
+        if connection.dialect.name in {"mysql", "mariadb"} and "profile_covers" in tables:
+            cover_column = next((column for column in inspector.get_columns("profile_covers") if column["name"] == "data_url"), None)
+            if cover_column and type(cover_column["type"]).__name__.upper() == "TEXT":
+                connection.execute(text("ALTER TABLE profile_covers MODIFY COLUMN data_url MEDIUMTEXT NULL"))
         for table_name, definitions in ADDITIVE_COLLABORATION_COLUMNS.items():
             if table_name not in tables:
                 continue

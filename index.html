@@ -5,6 +5,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
+<meta name="roudy-build" content="2026-12-07-b">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>ROUDY</title>
@@ -1556,7 +1557,7 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}html{overscroll
   </section>
 </div>
 
-<script src="js/freeze-recorder.js?v=5"></script>
+<script src="js/freeze-recorder.js?v=6"></script>
 <script src="js/storage.js?v=7"></script>
 <script src="js/tablature.js?v=3"></script>
 <script src="js/song-metadata.js?v=2"></script>
@@ -1613,7 +1614,7 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}html{overscroll
 <script src="js/smart-scroll.js?v=9"></script>
 <script src="js/scroll-diagnostics.js?v=1"></script>
 <script src="js/sync-realtime.js?v=2"></script>
-<script src="js/event-collaboration-client.js?v=22"></script>
+<script src="js/event-collaboration-client.js?v=23"></script>
 <script src="js/event-share.js?v=7"></script>
 <script src="js/preparation-receipts.js?v=2"></script>
 <script src="js/contextual-copy.js?v=10"></script>
@@ -1635,11 +1636,11 @@ window.roudyLoadScript=(function(){const pending={};return function(src){if(!pen
 window.roudyQrLibs={code:()=>window.QRCode?Promise.resolve():window.roudyLoadScript("js/vendor/qrcode.min.js?v=1")};
 </script>
  <script src="js/notification-center.js?v=10"></script>
-<script src="js/user-playlists.js?v=10"></script>
+<script src="js/user-playlists.js?v=11"></script>
 <script src="js/song-share.js?v=3"></script>
  <script src="js/home-playlists.js?v=61"></script>
-<script src="js/playlist-collaboration.js?v=5"></script>
-<script src="js/personal-playlist-sync.js?v=6"></script>
+<script src="js/playlist-collaboration.js?v=6"></script>
+<script src="js/personal-playlist-sync.js?v=7"></script>
 <script>try{personalPlaylistSync.start();}catch(error){console.error(error);}</script>
 <script src="js/playlist-invites.js?v=9"></script>
 <script src="js/profile-username.js?v=4"></script>
@@ -6594,7 +6595,12 @@ function renderEventAddSongs(){
   if(state.filter==='playlists'){const lists=(window.userPlaylists?userPlaylists.list(appCurrentUser.id):[]).filter(list=>!query||list.name.toLocaleLowerCase('pt-BR').includes(query));
     target.innerHTML=lists.map(list=>{const missing=homePlaylists.eventItemsFromPlaylist(list,event).length;return `<div class="event-admin-song-row">${homePlaylists.artworkForPlaylist(list)}<span class="event-admin-song-copy"><strong>${eventEsc(list.name)}</strong><small>${missing?`${missing} ${missing===1?'música entra':'músicas entram'} no tom da playlist`:'Todas já estão no repertório'}</small></span><button type="button" class="event-admin-add-button${missing?'':' is-added'}" ${missing?'':'disabled'} onclick="addUserPlaylistToEventSheet(${attrJs(list.id)})" aria-label="Adicionar a playlist ${eventEsc(list.name)} ao repertório"><svg class="plus" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v10M7 12h10"></path></svg><svg class="check" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="m7.5 12 3 3 6-7"></path></svg></button></div>`;}).join('')||'<div class="event-admin-empty">Você ainda não tem playlists. Crie na aba Home.</div>';return;}
   const usage=eventSongUsage(event.id),lastOpened=storage.get(HOME_CARD_LAST_SONG_KEY,null)?.songId;
+  // Thiago, 07/12/2026: a escala é montada a partir das playlists pessoais, não da biblioteca inteira (onde ficam
+  // também músicas seculares e testes). "Todas" e "Recentes" mostram só músicas que estão em alguma playlist sua;
+  // sem nenhuma playlist com músicas, continua mostrando a biblioteca para a pessoa não ficar sem opção.
+  const playlistSongIds=new Set((window.userPlaylists?userPlaylists.list(appCurrentUser.id):[]).flatMap(list=>(list.items||[]).map(item=>String(item.songId))));
   let available=[...musicas].filter(song=>!present.has(String(song.id))||state.added.has(String(song.id)));
+  if(state.filter!=='repertoires'&&available.some(song=>playlistSongIds.has(String(song.id))))available=available.filter(song=>playlistSongIds.has(String(song.id)));
   if(state.filter==='recent')available.sort((a,b)=>(String(b.id)===String(lastOpened)?1:0)-(String(a.id)===String(lastOpened)?1:0)||(Date.parse(b.updatedAt||b.createdAt||0)||0)-(Date.parse(a.updatedAt||a.createdAt||0)||0));
   else if(state.filter==='repertoires')available=available.filter(song=>usage.has(String(song.id))).sort((a,b)=>(usage.get(String(b.id))||0)-(usage.get(String(a.id))||0)||String(a.title||'').localeCompare(String(b.title||''),'pt-BR'));
   else available.sort((a,b)=>String(a.title||'').localeCompare(String(b.title||''),'pt-BR'));

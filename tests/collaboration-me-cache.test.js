@@ -37,3 +37,12 @@ const client = context.eventCollaboration;
   assert.equal(other.user.id, "user-b");
   console.log("collaboration-me-cache.test.js: OK");
 })().catch(error => { console.error(error); process.exitCode = 1; });
+
+// Fila pessoal: ajuste de música que não existe mais na escala sai da fila em vez de repetir 404 para sempre.
+{
+  const src = fs.readFileSync("js/event-collaboration-client.js", "utf8");
+  const flush = src.slice(src.indexOf("async function flushPersonalQueue"), src.indexOf("return synchronized;"));
+  assert.match(flush, /error\.code === "item_nao_encontrado" \|\| error\.code === "evento_nao_encontrado"/);
+  assert.match(flush, /clearPersonalOperation\(operation\.eventId, operation\.itemId, ownerId\);\s*continue;/);
+  console.log("collaboration-me-cache.test.js: OK (fila pessoal sem 404 eterno)");
+}
