@@ -1128,6 +1128,30 @@ def create_direct_invitation(event_id):
     return jsonify(_direct_invitation_json(invitation, event)), 201
 
 
+@blueprint.get("/events/<event_id>/direct-invitations")
+@authenticated
+@limiter.limit("60 per minute", key_func=lambda: g.current_user.id)
+def list_event_pending_invitations(event_id):
+    """Convites enviados pelo líder que ainda aguardam resposta (Thiago, 07/12/2026: o líder não via
+    quem já tinha sido convidado). Só leitura e só para o líder; nome e função, nada além do perfil público."""
+    _account_required()
+    event = _event_or_404(event_id)
+    _leader(event, g.current_user.id)
+    rows = (db.session.query(DirectEventInvitation, CollaborationUser)
+            .join(CollaborationUser, CollaborationUser.id == DirectEventInvitation.recipient_id)
+            .filter(DirectEventInvitation.event_id == event.id,
+                    DirectEventInvitation.status == "pending",
+                    DirectEventInvitation.expires_at > datetime.now(timezone.utc),
+                    DirectEventInvitation.created_by == event.leader_id)
+            .order_by(DirectEventInvitation.created_at.asc()).all())
+    pending = []
+    for invitation, user in rows:
+        profile = _public_profile(user)
+        pending.append({"id": invitation.id, "userId": user.id, "name": profile["name"], "avatarUrl": profile["avatarUrl"],
+                        "role": invitation.musical_role, "expiresAt": _iso(invitation.expires_at)})
+    return jsonify({"invitations": pending})
+
+
 @blueprint.get("/direct-invitations")
 @authenticated
 @limiter.limit("60 per minute", key_func=lambda: g.current_user.id)

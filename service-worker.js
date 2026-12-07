@@ -2,7 +2,7 @@ const NAVIGATION_TIMEOUT_MS = 3000;
 // MANUTENÇÃO: Cache dos arquivos do PWA: instalação, troca de versão e atendimento offline.
 // MANUTENÇÃO: Não é o banco da playlist; mudanças de cache não devem apagar dados pessoais.
 // MANUTENÇÃO: Atualize a versão e os recursos necessários quando mudar arquivos carregados pela interface.
-const CACHE_NAME = "simplificando-cifras-v962-build-07b";
+const CACHE_NAME = "simplificando-cifras-v963-build-07c";
 const APP_CACHE_PREFIX = "simplificando-cifras-v";
 // Compatibility marker: simplificando-cifras-v645-seletor-artes-evento
 // Compatibility marker: simplificando-cifras-v630-biblioteca-compacta
@@ -67,7 +67,7 @@ const ASSETS = [
   "./js/context-card-reveal.js?v=1",
   "./js/context-card-presentation.js?v=1",
   "./css/event-share-variants.css?v=7",
-  "./js/event-detail-refactor.css?v=153",
+  "./js/event-detail-refactor.css?v=154",
   "./assets/chat-wallpaper-roudy-revised.svg",
   "./assets/icons/roudy-rd-premium.svg",
   "./assets/chat-wallpaper-roudy-art.svg",
@@ -99,7 +99,7 @@ const ASSETS = [
   "./js/playlist-invites.js?v=9",
   "./js/event-model.js?v=10",
   "./js/event-user-invites.js?v=14",
-  "./js/event-collaboration-client.js?v=23",
+  "./js/event-collaboration-client.js?v=24",
   "./js/app-auth.js?v=22",
   "./css/qr-stage-light.css?v=3",
   "./js/account-drawer.css?v=17",
