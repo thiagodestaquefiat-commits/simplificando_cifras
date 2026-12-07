@@ -1570,7 +1570,7 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}html{overscroll
 <script src="js/study-evidence.js?v=2"></script>
 <script src="js/context-intelligence.js?v=6"></script>
 <script src="js/event-repository.js?v=11"></script>
-<script src="js/closing-suggestions.js?v=2"></script>
+<script src="js/closing-suggestions.js?v=3"></script>
 <script src="js/event-chat-audio.js?v=7"></script>
 <script src="js/event-chat.js?v=10"></script>
 <script src="js/support-attachment.js?v=2"></script>
@@ -6623,43 +6623,29 @@ async function addSuggestedSongToEvent(eventId,songId,button){
   if(!await commitEvents(eventRepository.upsert(setlists,event).events)){button.disabled=false;return;}
   renderSetlists();if(String(currentSdId)===String(event.id))openSD(event.id);
 }
-// Sugestões para encerrar: 3 músicas da biblioteca do próprio usuário com o mesmo tema de letra
-// da última música do repertório, já levadas para o mesmo tom. Nada vai para o servidor nem para a IA.
-function eventClosingKeyLabel(key,semitones,targetKey){
-  const shifted=shiftText(String(key||''),semitones),root=value=>String(value||'').match(/^[A-G](?:#|b)?/)?.[0]||'';
-  const targetRoot=root(targetKey);
-  return targetRoot&&noteIdx(root(shifted))===noteIdx(targetRoot)?targetRoot+shifted.slice(root(shifted).length):shifted;
-}
-function eventClosingSuggestions(event,items){
-  // Tom da última música do repertório: o louvor de encerramento é oferecido nesse tom.
-  const last=items[items.length-1];if(!last||!window.closingSuggestions)return {reference:null,targetKey:'',suggestions:[]};
-  const reference=eventSongVariant(event,last,appCurrentUser.id),effective=eventModel.effectiveRepertoireItem(event,last.id,appCurrentUser.id);
-  return {reference,targetKey:effective?.effective?.key||reference?.key||'',suggestions:[]};
-}
 // Encerramento pela pregação (Thiago, 06-07/12/2026): substitui as sugestões automáticas pelo tema da última
 // música. A equipe digita o versículo, a palavra-chave ou a frase do pastor e o ROUDY procura de 3 a 5 louvores
 // nas letras da biblioteca. A busca fica só neste aparelho (nada novo no banco); a IA só acrescenta palavras.
 const eventClosingState=new Map();
 function eventClosingResults(event,items,state){
   if(!state?.query||!window.closingSuggestions)return [];
-  const {targetKey}=eventClosingSuggestions(event,items);
-  return closingSuggestions.searchByWord({query:state.query,words:state.words||[],themes:state.themes||[],candidates:musicas,targetKey,
+  return closingSuggestions.searchByWord({query:state.query,words:state.words||[],themes:state.themes||[],candidates:musicas,
     excludeIds:event.repertoire.map(item=>item.songId),excludeTitles:items.map(item=>eventSongVariant(event,item,appCurrentUser.id)?.title).filter(Boolean),limit:5});
 }
 function eventClosingSuggestionsMarkup(event,items,canShared){
   // Todos os membros podem buscar e ver as opções; só o líder (quem edita o repertório oficial) adiciona.
   if(!items.length||!window.closingSuggestions)return'';
-  const id=String(event.id),state=eventClosingState.get(id)||{query:''},{targetKey}=eventClosingSuggestions(event,items);
+  const id=String(event.id),state=eventClosingState.get(id)||{query:''};
   const results=eventClosingResults(event,items,state),value=state.draft??state.query??'';
   const status=state.status==='loading'?'Buscando os temas da palavra…':state.words?.length?`Temas: ${state.words.slice(0,6).join(' · ')}`:state.message||'';
   const empty=!state.query||results.length||state.status==='loading'||state.message?'':closingSuggestions.looksLikeReference(state.query)&&!state.words?.length
     ?'Para buscar pelo versículo é preciso internet. Sem internet, digite uma palavra da pregação (ex.: graça).'
     :`Nenhum louvor da sua biblioteca combina com “${eventEsc(state.query)}”. Tente outra palavra.`;
-  const rows=results.map(({song,semitones,matchLine})=>{
-    const key=eventClosingKeyLabel(song.key,semitones,targetKey),original=semitones&&song.key?` · original ${eventEsc(song.key)}`:'';
-    return `<article class="event-suggestion-row">${eventSongArtwork(song,'event-suggestion-artwork')}<span class="event-suggestion-copy"><strong>${eventEsc(song.title)}</strong><small>Tom ${eventEsc(key||'—')}${original}</small>${matchLine?`<small class="event-closing-match">“${eventEsc(matchLine)}”</small>`:''}</span>${canShared?`<button type="button" onclick="addClosingSuggestionToEvent(${attrJs(event.id)},${attrJs(song.id)},this)" aria-label="Adicionar ${eventEsc(song.title)} no tom ${eventEsc(key)} ao final do repertório"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v10M7 12h10"></path></svg></button>`:''}</article>`;
+  const rows=results.map(({song,matchLine})=>{
+    const key=song.key||'';
+    return `<article class="event-suggestion-row">${eventSongArtwork(song,'event-suggestion-artwork')}<span class="event-suggestion-copy"><strong>${eventEsc(song.title)}</strong><small>Tom ${eventEsc(key||'—')}</small>${matchLine?`<small class="event-closing-match">“${eventEsc(matchLine)}”</small>`:''}</span>${canShared?`<button type="button" onclick="addClosingSuggestionToEvent(${attrJs(event.id)},${attrJs(song.id)},this)" aria-label="Adicionar ${eventEsc(song.title)} ao final do repertório"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v10M7 12h10"></path></svg></button>`:''}</article>`;
   }).join('');
-  return `<section class="event-repertoire-suggestions event-closing-suggestions"><h3>Encerramento</h3><p>Digite o versículo, a palavra-chave ou a frase da pregação${targetKey?` · tom ${eventEsc(targetKey)}`:''}${canShared?'':'. Só o líder adiciona ao repertório.'}</p><form class="event-closing-search" role="search" onsubmit="event.preventDefault();searchEventClosing(${attrJs(event.id)},this)"><input id="event-closing-input" type="search" name="q" maxlength="300" enterkeyhint="search" autocomplete="off" value="${eventEsc(value)}" placeholder="Ex.: Isaías 9:6, graça, Ele é fiel" aria-label="Versículo, palavra-chave ou frase da pregação" oninput="eventClosingDraft(${attrJs(event.id)},this.value)"><button type="submit" aria-label="Buscar louvores para encerrar"${state.status==='loading'?' disabled':''}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"></circle><path d="m16 16 4.5 4.5"></path></svg></button></form>${status?`<p class="event-closing-status" role="status">${eventEsc(status)}</p>`:''}${rows?`<div>${rows}</div>`:empty?`<p class="event-closing-status">${empty}</p>`:''}</section>`;
+  return `<section class="event-repertoire-suggestions event-closing-suggestions"><h3>Encerramento</h3><p>Digite o versículo, a palavra-chave ou a frase da pregação${canShared?'':'. Só o líder adiciona ao repertório.'}</p><form class="event-closing-search" role="search" onsubmit="event.preventDefault();searchEventClosing(${attrJs(event.id)},this)"><input id="event-closing-input" type="search" name="q" maxlength="300" enterkeyhint="search" autocomplete="off" value="${eventEsc(value)}" placeholder="Ex.: Isaías 9:6, graça, Ele é fiel" aria-label="Versículo, palavra-chave ou frase da pregação" oninput="eventClosingDraft(${attrJs(event.id)},this.value)"><button type="submit" aria-label="Buscar louvores para encerrar"${state.status==='loading'?' disabled':''}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"></circle><path d="m16 16 4.5 4.5"></path></svg></button></form>${status?`<p class="event-closing-status" role="status">${eventEsc(status)}</p>`:''}${rows?`<div>${rows}</div>`:empty?`<p class="event-closing-status">${empty}</p>`:''}</section>`;
 }
 function eventClosingDraft(eventId,value){const id=String(eventId),state=eventClosingState.get(id)||{query:''};state.draft=String(value||'').slice(0,300);eventClosingState.set(id,state);}
 function rerenderEventClosing(eventId){if(String(currentSdId)===String(eventId)&&document.getElementById('view-sd')?.style.display==='flex')openSD(eventId,{preserveScroll:true,refreshChat:false});}
@@ -6692,12 +6678,11 @@ async function searchEventClosing(eventId,form){
 }
 async function addClosingSuggestionToEvent(eventId,songId,button){
   let event=findEvent(eventId);const song=musicas.find(item=>String(item.id)===String(songId)),actor=event&&eventPermissionActor(event);if(!event||!song||!eventModel.canEditShared(event,actor.id)||event.repertoire.some(item=>String(item.songId)===String(song.id)))return;
-  const items=event.repertoire.filter(item=>Boolean(eventSongSource(event,item))),{targetKey}=eventClosingSuggestions(event,items);
-  const model=songFormat.fromLegacy(song),semitones=targetKey?closingSuggestions.semitonesTo(model.originalKey,targetKey):0;
+  // Thiago, 07/12/2026: o louvor entra no tom salvo (igual ao "+ Música"), não no tom da última música.
+  // Ao sincronizar, o servidor troca para o tom do vocalista da escala quando ele já cantou essa música
+  // (histórico vocal, _adapt_vocal_keys); sem histórico, fica o tom salvo.
   button.disabled=true;
-  const copy=eventSongCopy(song,{...(song.playbackSettings||{}),semitones,capo:model.capo});
-  if(targetKey&&semitones){const label=eventClosingKeyLabel(model.originalKey,semitones,targetKey);copy.key=label;copy.originalKey=label;copy.currentKey=label;}
-  const repertoireItem={id:'rep_'+Date.now()+'_'+Math.random().toString(36).slice(2,6),songId:song.id,order:event.repertoire.length,shared:eventEditFromSong(copy),personalEdits:{}};
+  const repertoireItem={id:'rep_'+Date.now()+'_'+Math.random().toString(36).slice(2,6),songId:song.id,order:event.repertoire.length,shared:eventEditFromSong(eventSongCopy(song)),personalEdits:{}};
   event=eventModel.create({...event,repertoire:[...event.repertoire,repertoireItem],syncState:'pending',pendingShared:true});event=eventModel.withSharedChange(event,actor,'repertoire.song.added',`adicionou ${song.title} ao repertório oficial`,{songId:song.id,changeType:'SONG_ADDED',after:{repertoireItemId:repertoireItem.id,songId:song.id}});
   if(!await commitEvents(eventRepository.upsert(setlists,event).events)){button.disabled=false;return;}
   renderSetlists();if(String(currentSdId)===String(event.id))openSD(event.id);
