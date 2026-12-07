@@ -5,7 +5,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="roudy-build" content="2026-12-07-b">
+<meta name="roudy-build" content="2026-12-07-d">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>ROUDY</title>
@@ -28,12 +28,12 @@
 <link rel="stylesheet" href="js/editor/song-editor.css?v=2">
 <link rel="stylesheet" href="js/ai/ai-harmonic-summary.css?v=10">
 <link rel="stylesheet" href="js/study-metronome.css?v=3">
-<link rel="stylesheet" href="js/event-people-search.css?v=2">
+<link rel="stylesheet" href="js/event-people-search.css?v=3">
 <link rel="stylesheet" href="js/account-drawer.css?v=17">
 <link rel="stylesheet" href="js/account-tools.css?v=4">
 <link rel="stylesheet" href="js/account-profile.css?v=5">
 <link rel="stylesheet" href="js/event-member-profile.css?v=2">
-  <link rel="stylesheet" href="js/event-detail-refactor.css?v=153">
+  <link rel="stylesheet" href="js/event-detail-refactor.css?v=154">
 <link rel="stylesheet" href="css/qr-stage-light.css?v=3">
 <link rel="stylesheet" href="js/event-chat-song.css?v=8">
 <link rel="stylesheet" href="js/account-contribution.css?v=14">
@@ -1614,7 +1614,7 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}html{overscroll
 <script src="js/smart-scroll.js?v=9"></script>
 <script src="js/scroll-diagnostics.js?v=1"></script>
 <script src="js/sync-realtime.js?v=2"></script>
-<script src="js/event-collaboration-client.js?v=23"></script>
+<script src="js/event-collaboration-client.js?v=24"></script>
 <script src="js/event-share.js?v=7"></script>
 <script src="js/preparation-receipts.js?v=2"></script>
 <script src="js/contextual-copy.js?v=10"></script>
@@ -1629,7 +1629,7 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}html{overscroll
 <script src="js/summary-organizer.js?v=6"></script>
 <script src="js/ai/ai-harmonic-summary.js?v=21"></script>
 <script src="js/ai/camera-capture.js?v=6"></script>
- <script src="js/event-user-invites.js?v=14"></script>
+ <script src="js/event-user-invites.js?v=15"></script>
 <script>
 // Biblioteca de QR Code do PIX (Contribua) carrega sob demanda. O leitor de QR foi removido (18/11).
 window.roudyLoadScript=(function(){const pending={};return function(src){if(!pending[src])pending[src]=new Promise((resolve,reject)=>{const tag=document.createElement("script");tag.src=src;tag.onload=resolve;tag.onerror=()=>{delete pending[src];reject(new Error("Não foi possível carregar o leitor de QR Code."));};document.head.appendChild(tag);});return pending[src];};})();
@@ -6354,7 +6354,7 @@ function openEventInviteSheet(eventId){
   if(!eventInviteSelection||eventInviteSelection.owner!==eventInviteOwner()||eventInviteSelection.eventId!==String(eventId))eventInviteSelection={owner:eventInviteOwner(),eventId:String(eventId),role:eventInviteRoles()[0],busy:false};
   if(eventInviteSelection.busy)return;
   const layer=ensureEventActionLayer(),shareData=eventShareData(event),role=getEventInviteRole(event.id);
-layer.querySelector('.event-action-sheet').innerHTML=`<div class="event-action-handle" aria-hidden="true"></div><div class="event-invite-sheet"><section class="event-invite-preview">${roudyEventShare.cardMarkup(shareData)}</section><section class="event-invite-share"><h3>Adicionar pessoa à escala</h3><label class="event-invite-role"><span class="event-invite-role-icon" id="event-invite-role-icon" aria-hidden="true">${eventInviteRoleIcon(role)}</span><span class="event-invite-role-name" id="event-invite-role-name">${eventEsc(eventInviteRoleDisplayName(role))}</span><span class="event-invite-role-chevron" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></svg></span><select id="event-invite-role" aria-label="Convidar como" onchange="selectEventInviteRole(this.value)">${eventInviteRoles().map(value=>`<option value="${eventEsc(value)}" ${role===value?'selected':''}>${eventEsc(eventInviteRoleDisplayName(value))}</option>`).join('')}</select></label><div class="event-invite-actions"><button type="button" class="event-invite-action" onclick="openEventMemberSearch(${attrJs(event.id)})"><i><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m16 16 5 5"/></svg></i><span>Buscar</span></button><button type="button" class="event-invite-action" onclick="shareEventMemberInvitation(${attrJs(event.id)})"><i><svg viewBox="0 0 24 24"><path d="M9 15 15 9M7.5 11.5l-2 2a3.5 3.5 0 0 0 5 5l2-2M16.5 12.5l2-2a3.5 3.5 0 0 0-5-5l-2 2"/></svg></i><span>Compartilhar</span></button><button type="button" class="event-invite-action" onclick="shareEventMemberInvitation(${attrJs(event.id)})"><i><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></i><span>Mais</span></button></div><p id="event-invite-status" class="event-invite-status" role="status" aria-live="polite"></p></section></div>`;
+layer.querySelector('.event-action-sheet').innerHTML=`<div class="event-action-handle" aria-hidden="true"></div><div class="event-invite-sheet"><section class="event-invite-preview">${roudyEventShare.cardMarkup(shareData)}</section><section class="event-invite-share"><h3>Adicionar pessoa à escala</h3><span class="event-invite-role-caption" aria-hidden="true">Convidar como</span><label class="event-invite-role"><span class="event-invite-role-icon" id="event-invite-role-icon" aria-hidden="true">${eventInviteRoleIcon(role)}</span><span class="event-invite-role-name" id="event-invite-role-name">${eventEsc(eventInviteRoleDisplayName(role))}</span><span class="event-invite-role-chevron" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></svg></span><select id="event-invite-role" aria-label="Convidar como" onchange="selectEventInviteRole(this.value)">${eventInviteRoles().map(value=>`<option value="${eventEsc(value)}" ${role===value?'selected':''}>${eventEsc(eventInviteRoleDisplayName(value))}</option>`).join('')}</select></label><div class="event-invite-actions"><button type="button" class="event-invite-action" onclick="openEventMemberSearch(${attrJs(event.id)})"><i><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m16 16 5 5"/></svg></i><span>Buscar</span></button><button type="button" class="event-invite-action" onclick="shareEventMemberInvitation(${attrJs(event.id)})"><i><svg viewBox="0 0 24 24"><path d="M9 15 15 9M7.5 11.5l-2 2a3.5 3.5 0 0 0 5 5l2-2M16.5 12.5l2-2a3.5 3.5 0 0 0-5-5l-2 2"/></svg></i><span>Compartilhar</span></button><button type="button" class="event-invite-action" onclick="shareEventMemberInvitation(${attrJs(event.id)})"><i><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></i><span>Mais</span></button></div><p id="event-invite-status" class="event-invite-status" role="status" aria-live="polite"></p></section></div>`;
   requestAnimationFrame(()=>layer.classList.add('is-open'));
 }
 function openEventMemberSearch(eventId){
@@ -6404,7 +6404,7 @@ function clampEventMemberProgress(value){return Math.max(0,Math.min(1,value));}
 function eventParticipantsMarkup(event){
   const members=[...(event.members||[])].sort((a,b)=>Number(String(b.id)===String(event.leaderId))-Number(String(a.id)===String(event.leaderId)));
   const count=members.length,visibleLimit=9,remaining=Math.max(0,count-visibleLimit);
-  if(!count)return `<section class="event-participants-section" aria-labelledby="event-participants-title"><div class="event-participants-heading"><h2 id="event-participants-title">Membros participantes</h2><span>0 pessoas</span></div><div class="event-participants-stage"><div class="event-participants-empty">Nenhum membro escalado.</div><button type="button" class="event-participants-add" style="transform:translate3d(0,48px,0)" onclick="openEventMemberEditor('${eventEsc(event.id)}')" aria-label="Adicionar membro"><img class="event-participants-add-icon" src="assets/icons/icone-fone-mais.svg" alt="" aria-hidden="true"><span>Adicionar membro</span></button></div></section>`;
+  if(!count)return `<section class="event-participants-section" aria-labelledby="event-participants-title"><div class="event-participants-heading"><h2 id="event-participants-title">Membros participantes</h2><span>0 pessoas</span></div><div class="event-participants-stage"><div class="event-participants-empty">Nenhum membro escalado.</div><button type="button" class="event-participants-add" style="transform:translate3d(0,48px,0)" onclick="openEventMemberEditor('${eventEsc(event.id)}')" aria-label="Adicionar membro"><img class="event-participants-add-icon" src="assets/icons/icone-fone-mais.svg" alt="" aria-hidden="true"><span>Adicionar membro</span></button></div>${eventPendingInvitesMarkup(event)}</section>`;
   let orbitIndex=0;
   const cards=members.map((member,index)=>{
     const leader=String(member.id)===String(event.leaderId),role=String(eventMemberRole(member,event.leaderId)||'').trim(),representative=index<visibleLimit;
@@ -6413,8 +6413,37 @@ function eventParticipantsMarkup(event){
   }).join('');
   const isCurrentMember=members.some(member=>String(member.id)===String(appCurrentUser.id)),canLeave=isCurrentMember&&String(event.leaderId)!==String(appCurrentUser.id);
   const leave=canLeave?`<div class="event-leave-card"><button type="button" class="event-leave-button" onclick="leaveEvent('${eventEsc(event.id)}',this)">Sair da escala</button></div>`:'';
-  return `<section class="event-participants-section${count===1?' is-single':''}" aria-labelledby="event-participants-title" data-member-count="${count}"><div class="event-participants-heading"><h2 id="event-participants-title">Membros participantes</h2><span>${count} ${count===1?'pessoa':'pessoas'}</span></div><div class="event-participants-stage"><ul class="event-participants-list" aria-label="${count} ${count===1?'participante':'participantes'}">${cards}</ul>${remaining?`<span class="event-participants-remaining" aria-label="Mais ${remaining} participantes">+${remaining}</span>`:''}<button type="button" class="event-participants-add" onclick="openEventMemberEditor('${eventEsc(event.id)}')" aria-label="Adicionar membro"><img class="event-participants-add-icon" src="assets/icons/icone-fone-mais.svg" alt="" aria-hidden="true"><span>Adicionar membro</span></button></div>${leave}</section>`;
+  return `<section class="event-participants-section${count===1?' is-single':''}" aria-labelledby="event-participants-title" data-member-count="${count}"><div class="event-participants-heading"><h2 id="event-participants-title">Membros participantes</h2><span>${count} ${count===1?'pessoa':'pessoas'}</span></div><div class="event-participants-stage"><ul class="event-participants-list" aria-label="${count} ${count===1?'participante':'participantes'}">${cards}</ul>${remaining?`<span class="event-participants-remaining" aria-label="Mais ${remaining} participantes">+${remaining}</span>`:''}<button type="button" class="event-participants-add" onclick="openEventMemberEditor('${eventEsc(event.id)}')" aria-label="Adicionar membro"><img class="event-participants-add-icon" src="assets/icons/icone-fone-mais.svg" alt="" aria-hidden="true"><span>Adicionar membro</span></button></div>${eventPendingInvitesMarkup(event)}${leave}</section>`;
 }
+// Convites enviados pelo líder que ainda não foram aceitos: aparecem como "Aguardando resposta",
+// num bloco separado da órbita de membros (não interfere nas animações). Falha em silêncio.
+const eventPendingInvites=new Map();
+const EVENT_PENDING_INVITES_TTL_MS=30000;
+function eventPendingInvitesAllowed(event){return Boolean(event&&currentAuthState.authenticated&&event.remoteVersion!=null&&String(event.leaderId)===String(appCurrentUser.id)&&eventCollaboration?.listEventInvitations);}
+function eventPendingInvitesRows(event){
+  const cached=eventPendingInvites.get(String(event.id));
+  if(!eventPendingInvitesAllowed(event)||!cached||cached.owner!==appCurrentUser.id||!cached.list.length)return '';
+  const rows=cached.list.map(item=>{const role=item.role?eventInviteRoleDisplayName(item.role):'';const avatar=item.avatarUrl?`<img src="${eventEsc(item.avatarUrl)}" alt="" loading="lazy">`:eventEsc(String(item.name||'?').trim().charAt(0).toLocaleUpperCase('pt-BR'));return `<li class="event-pending-invite"><span class="event-pending-invite-avatar${item.avatarUrl?'':' roudy-avatar-fallback '+eventAvatarPaletteClass(item.userId||item.name)}" aria-hidden="true">${avatar}</span><span class="event-pending-invite-copy"><span class="event-pending-invite-name">${eventEsc(item.name||'Integrante')}</span>${role?`<span class="event-pending-invite-role">${eventEsc(role)}</span>`:''}</span><span class="event-pending-invite-status">Aguardando</span></li>`;}).join('');
+  return `<h3 class="event-pending-invites-title">Aguardando resposta</h3><ul class="event-pending-invites-list">${rows}</ul>`;
+}
+function eventPendingInvitesMarkup(event){return `<div class="event-pending-invites" data-event-pending="${eventEsc(event.id)}">${eventPendingInvitesRows(event)}</div>`;}
+async function refreshEventPendingInvites(event,force=false){
+  if(!eventPendingInvitesAllowed(event))return;
+  const key=String(event.id),owner=appCurrentUser.id,cached=eventPendingInvites.get(key);
+  if(!force&&cached&&cached.owner===owner&&(cached.loading||Date.now()-cached.at<EVENT_PENDING_INVITES_TTL_MS))return;
+  eventPendingInvites.set(key,{...(cached&&cached.owner===owner?cached:{list:[]}),owner,at:cached?.at||0,loading:true});
+  let list=null;
+  try{const body=await eventCollaboration.listEventInvitations(key);list=Array.isArray(body?.invitations)?body.invitations:[];}catch(_){list=null;}
+  if(owner!==appCurrentUser.id)return;
+  const previous=eventPendingInvites.get(key);
+  if(list==null){eventPendingInvites.set(key,{...previous,loading:false,at:Date.now()});return;}
+  const changed=JSON.stringify(previous?.list||[])!==JSON.stringify(list);
+  eventPendingInvites.set(key,{owner,list,at:Date.now(),loading:false});
+  if(!changed)return;
+  const latest=findEvent(key),slot=document.querySelector(`#view-sd .event-pending-invites[data-event-pending="${CSS.escape(key)}"]`);
+  if(latest&&slot)slot.innerHTML=eventPendingInvitesRows(latest);
+}
+window.addEventListener('roudy-event-invited',eventData=>{const key=String(eventData?.detail?.eventId||'');if(!key)return;const event=findEvent(key);if(event)refreshEventPendingInvites(event,true);});
 function setupEventParticipantsMorph(){
   cleanupEventParticipantsMorph();
   const view=document.getElementById('view-sd'),section=view?.querySelector('.event-participants-section'),stage=section?.querySelector('.event-participants-stage');
@@ -6828,6 +6857,7 @@ function openSD(id,options={}){
   renderEventNoticeButton(event);
   eventView.style.display='flex';eventView.style.zIndex='15';if(preservedScroll!=null)eventView.scrollTop=preservedScroll;
   requestAnimationFrame(()=>{setupEventDetailHeaderMotion();setupEventParticipantsMorph();});
+  refreshEventPendingInvites(event);
 }
 
 function openEventLeadershipTransfer(eventId){

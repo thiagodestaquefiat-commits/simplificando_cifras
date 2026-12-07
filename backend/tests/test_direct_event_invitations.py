@@ -123,3 +123,18 @@ def test_direct_invitation_to_band_is_member_only(client, app):
     with app.app_context():
         member = BandMember.query.filter_by(band_id="band-team", user_id="member-user").one()
         assert member.access_role == "member"
+
+
+def test_leader_sees_pending_invitations_until_answered(client, app):
+    """Thiago, 07/12/2026: o líder convidava e não via quem estava aguardando resposta."""
+    setup(client, app)
+    url = BASE + "/events/event-sunday/direct-invitations"
+    assert client.get(url, headers=auth("signed-leader-user")).get_json()["invitations"] == []
+    created = invite(client, role="Baixo")
+    assert created.status_code == 201
+    pending = client.get(url, headers=auth("signed-leader-user")).get_json()["invitations"]
+    assert [(item["userId"], item["role"]) for item in pending] == [("member-user", "Baixo")]
+    assert set(pending[0]) == {"id", "userId", "name", "avatarUrl", "role", "expiresAt"}
+    assert client.get(url, headers=auth("signed-outsider")).status_code == 403
+    assert reply(client, created.get_json()["id"]).status_code == 200
+    assert client.get(url, headers=auth("signed-leader-user")).get_json()["invitations"] == []

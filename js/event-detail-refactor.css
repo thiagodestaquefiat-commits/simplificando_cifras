@@ -501,3 +501,15 @@
 .event-closing-status{margin:0 0 6px;color:var(--text-secondary);font-size:11px}
 .event-suggestion-copy small.event-closing-match{margin-top:3px;font-style:italic}
 .event-closing-search input:focus,.event-closing-search input:focus-visible{outline:none;box-shadow:none}
+.event-invite-share .event-invite-role-caption{display:block;margin:12px 0 -6px;color:var(--text-secondary,#a1a1aa);font-size:13px;font-weight:600;letter-spacing:.01em}
+.event-pending-invites:empty{display:none}
+.event-pending-invites{margin:18px 0 4px}
+.event-pending-invites-title{margin:0 0 8px;color:#a1a1aa;font-size:13px;font-weight:600;letter-spacing:.02em}
+.event-pending-invites-list{display:flex;flex-direction:column;gap:8px;margin:0;padding:0;list-style:none}
+.event-pending-invite{display:flex;align-items:center;gap:12px;min-height:52px;padding:8px 12px;border-radius:12px;background:#17181a}
+.event-pending-invite-avatar{display:grid;flex:0 0 36px;width:36px;height:36px;place-items:center;overflow:hidden;border-radius:50%;color:#fff;font-size:14px;font-weight:700;opacity:.75}
+.event-pending-invite-avatar img{width:100%;height:100%;object-fit:cover}
+.event-pending-invite-copy{display:flex;flex:1;min-width:0;flex-direction:column}
+.event-pending-invite-name{overflow:hidden;color:#f3f4f6;font-size:15px;font-weight:600;text-overflow:ellipsis;white-space:nowrap}
+.event-pending-invite-role{color:#a1a1aa;font-size:13px}
+.event-pending-invite-status{flex:0 0 auto;padding:4px 10px;border-radius:999px;background:rgba(250,204,21,.12);color:#facc15;font-size:12px;font-weight:600}

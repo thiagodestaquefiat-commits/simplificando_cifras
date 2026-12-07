@@ -309,7 +309,12 @@
     return result;
   }
   const searchUsers = (query, offset=0, role='') => invitationRequest('/directory/users?q='+encodeURIComponent(query)+'&offset='+encodeURIComponent(offset)+(role?'&role='+encodeURIComponent(role):''));
-  const inviteUser = (eventId,userId,role) => invitationRequest('/events/'+encodeURIComponent(eventId)+'/direct-invitations',{method:'POST',body:JSON.stringify({userId,role})});
+  async function inviteUser(eventId,userId,role){
+    const body=await invitationRequest('/events/'+encodeURIComponent(eventId)+'/direct-invitations',{method:'POST',body:JSON.stringify({userId,role})});
+    try{global.dispatchEvent?.(new CustomEvent('roudy-event-invited',{detail:{eventId:String(eventId)}}));}catch(_){}
+    return body;
+  }
+  const listEventInvitations = eventId => invitationRequest('/events/'+encodeURIComponent(eventId)+'/direct-invitations');
   const listInvitations = () => invitationRequest('/direct-invitations');
   const getUsername = () => invitationRequest('/me/username');
   const checkUsername = username => invitationRequest('/usernames/availability?username='+encodeURIComponent(username));
@@ -470,5 +475,5 @@
     return global.appAuth && global.appAuth.getAccessToken && global.appAuth.getAccessToken() || readIdentity() && readIdentity().accessToken || null;
   }
 
-  global.eventCollaboration = Object.freeze({ identityKey: IDENTITY_KEY, personalQueueKey: PERSONAL_QUEUE_KEY, deleteQueueKey: DELETE_QUEUE_KEY, readIdentity, ensureLocalIdentity, ensureRegistered, listEvents, getEvent, getEventVersion, saveSharedEvent, createInvitation, acceptInvitation, searchUsers, inviteUser, listInvitations, respondInvitation, getUsername, checkUsername, claimUsername, transferLeadership, saveSharedItem, savePersonalItem, clearPersonalItem, markSongAsReviewed, listContextAcknowledgements, acknowledgeContextAction, queuePersonalOperation, readPersonalQueue, flushPersonalQueue, deleteEvent, leaveEvent, queueEventDeletion, flushEventDeletionQueue, toRemotePayload, fromRemote, toRemoteSongId, fromRemoteSongId, currentAccessToken, CollaborationError });
+  global.eventCollaboration = Object.freeze({ identityKey: IDENTITY_KEY, personalQueueKey: PERSONAL_QUEUE_KEY, deleteQueueKey: DELETE_QUEUE_KEY, readIdentity, ensureLocalIdentity, ensureRegistered, listEvents, getEvent, getEventVersion, saveSharedEvent, createInvitation, acceptInvitation, searchUsers, inviteUser, listInvitations, listEventInvitations, respondInvitation, getUsername, checkUsername, claimUsername, transferLeadership, saveSharedItem, savePersonalItem, clearPersonalItem, markSongAsReviewed, listContextAcknowledgements, acknowledgeContextAction, queuePersonalOperation, readPersonalQueue, flushPersonalQueue, deleteEvent, leaveEvent, queueEventDeletion, flushEventDeletionQueue, toRemotePayload, fromRemote, toRemoteSongId, fromRemoteSongId, currentAccessToken, CollaborationError });
 })(window);
