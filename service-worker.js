@@ -2,7 +2,7 @@ const NAVIGATION_TIMEOUT_MS = 3000;
 // MANUTENÇÃO: Cache dos arquivos do PWA: instalação, troca de versão e atendimento offline.
 // MANUTENÇÃO: Não é o banco da playlist; mudanças de cache não devem apagar dados pessoais.
 // MANUTENÇÃO: Atualize a versão e os recursos necessários quando mudar arquivos carregados pela interface.
-const CACHE_NAME = "simplificando-cifras-v963-build-07c";
+const CACHE_NAME = "simplificando-cifras-v964-build-07d";
 const APP_CACHE_PREFIX = "simplificando-cifras-v";
 // Compatibility marker: simplificando-cifras-v645-seletor-artes-evento
 // Compatibility marker: simplificando-cifras-v630-biblioteca-compacta
@@ -98,7 +98,7 @@ const ASSETS = [
   "./js/personal-playlist-sync.js?v=7",
   "./js/playlist-invites.js?v=9",
   "./js/event-model.js?v=10",
-  "./js/event-user-invites.js?v=14",
+  "./js/event-user-invites.js?v=15",
   "./js/event-collaboration-client.js?v=24",
   "./js/app-auth.js?v=22",
   "./css/qr-stage-light.css?v=3",
@@ -160,7 +160,7 @@ const ASSETS = [
   "./js/vendor/qrcode.min.js?v=1",
   "./js/profile-username.js?v=4",
   "./js/event-user-invites.css?v=3",
-  "./js/event-people-search.css?v=2",
+  "./js/event-people-search.css?v=3",
   "./js/event-member-profile.css?v=2",
   "./assets/chat-cables-background.png",
   "./js/ui-i18n.js?v=17",
