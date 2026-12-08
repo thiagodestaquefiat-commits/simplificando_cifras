@@ -40,3 +40,11 @@ assert.doesNotMatch(html.slice(0, html.indexOf('function toggleNotificationSetti
 const logout = html.slice(html.indexOf('async function logoutAppAccount'), html.indexOf('async function logoutAppAccount') + 4000);
 assert.ok(logout.indexOf('forgetDevice') > -1 && logout.indexOf('forgetDevice') < logout.indexOf('appAuth.signOut();}catch(error)'), 'sai da conta depois de desassociar o celular');
 console.log('push-notifications ok');
+
+// O caminho real das pessoas é o menu lateral (foto › Configurações e privacidade).
+{
+  const drawerList = html.slice(html.indexOf('function openAccountDrawerSettings'), html.indexOf('function openAccountDrawerSettings') + 6000);
+  assert.match(drawerList, /onclick="openAccountDrawerNotificationSettings\(\)"/, 'Notificações aparece no menu lateral');
+  assert.match(html, /function openAccountDrawerNotificationSettings\(\)/);
+  console.log('push-notifications menu lateral ok');
+}
