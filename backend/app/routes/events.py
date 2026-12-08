@@ -45,6 +45,12 @@ from ..services.preparation_receipts import (
 
 
 blueprint = Blueprint("events", __name__, url_prefix="/api/collaboration")
+
+
+@blueprint.after_request
+def _send_push_notifications(response):
+    from ..services.push_notifications import flush_request_queue
+    return flush_request_queue(response)
 AUDIT_ONLY_PREFIX = "audit."
 MEMBERSHIP_NOTICE_BOUNDARY = "audit.event.member.notice_boundary"
 
@@ -209,6 +215,9 @@ def _leader(event: Event, user_id: str) -> EventMember:
 def _change(event: Event, kind: str, summary: str, *, song_id: str | None = None,
             change_type: str | None = None, before=None, after=None,
             affected_users: list[str] | None = None, audit_only=False) -> None:
+    if not audit_only:
+        from ..services.push_notifications import queue_event_change
+        queue_event_change(event, kind, summary, affected_users)
     db.session.add(EventChange(
         id=str(uuid.uuid4()),
         event_id=event.id,
@@ -1241,6 +1250,8 @@ def create_direct_invitation(event_id):
     invitation.expires_at = now + timedelta(days=7)
     invitation.responded_at = None
     db.session.commit()
+    from ..services.push_notifications import queue_invitation
+    queue_invitation(event, target_id, role)
     return jsonify(_direct_invitation_json(invitation, event)), 201
 
 

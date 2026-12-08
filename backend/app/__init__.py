@@ -85,7 +85,7 @@ def create_app(config_object: type[Config] | Config = Config) -> Flask:
     @app.get("/health")
     def health():
         return jsonify({"status": "ok", "scraperApiConfigured": bool(app.config.get("SCRAPER_API_KEY")),
-                        "deepseekConfigured": bool(app.config.get("DEEPSEEK_API_KEY")),
+                        "deepseekConfigured": bool(app.config.get("DEEPSEEK_API_KEY")), "push": True,
                         "appVersion": "v169-resumo-por-voltas"})
 
     from .routes.events import blueprint as events_blueprint
@@ -105,6 +105,7 @@ def create_app(config_object: type[Config] | Config = Config) -> Flask:
     from .routes.bug_reports import blueprint as bug_reports_blueprint
     from .routes.account import blueprint as account_blueprint
     from .routes.closing_themes import blueprint as closing_themes_blueprint
+    from .routes.push import blueprint as push_blueprint
     from .routes.resumo_harmonico import blueprint
 
     app.register_blueprint(blueprint)
@@ -125,6 +126,7 @@ def create_app(config_object: type[Config] | Config = Config) -> Flask:
     app.register_blueprint(profile_cover_blueprint)
     app.register_blueprint(event_audio_blueprint)
     app.register_blueprint(bug_reports_blueprint)
+    app.register_blueprint(push_blueprint)
     with app.app_context():
         from .services.song_metadata_migration import register_maintenance, start_background_repair
         # Cria tabelas ausentes e aplica somente extensões aditivas conhecidas.

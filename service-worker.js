@@ -2,7 +2,7 @@ const NAVIGATION_TIMEOUT_MS = 3000;
 // MANUTENÇÃO: Cache dos arquivos do PWA: instalação, troca de versão e atendimento offline.
 // MANUTENÇÃO: Não é o banco da playlist; mudanças de cache não devem apagar dados pessoais.
 // MANUTENÇÃO: Atualize a versão e os recursos necessários quando mudar arquivos carregados pela interface.
-const CACHE_NAME = "simplificando-cifras-v965-escalas-partituras";
+const CACHE_NAME = "simplificando-cifras-v966-notificacoes-push";
 const APP_CACHE_PREFIX = "simplificando-cifras-v";
 // Compatibility marker: simplificando-cifras-v645-seletor-artes-evento
 // Compatibility marker: simplificando-cifras-v630-biblioteca-compacta
@@ -99,7 +99,8 @@ const ASSETS = [
   "./js/playlist-invites.js?v=9",
   "./js/event-model.js?v=11",
   "./js/event-user-invites.js?v=16",
-  "./js/event-collaboration-client.js?v=24",
+  "./js/event-collaboration-client.js?v=25",
+  "./js/push-notifications.js?v=1",
   "./js/app-auth.js?v=22",
   "./css/qr-stage-light.css?v=3",
   "./js/account-drawer.css?v=17",
@@ -317,3 +318,59 @@ self.addEventListener("fetch", (event) => {
   );
 });
 
+
+// ── Notificações push (escalas e convites) ─────────────────────────────────
+// MANUTENÇÃO: O contador do ícone fica num cache próprio (fora do prefixo do app), zerado quando o ROUDY abre.
+const PUSH_BADGE_CACHE = "roudy-push-badge";
+const PUSH_BADGE_URL = "./__roudy-badge-count";
+
+async function pushBadgeCount(change) {
+  try {
+    const cache = await caches.open(PUSH_BADGE_CACHE);
+    const stored = await cache.match(PUSH_BADGE_URL);
+    const current = stored ? Number(await stored.text()) || 0 : 0;
+    const next = change === "clear" ? 0 : Math.min(99, current + 1);
+    await cache.put(PUSH_BADGE_URL, new Response(String(next)));
+    if (self.navigator && self.navigator.setAppBadge) {
+      if (next) await self.navigator.setAppBadge(next); else await self.navigator.clearAppBadge();
+    }
+  } catch (_error) { /* contador é opcional */ }
+}
+
+self.addEventListener("push", (event) => {
+  let data = {};
+  try { data = event.data ? event.data.json() : {}; } catch (_error) { data = { body: event.data && event.data.text() }; }
+  const title = String(data.title || "ROUDY").slice(0, 120);
+  const url = typeof data.url === "string" && data.url.startsWith("./") ? data.url : "./";
+  // iPhone exige mostrar a notificação sempre que o push chega.
+  event.waitUntil(Promise.all([
+    self.registration.showNotification(title, {
+      body: String(data.body || "Há novidades na sua escala.").slice(0, 240),
+      icon: "assets/icons/roudy-icon-v4-192.png",
+      badge: "assets/icons/roudy-icon-v4-maskable-192.png",
+      tag: data.tag ? String(data.tag).slice(0, 80) : undefined,
+      renotify: Boolean(data.tag),
+      data: { url }
+    }),
+    pushBadgeCount("add")
+  ]));
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const url = new URL((event.notification.data && event.notification.data.url) || "./", self.registration.scope).href;
+  event.waitUntil((async () => {
+    await pushBadgeCount("clear");
+    const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    const open = windows.find(client => client.url.startsWith(self.registration.scope));
+    if (open) {
+      open.postMessage({ type: "roudy-open", url });
+      return open.focus();
+    }
+    return self.clients.openWindow(url);
+  })());
+});
+
+self.addEventListener("message", (event) => {
+  if (event.data && event.data.type === "roudy-clear-badge") event.waitUntil(pushBadgeCount("clear"));
+});

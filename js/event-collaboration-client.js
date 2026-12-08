@@ -314,6 +314,9 @@
     try{global.dispatchEvent?.(new CustomEvent('roudy-event-invited',{detail:{eventId:String(eventId)}}));}catch(_){}
     return body;
   }
+  const pushPublicKey = () => invitationRequest('/push/public-key');
+  const savePushSubscription = subscription => invitationRequest('/push/subscriptions',{method:'POST',body:JSON.stringify(subscription)});
+  const removePushSubscription = endpoint => invitationRequest('/push/subscriptions',{method:'DELETE',body:JSON.stringify({endpoint})});
   const listEventInvitations = eventId => invitationRequest('/events/'+encodeURIComponent(eventId)+'/direct-invitations');
   const listInvitations = () => invitationRequest('/direct-invitations');
   const getUsername = () => invitationRequest('/me/username');
@@ -475,5 +478,5 @@
     return global.appAuth && global.appAuth.getAccessToken && global.appAuth.getAccessToken() || readIdentity() && readIdentity().accessToken || null;
   }
 
-  global.eventCollaboration = Object.freeze({ identityKey: IDENTITY_KEY, personalQueueKey: PERSONAL_QUEUE_KEY, deleteQueueKey: DELETE_QUEUE_KEY, readIdentity, ensureLocalIdentity, ensureRegistered, listEvents, getEvent, getEventVersion, saveSharedEvent, createInvitation, acceptInvitation, searchUsers, inviteUser, listInvitations, listEventInvitations, respondInvitation, getUsername, checkUsername, claimUsername, transferLeadership, saveSharedItem, savePersonalItem, clearPersonalItem, markSongAsReviewed, listContextAcknowledgements, acknowledgeContextAction, queuePersonalOperation, readPersonalQueue, flushPersonalQueue, deleteEvent, leaveEvent, queueEventDeletion, flushEventDeletionQueue, toRemotePayload, fromRemote, toRemoteSongId, fromRemoteSongId, currentAccessToken, CollaborationError });
+  global.eventCollaboration = Object.freeze({ identityKey: IDENTITY_KEY, personalQueueKey: PERSONAL_QUEUE_KEY, deleteQueueKey: DELETE_QUEUE_KEY, readIdentity, ensureLocalIdentity, ensureRegistered, listEvents, getEvent, getEventVersion, saveSharedEvent, createInvitation, acceptInvitation, searchUsers, inviteUser, listInvitations, listEventInvitations, pushPublicKey, savePushSubscription, removePushSubscription, respondInvitation, getUsername, checkUsername, claimUsername, transferLeadership, saveSharedItem, savePersonalItem, clearPersonalItem, markSongAsReviewed, listContextAcknowledgements, acknowledgeContextAction, queuePersonalOperation, readPersonalQueue, flushPersonalQueue, deleteEvent, leaveEvent, queueEventDeletion, flushEventDeletionQueue, toRemotePayload, fromRemote, toRemoteSongId, fromRemoteSongId, currentAccessToken, CollaborationError });
 })(window);
