@@ -6,9 +6,9 @@ index 1a07acd..2c2e496 100644
  <link rel="stylesheet" href="js/account-tools.css?v=4">
  <link rel="stylesheet" href="js/account-profile.css?v=5">
  <link rel="stylesheet" href="js/event-member-profile.css?v=2">
--  <link rel="stylesheet" href="js/event-detail-refactor.css?v=152">
+-  <link rel="stylesheet" href="js/event-detail-refactor.css?v=154">
 -<link rel="stylesheet" href="css/qr-stage-light.css?v=3">
-+  <link rel="stylesheet" href="js/event-detail-refactor.css?v=153">
++  <link rel="stylesheet" href="js/event-detail-refactor.css?v=155">
 +<link rel="stylesheet" href="css/qr-stage-light.css?v=2">
  <link rel="stylesheet" href="js/event-chat-song.css?v=8">
  <link rel="stylesheet" href="js/account-contribution.css?v=14">
@@ -62,7 +62,7 @@ index 1a07acd..2c2e496 100644
 @@ -1373,6 +1380,7 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}html{overscroll
          <button type="button" class="study-song-skip" id="btn-next-song" onclick="navigateSong(1)" aria-label="Próxima música" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 5.2 15.5 12l-11 6.8V5.2Z"/><rect x="17" y="5" width="3" height="14" rx=".7"/></svg></button>
        </div>
-       <button class="study-stage-button" id="btn-palco" type="button" onclick="toggleStageModeBtn()" aria-label="Abrir Modo Palco" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg><span>Palco</span></button>
+       <button class="study-stage-button" id="btn-palco" type="button" onclick="toggleStageModeBtn()" aria-label="Abrir Ao Vivo" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg><span>Ao Vivo</span></button>
 +      <button class="app-assistant-launch" id="song-assistant-launch" data-assistant-launch type="button" onclick="roudyAssistant.listen()" aria-label="Falar com o assistente Roudy" aria-pressed="false" title="Falar com o Roudy"><img src="assets/icons/roudy-assistant-headphones.svg?v=1" alt="" aria-hidden="true"></button>
    <span class="detail-key-badge" id="detail-key" hidden></span>
      </div>
@@ -90,12 +90,13 @@ index 1a07acd..2c2e496 100644
 +  if(document.readyState==='complete')start();else window.addEventListener('load',start,{once:true});
 +})();
  </script>
-  <script src="js/notification-center.js?v=9"></script>
- <script src="js/user-playlists.js?v=10"></script>
-@@ -3465,6 +3491,7 @@ function closeDetail(){
+  <script src="js/notification-center.js?v=10"></script>
+ <script src="js/user-playlists.js?v=11"></script>
+@@ -3465,7 +3491,8 @@ function closeDetail(){
    studyMetronome.stop();
    youtubePlayerUI.hide();navigationContext.clear();currentDetailSongOverride=null;updatePlaylistNavigation();
    const vd=document.getElementById('view-detail');vd.style.display='none';vd.style.zIndex='10';
+   sheetMusic.releasePdf();
 +  window.roudyAssistant?.updateLaunchVisibility();
    document.getElementById('event-chat-fab').hidden=document.getElementById('view-sd').style.display!=='flex';
  }
@@ -172,8 +173,8 @@ index 003acec..9f5da97 100644
  // MANUTENÇÃO: Cache dos arquivos do PWA: instalação, troca de versão e atendimento offline.
  // MANUTENÇÃO: Não é o banco da playlist; mudanças de cache não devem apagar dados pessoais.
  // MANUTENÇÃO: Atualize a versão e os recursos necessários quando mudar arquivos carregados pela interface.
--const CACHE_NAME = "simplificando-cifras-v954-pr140-dica-navegacao";
-+const CACHE_NAME = "simplificando-cifras-v955-voz-restaurada";
+-const CACHE_NAME = "simplificando-cifras-v965-escalas-partituras";
++const CACHE_NAME = "simplificando-cifras-v966-voz-restaurada";
  const APP_CACHE_PREFIX = "simplificando-cifras-v";
  // Compatibility marker: simplificando-cifras-v645-seletor-artes-evento
  // Compatibility marker: simplificando-cifras-v630-biblioteca-compacta
@@ -181,8 +182,8 @@ index 003acec..9f5da97 100644
    "./js/context-card-reveal.js?v=1",
    "./js/context-card-presentation.js?v=1",
    "./css/event-share-variants.css?v=7",
--  "./js/event-detail-refactor.css?v=152",
-+  "./js/event-detail-refactor.css?v=153",
+-  "./js/event-detail-refactor.css?v=154",
++  "./js/event-detail-refactor.css?v=155",
    "./assets/chat-wallpaper-roudy-revised.svg",
    "./assets/icons/roudy-rd-premium.svg",
    "./assets/chat-wallpaper-roudy-art.svg",
@@ -194,10 +195,10 @@ index 003acec..9f5da97 100644
 +  "./css/search-menu.css?v=99",
    "./css/stage-mode-reference.css?v=20",
    "./css/song-section-heading.css?v=1",
-   "./js/search-menu.js?v=98",
+   "./js/search-menu.js?v=99",
 @@ -89,12 +89,21 @@ const ASSETS = [
-   "./js/event-user-invites.js?v=12",
-   "./js/event-collaboration-client.js?v=21",
+   "./js/event-user-invites.js?v=16",
+   "./js/event-collaboration-client.js?v=24",
    "./js/app-auth.js?v=22",
 -  "./css/qr-stage-light.css?v=3",
 +  "./css/qr-stage-light.css?v=2",
@@ -232,11 +233,11 @@ index 003acec..9f5da97 100644
 @@ -120,6 +130,8 @@ const ASSETS = [
    "./js/editor/song-format.js?v=20",
    "./js/event-repository.js?v=11",
-   "./js/closing-suggestions.js?v=1",
+   "./js/closing-suggestions.js?v=5",
 +  "./js/assistant-intent-catalog.js?v=1",
 +  "./js/assistant-intent-client.js?v=1",
    "./index.html",
-   "./js/contextual-copy.js?v=9",
+   "./js/contextual-copy.js?v=10",
    "./assets/search/musicas-album.svg",
 @@ -132,7 +144,7 @@ const ASSETS = [
    "./js/account-tools.css?v=4",
@@ -421,7 +422,7 @@ index b6b7b49..bf7c2a0 100644
      from .routes.auth import blueprint as auth_blueprint
      from .routes.bands import blueprint as bands_blueprint
 @@ -109,6 +110,7 @@ def create_app(config_object: type[Config] | Config = Config) -> Flask:
-     app.register_blueprint(blueprint)
+     app.register_blueprint(closing_themes_blueprint)
      app.register_blueprint(events_blueprint)
      app.register_blueprint(account_blueprint)
 +    app.register_blueprint(assistant_blueprint)

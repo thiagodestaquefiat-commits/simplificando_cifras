@@ -58,8 +58,9 @@ assert.doesNotMatch(serviceWorker, /js\/(?:app-assistant|assistant-[\w-]+)\.js/)
 assert.match(serviceWorker, /js\/song-repository\.js\?v=\d+/);
 assert.match(serviceWorker, /js\/library-sync\.js\?v=\d+/);
 assert.match(serviceWorker, /js\/import-library\.js\?v=3/);
-assert.match(indexHtml, /js\/ai\/api-config\.js\?v=8/);
-assert.match(serviceWorker, /js\/ai\/api-config\.js\?v=8/);
+const apiConfigAsset = indexHtml.match(/js\/ai\/api-config\.js\?v=\d+/)?.[0];
+assert.ok(apiConfigAsset, 'configuração da API versionada');
+assert.ok(serviceWorker.includes('./' + apiConfigAsset), 'configuração atual da API incluída no cache');
 for (const script of ["youtube-api", "youtube-song-linker", "youtube-player", "youtube-player-ui", "youtube-ui"]) {
   const asset=indexHtml.match(new RegExp(`js/${script}\\.js\\?v=\\d+`))?.[0];
   assert.ok(asset,`${script}: recurso versionado`);

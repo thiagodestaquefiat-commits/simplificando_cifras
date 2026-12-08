@@ -19,7 +19,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),os=require('nod
     Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async value=>{window.__copied.push(value);}}});
     openEventInviteSheet('role-event');
    });
-   const select=page.getByRole('combobox',{name:'Convidar como',exact:true});
+   const select=page.locator('#event-action-layer').getByRole('combobox',{name:'Convidar como',exact:true});
    assert.equal(await select.inputValue(),'Vocal');
    const roles=await select.locator('option').evaluateAll(nodes=>nodes.map(n=>n.value));
    assert.deepEqual(roles,['Vocal','Backing Vocal','Guitarra','Violão','Baixo','Bateria','Teclado','Ukulele','Violino']);
@@ -43,7 +43,10 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),os=require('nod
    await page.evaluate(()=>{eventUserInvites.closeSearchSheet();openEventInviteSheet('role-event');});
    assert.equal(await select.inputValue(),'Guitarra','função permanece ao retornar à tela');
    for(const role of roles){
+    await page.waitForSelector('#event-action-layer.is-open');
+    const linkCount=await page.evaluate(()=>window.__links.length);
     await select.selectOption(role);await page.getByRole('button',{name:'Compartilhar',exact:true}).click();
+    await page.waitForFunction(count=>window.__links.length===count+1,linkCount);
     await page.waitForFunction(()=>!document.getElementById('event-action-layer').classList.contains('is-open'));
     assert.equal(await page.evaluate(()=>window.__links.at(-1)[2]),role);
     assert.match(await page.evaluate(()=>window.__shares.at(-1).url),/#convite=[A-Za-z0-9_-]+$/);

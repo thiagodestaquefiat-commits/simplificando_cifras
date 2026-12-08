@@ -11,7 +11,20 @@
   let sheetOpenGeneration=0;
   let sheetRole='Outra';
   function message(error){return error?.status===404?'Esta função ainda precisa ser disponibilizada no servidor.':error?.message||'Não foi possível carregar agora.';}
-  function avatar(user){const url=String(user.avatarUrl||'');return url.startsWith('https://')?`<img src="${esc(url)}" alt="" referrerpolicy="no-referrer">`:`<span aria-hidden="true">${esc(user.name?.trim().slice(0,1)||'?')}</span>`;}
+  function avatar(user){
+    const url=String(user.avatarUrl||''),initial=esc(Array.from(String(user.name||'').trim())[0]||'?');
+    if(url.startsWith('https://')||/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(url)){
+      return `<img src="${esc(url)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" data-invite-avatar-initial="${initial}">`;
+    }
+    return `<span aria-hidden="true">${initial}</span>`;
+  }
+  document.addEventListener('error',event=>{
+    const photo=event.target;
+    if(!photo.matches?.('img[data-invite-avatar-initial]'))return;
+    const initial=document.createElement('span');initial.setAttribute('aria-hidden','true');
+    initial.textContent=photo.dataset.inviteAvatarInitial;
+    photo.replaceWith(initial);
+  },true);
   function openEditor(){
     if(!owner()){global.showToast('Entre com sua conta para convidar integrantes.');return;}
     const host=document.querySelector('.event-add-member');if(!host)return;

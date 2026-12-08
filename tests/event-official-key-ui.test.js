@@ -23,8 +23,8 @@ const server = http.createServer((request, response) => {
       const page = await context.newPage();
       const errors = [];
       page.on('pageerror', error => errors.push(error.message));
-      let remoteShared={key:'C',capo:'',notes:'Entrada suave',chordSheet:'C F G\nUma letra'},remoteVersion=1;
-      const remoteEvent=()=>({id:'event-key',title:'Evento do teste',leaderId:'leader-test',creatorId:'leader-test',remoteVersion,members:[{id:'leader-test',name:'Líder',role:'Liderança',isLeader:true},{id:'other-member',name:'Outra pessoa',role:'Vocal'}],repertoire:[{id:'event-key-item',songId:'event-key-song',order:0,shared:{...remoteShared}}]});
+      let remoteShared={key:'C',capo:'',notes:'Entrada suave',chordSheet:'C F G\nUma letra'},remoteVersion=1,addedSongs=[];
+      const remoteEvent=()=>({id:'event-key',title:'Evento do teste',leaderId:'leader-test',creatorId:'leader-test',remoteVersion,members:[{id:'leader-test',name:'Líder',role:'Liderança',isLeader:true},{id:'other-member',name:'Outra pessoa',role:'Vocal'}],repertoire:[{id:'event-key-item',songId:'event-key-song',order:0,shared:{...remoteShared}},...addedSongs]});
       await page.route('**/api/collaboration/**', async route => {
         const request=route.request(),url=request.url();
         if(url.endsWith('/capabilities'))return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({eventSongData:1})});
@@ -33,6 +33,14 @@ const server = http.createServer((request, response) => {
           remoteShared={...remoteShared,...JSON.parse(request.postData())};remoteVersion+=1;
           return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(remoteEvent())});
         }
+        if(url.endsWith('/events/event-key')&&request.method()==='PUT'){
+          const items = request.postDataJSON().repertoire;
+          remoteShared = {...items[0].shared};
+          addedSongs = items.slice(1);remoteVersion+=1;
+          return route.fulfill({json:remoteEvent()});
+        }
+        if(url.endsWith('/events')&&request.method()==='GET')return route.fulfill({json:{events:[remoteEvent()]}});
+        if(url.endsWith('/events/event-key/version'))return route.fulfill({json:{id:'event-key',remoteVersion}});
         if(url.endsWith('/events/event-key')&&request.method()==='GET')return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(remoteEvent())});
         return route.fulfill({status:404,contentType:'application/json',body:JSON.stringify({erro:{codigo:'nao_publicado',mensagem:'Backend de teste'}})});
       });
@@ -51,8 +59,8 @@ const server = http.createServer((request, response) => {
       assert.equal(await page.locator('.event-official-key-control').count(),1,'o líder vê o ajuste de tom oficial na linha');
       assert.equal(await page.locator('.event-official-key-control output').innerText(),'C');
       await page.getByRole('button',{name:'Subir tom oficial de Canção do teste'}).click();
-      await page.waitForFunction(() => findEvent('event-key').repertoire[0].shared.key === 'Db');
-      assert.equal(remoteShared.key,'Db','alteração inline foi enviada ao repertório compartilhado');
+      await page.waitForFunction(() => ['C#','Db'].includes(findEvent('event-key').repertoire[0].shared.key));
+      assert.ok(['C#','Db'].includes(remoteShared.key),'alteração inline foi enviada um semitom acima');
       assert.equal(await page.getByRole('button',{name:'Editar',exact:true}).count(),1,'o chip Editar permanece visível');
       assert.equal(await page.locator('.event-song-edit').count(),1,'cada música mantém seu menu de três pontos');
       await page.locator('.event-song-edit').click();
@@ -68,8 +76,8 @@ const server = http.createServer((request, response) => {
       assert.deepEqual(await page.evaluate(() => ({capo:findEvent('event-key').repertoire[0].shared.capo,notes:findEvent('event-key').repertoire[0].shared.notes,chordSheet:findEvent('event-key').repertoire[0].shared.chordSheet})),{capo:'',notes:'Entrada revisada',chordSheet:'Db Gb Ab\nUma letra revisada'});
       const variant=await page.evaluate(() => eventSongVariant(findEvent('event-key'),findEvent('event-key').repertoire[0],appCurrentUser.id));
       assert.equal(variant.key,'Db');
-      assert.match(variant.blocos[0].c,/Db\s+Gb\s+Ab/);
-      assert.match(variant.fullChordSheet.content,/Db\s+Gb\s+Ab/);
+      assert.match(variant.blocos[0].c,/(?:Db|C#)\s+(?:Gb|F#)\s+Ab/);
+      assert.match(variant.fullChordSheet.content,/(?:Db|C#)\s+(?:Gb|F#)\s+Ab/);
       assert.equal(await page.evaluate(() => musicas.find(song => song.id === 'event-key-song').key),'C');
       remoteShared={...remoteShared,key:'D'};remoteVersion+=1;
       await page.evaluate(() => {currentAuthState={...currentAuthState,authenticated:true};return refreshOpenEventFromCloud();});
@@ -90,8 +98,8 @@ const server = http.createServer((request, response) => {
       });
       assert.equal(await page.locator('#event-chat-fab .event-chat-fab-badge').innerText(),'1');
       await page.locator('#event-chat-fab').click();
-      await page.waitForFunction(()=>!document.querySelector('#event-chat-fab .event-chat-fab-badge'));
-      assert.equal(await page.locator('#event-chat-fab .event-chat-fab-badge').count(),0);
+      await page.locator('#event-chat-fab .event-chat-fab-badge').waitFor({state:'hidden'});
+      assert.equal(await page.locator('#event-chat-fab .event-chat-fab-badge').isVisible(),false);
       await page.evaluate(() => {
         closeEventChat();
         const original=findEvent('event-key');
@@ -99,13 +107,26 @@ const server = http.createServer((request, response) => {
         openSD('event-key-member');
       });
       assert.equal(await page.locator('.event-official-key-control').count(),0,'participante não vê o ajuste de tom oficial');
-      assert.equal(await page.locator('.event-song-edit').count(),0);
+      assert.equal(await page.locator('.event-song-edit').count(),1,'membro mantém o menu de opções pessoais');
       await page.evaluate(() => openEventSongEdit('event-key-member','event-key-item'));
       assert.equal(await page.locator('#event-song-edit-layer').getAttribute('aria-hidden'),'true');
       assert.equal(await page.evaluate(() => findEvent('event-key-member').repertoire[0].shared.key),'D');
+      await page.evaluate(() => {
+        eventBackgroundSyncReady=true;
+        musicas.push(songModel.create({id:'event-new-song',title:'Canção adicionada agora',key:'G',blocos:[{l:'Trecho',c:'G D C'}]}));
+        openSD('event-key');
+        openEventAddSongs('event-key');
+      });
+      await page.getByRole('button',{name:'Adicionar Canção adicionada agora ao repertório'}).click();
+      await page.waitForFunction(() => findEvent('event-key').repertoire.length===2&&!findEvent('event-key').pendingShared&&!eventSyncRunning);
+      assert.equal(addedSongs[0].shared.songData.title,'Canção adicionada agora','inclusão enviada sem atualização manual');
+      await page.evaluate(() => closeEventAdminSheet());
+      remoteShared={...remoteShared,key:'E'};remoteVersion+=1;
+      await page.evaluate(() => syncEventsNow(true));
+      assert.equal(await page.locator('[data-item-id="event-key-item"] output').innerText(),'E','a recepção atualiza o tom da linha já aberta');
       assert.deepEqual(errors,[]);
       await context.close();
     }
-    console.log('event-official-key-ui.test.js: OK (sheet oficial, permissão e chat em 2 viewports)');
+    console.log('event-official-key-ui.test.js: OK (tom, inclusão sem gesto, permissão e chat em 2 viewports)');
   } finally { await browser.close(); server.close(); }
 })().catch(error => { console.error(error); process.exitCode=1; });

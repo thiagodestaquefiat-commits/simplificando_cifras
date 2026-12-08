@@ -2,7 +2,7 @@ const NAVIGATION_TIMEOUT_MS = 3000;
 // MANUTENÇÃO: Cache dos arquivos do PWA: instalação, troca de versão e atendimento offline.
 // MANUTENÇÃO: Não é o banco da playlist; mudanças de cache não devem apagar dados pessoais.
 // MANUTENÇÃO: Atualize a versão e os recursos necessários quando mudar arquivos carregados pela interface.
-const CACHE_NAME = "simplificando-cifras-v964-build-07d";
+const CACHE_NAME = "simplificando-cifras-v965-escalas-partituras";
 const APP_CACHE_PREFIX = "simplificando-cifras-v";
 // Compatibility marker: simplificando-cifras-v645-seletor-artes-evento
 // Compatibility marker: simplificando-cifras-v630-biblioteca-compacta
@@ -97,8 +97,8 @@ const ASSETS = [
   "./js/playlist-collaboration.js?v=6",
   "./js/personal-playlist-sync.js?v=7",
   "./js/playlist-invites.js?v=9",
-  "./js/event-model.js?v=10",
-  "./js/event-user-invites.js?v=15",
+  "./js/event-model.js?v=11",
+  "./js/event-user-invites.js?v=16",
   "./js/event-collaboration-client.js?v=24",
   "./js/app-auth.js?v=22",
   "./css/qr-stage-light.css?v=3",
@@ -128,7 +128,7 @@ const ASSETS = [
   "./js/song-metadata.js?v=2",
   "./js/song-model.js?v=9",
   "./js/song-artwork.js?v=2",
-  "./js/sheet-music.js?v=1",
+  "./js/sheet-music.js?v=2",
   "./js/editor/song-format.js?v=20",
   "./js/event-repository.js?v=11",
   "./js/closing-suggestions.js?v=5",
