@@ -130,7 +130,7 @@
       }
       config = { ...config, error: null };
       if (!config.enabled) { emit(); return getState(); }
-      if(global.navigator?.onLine===false){restoreOfflineSession();return getState();}
+      if(global.navigator?.onLine===false){if(restoreOfflineSession())scheduleOfflineRetry();return getState();}
       await loadSdk();
       const code = initialCallbackCode;
       if (!client) {
@@ -157,10 +157,27 @@
       return getState();
     } catch (error) {
       if (global.console && typeof global.console.error === "function") global.console.error("[app-auth] authentication failed", JSON.stringify(safeError(error)));
+      // Internet ruim (celular "online" sem rede de verdade, ou token vencido sem conseguir renovar):
+      // se a sessão continua salva neste aparelho, segue com ela offline. Assim a biblioteca da conta
+      // abre e as músicas aparecem; o login é confirmado sozinho quando a internet voltar.
+      if (config.enabled) {
+        try { if (restoreOfflineSession()) { scheduleOfflineRetry(); return getState(); } } catch (_) { /* sem sessão salva: segue o erro normal */ }
+      }
       config = { ...config, error: "Não foi possível concluir o login. Tente novamente." };
       emit();
       return getState();
     }
+  }
+
+  let offlineRetryTimer = null;
+  function scheduleOfflineRetry() {
+    if (offlineRetryTimer || !global.setTimeout) return;
+    offlineRetryTimer = global.setTimeout(() => {
+      offlineRetryTimer = null;
+      if (!offlineSession) return;
+      if (global.navigator?.onLine === false || global.document?.visibilityState === "hidden") { scheduleOfflineRetry(); return; }
+      initialize(true).catch(() => {});
+    }, 45000);
   }
 
   function initialize(forceRefresh) {

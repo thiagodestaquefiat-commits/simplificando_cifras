@@ -47,3 +47,36 @@ const tick=async()=>{for(let i=0;i<20;i++)await Promise.resolve();};
   await assert.rejects(offline.w.appAuth.signInWithGoogle(),/Conecte-se/);assert.equal(offline.calls.fetch,0);
   console.log('auth-login-recovery: OK (rede, SDK lento/timeout, retry, concorrência, cache, offline e configuração ausente)');
 })().catch(e=>{console.error(e);process.exitCode=1;});
+
+// Thiago, 08/12/2026: sem internet as playlists mostravam "0 músicas". O celular dizia estar "online",
+// o login não conseguia ser confirmado e a biblioteca da conta não abria. Com sessão salva, segue offline.
+(async()=>{
+  const assert=require('node:assert/strict');const fs=require('node:fs');const vm=require('node:vm');
+  const source=fs.readFileSync(require('node:path').resolve(__dirname,'..','js/app-auth.js'),'utf8');
+  function run({saved,sdkFails=true}){
+    const store=new Map([['sc_public_auth_config_v1',JSON.stringify({enabled:true,provider:'supabase',supabaseUrl:'https://abc.supabase.co',supabaseAnonKey:'anon'})]]);
+    if(saved)store.set('sb-abc-auth-token',JSON.stringify(saved));
+    const timers=[];
+    const w={navigator:{onLine:true},location:{href:'https://roudy.test/'},console:{error(){}},history:{replaceState(){}},
+      setTimeout:(fn,ms)=>{timers.push(ms);return 1;},clearTimeout(){},addEventListener(){},
+      localStorage:{getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k),key:i=>[...store.keys()][i]??null,get length(){return store.size;}},
+      apiConfig:{authEndpoint:s=>'https://api.test/api/auth'+s},fetch:async()=>{throw new Error('sem rede');},
+      supabase:sdkFails?undefined:{createClient:()=>({auth:{onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}}),getSession:async()=>({data:{session:null},error:new Error('Failed to fetch')})}})}};
+    const doc={title:'ROUDY',head:{appendChild(el){setTimeout(()=>el.onerror&&el.onerror(),0);}},createElement:()=>({})};
+    const ctx=vm.createContext({window:w,URL,Promise,Error,Set,Map,JSON,document:doc,setTimeout,clearTimeout});
+    vm.runInContext(source,ctx);return {w,timers};
+  }
+  const session={access_token:'velho',refresh_token:'r',user:{id:'thiago',email:'t@x.com',user_metadata:{full_name:'Thiago'}}};
+  const sdkDown=run({saved:session});
+  const a=await sdkDown.w.appAuth.initialize();
+  assert.equal(a.authenticated,true,'SDK do login não carregou (sem rede de verdade): segue com a sessão salva');
+  assert.equal(a.user.id,'thiago');
+  assert.ok(sdkDown.timers.includes(45000),'tenta confirmar o login de novo depois');
+  const refreshFails=run({saved:session,sdkFails:false});
+  assert.equal((await refreshFails.w.appAuth.initialize()).authenticated,true,'token vencido sem conseguir renovar: segue com a sessão salva');
+  const noSession=run({saved:null});
+  const b=await noSession.w.appAuth.initialize();
+  assert.equal(b.authenticated,false,'sem sessão salva continua deslogado');
+  assert.ok(b.error,'e mostra o erro de login normalmente');
+  console.log('auth-login-recovery: sessão salva funciona sem internet OK');
+})().catch(error=>{console.error(error);process.exit(1);});
