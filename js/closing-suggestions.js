@@ -32,6 +32,12 @@
     "ao aos as os la ai oh ah uh ou eh ho hey yeah vem vai sou es foi ser estar estou esta estao tem ter tenho ha hoje aqui " +
     "todo toda todos todas tudo nada cada outro outra coro refrao intro ponte final repete bis vez vezes deus senhor jesus").split(/\s+/));
 
+  // Thiago, 08/12/2026: buscar "amor" trazia música secular (ex.: "Boate Azul"). Para encerrar o culto,
+  // a letra precisa falar de Deus: termos fortes valem 2, termos comuns valem 1; precisa somar 2.
+  // "Deus" sozinho vale 1: em música secular aparece como exclamação ("meu Deus").
+  const SACRED_STRONG = ["senhor", "teu espirito", "jesus", "cristo", "aleluia", "hosana", "espirito santo", "cordeiro", "emanuel", "messias", "jave", "yahweh", "adonai", "altissimo", "salvador", "redentor", "calvario", "rei dos reis", "senhor dos senhores", "deus pai", "santo espirito"];
+  const SACRED_WEAK = ["deus", "espirito", "teu poder", "teu fogo", "me rendo", "gloria", "santo", "louv", "cruz", "majestade", "trono", "oracao", "adorac", "exalt", "glorific", "magnific", "eterni", "pai celestial", "teu nome", "ressurre", "salvac", "redenc", "evangelho", "misericord", "fidelidade", "uncao", "aviv", "altar", "pecad", "principe da paz"];
+
   const CHORD_TOKEN = /^\(?[A-G](?:#|b)?(?:m|maj|min|dim|aug|sus|add|M)?[0-9]*(?:[#b+\-]?[0-9]+)*(?:\([^)]*\))?(?:\/[A-G](?:#|b)?)?\)?$/;
   const cache = new Map();
 
@@ -95,7 +101,12 @@
       const stem = word.length > 5 ? word.replace(/(s|es|mente)$/, "") : word;
       terms[stem] = (terms[stem] || 0) + 1;
     });
-    const result = { hasLyrics: words.length >= 12, themes, terms };
+    let sacredScore = 0;
+    const withTitle = ` ${normalize(song && song.title)} ${text} `, titledWords = withTitle.trim().split(" ");
+    const hasTerm = (term) => term.includes(" ") ? withTitle.includes(` ${term}`) : titledWords.some((word) => word === term || (term.length >= 4 && word.startsWith(term)));
+    SACRED_STRONG.forEach((term) => { if (hasTerm(term)) sacredScore += 2; });
+    SACRED_WEAK.forEach((term) => { if (hasTerm(term)) sacredScore += 1; });
+    const result = { hasLyrics: words.length >= 12, themes, terms, sacred: sacredScore >= 2 };
     if (cacheKey) {
       if (cache.size > 2000) cache.clear();
       cache.set(cacheKey, result);
@@ -154,7 +165,7 @@
       if (!title || excludedTitles.has(title) || seen.has(title)) return null;
       seen.add(title);
       const candidate = profile(song);
-      if (!candidate.hasLyrics) return null;
+      if (!candidate.hasLyrics || !candidate.sacred) return null;
       const themeScore = cosine(base.themes, candidate.themes);
       const lyricScore = cosine(base.terms, candidate.terms);
       if (themeScore < 0.35 && lyricScore < 0.12) return null;
@@ -259,7 +270,7 @@
       const title = identity(song);
       if (!title || excludedTitles.has(title) || seen.has(title)) return null;
       const candidate = profile(song);
-      if (!candidate.hasLyrics) return null;
+      if (!candidate.hasLyrics || !candidate.sacred) return null;
       seen.add(title);
       const lines = lyricLines(song);
       let termScore = 0, bestLine = "", bestHits = 0;

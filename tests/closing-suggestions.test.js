@@ -87,3 +87,19 @@ console.log('closing-suggestions permissões ok');
   assert.ok(!ids.includes(22) && !ids.includes(23), 'uma palavra comum ("novo") sozinha não basta');
   console.log('closing-suggestions frase de 2 palavras ok');
 }
+
+// Thiago, 08/12/2026: buscar "amor" trazia música secular. Só entra letra que fala de Deus.
+{
+  const lib = [
+    song(30, 'Boate Azul', 'C', 'Doente de amor procurei remédio na vida noturna\nCom a flor da noite em uma boate aqui na zona sul\nA dor do amor é com outro amor que a gente cura\nVim curar a dor deste mal de amor na boate azul\nE sozinho de novo eu choro de amor'),
+    song(31, 'Evidências', 'G', 'Quando eu digo que deixei de te amar\nÉ porque eu te amo\nQuando eu digo que não quero mais você\nÉ porque eu te quero\nMeu Deus como é grande esse amor'),
+    song(32, 'Tão Grande Amor', 'D', 'Tão grande amor que me alcançou\nJesus me amou primeiro\nNa cruz provou o seu amor\nTeu amor me constrange Senhor\nPara sempre te amarei'),
+    song(33, 'Amor Sem Fim', 'E', 'Teu amor por mim não tem fim\nMe amas como sou\nTua misericórdia me cerca\nMe rendo ao teu amor\nNada pode me separar'),
+  ];
+  const ids = closingSuggestions.searchByWord({ query: 'amor', candidates: lib }).map(item => item.song.id);
+  assert.ok(ids.includes(32) && ids.includes(33), 'louvores sobre amor aparecem');
+  assert.ok(!ids.includes(30) && !ids.includes(31), 'música secular (mesmo com "meu Deus") não entra');
+  const byRef = closingSuggestions.suggest({ reference: lib[2], candidates: lib, excludeIds: [32] }).map(item => item.song.id);
+  assert.ok(!byRef.includes(30) && !byRef.includes(31), 'sugestão automática também ignora secular');
+  console.log('closing-suggestions sem música secular ok');
+}
