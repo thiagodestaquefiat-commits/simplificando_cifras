@@ -36,14 +36,14 @@
     const copy = { ...song }; delete copy.librarySync; delete copy.updatedAt;
     return JSON.stringify(copy);
   }
-  function beforeSave(owner, previous, next) {
+  function beforeSave(owner, previous, next, prepare) {
     const entries = [];
     // Busca por id num índice (antes: uma busca na lista inteira para cada música — 228 x 228 no celular).
     const byId = new Map();
     next.forEach(item => { const id = String(item && item.id); if (!byId.has(id)) byId.set(id, item); });
     previous.forEach(song => {
       const replacement = byId.get(String(song && song.id));
-      if (!replacement || (replacement !== song && musical(song) !== musical(replacement))) entries.push({ song, reason: replacement ? "antes da edição" : "antes da exclusão" });
+      if (!replacement || (replacement !== song && musical(song) !== musical(replacement))) entries.push({ song: typeof prepare === "function" ? prepare(song) : song, reason: replacement ? "antes da edição" : "antes da exclusão" });
     });
     return retain(owner, entries);
   }

@@ -11,6 +11,11 @@
   const LEGACY_OWNER_KEY = "sc_legacy_library_owner_v1";
   const SEED_ONLY_KEY = "sc_seed_library_only_v1";
   let activeOwnerId = null;
+  // Última lista gravada por este aparelho (mesmos objetos da memória). Na cópia de segurança antes de salvar,
+  // as músicas que não mudaram são reconhecidas na hora, sem reler e comparar a biblioteca inteira.
+  // Diagnóstico no celular (09/12/2026): cada salvamento relia e comparava as 228 músicas (~2 s).
+  let lastSaved = null;
+  const saveScope = () => activeOwnerId && activeOwnerId !== legacyCandidateOwnerId ? "owner:" + activeOwnerId : activeOwnerId ? "legacy:" + activeOwnerId : "current";
   let legacyCandidateOwnerId = null;
   let storedLibraryExistedAtBoot = false;
 
@@ -227,6 +232,7 @@
       saveOwnerCache(activeOwnerId, currentSongs);
     }
     activeOwnerId = nextOwner;
+    lastSaved = null;
     const caches = ownerCaches();
     const reservedOwner = String(global.storage.get(LEGACY_OWNER_KEY, "") || "").trim();
     const stored = global.storage.get(CURRENT_STORAGE_KEY, null);
@@ -286,6 +292,7 @@
     }
     activeOwnerId = null;
     legacyCandidateOwnerId = null;
+    lastSaved = null;
     if (arguments.length > 1) {
       const anonymous = migrateCollection(Array.isArray(anonymousSongs) ? anonymousSongs : []).songs;
       global.storage.set(SEED_ONLY_KEY, false);
@@ -343,19 +350,29 @@
   function save(collection, { confirmed = false } = {}) {
     requireDependencies();
     const songs = activeOwnerId ? filterDeleted(activeOwnerId, collection) : global.songModel.normalizeCollection(collection);
-    const previous = activeOwnerId && activeOwnerId !== legacyCandidateOwnerId
-      ? ownerCaches()[activeOwnerId] || [] : global.storage.get(CURRENT_STORAGE_KEY, []);
+    const scope = saveScope(), known = lastSaved && lastSaved.scope === scope ? lastSaved.songs : null;
     const recoveryOwner = activeOwnerId || "guest";
     const recovery = global.libraryRecovery;
     // A cópia de segurança da versão anterior é um extra: se não couber, a música é salva assim mesmo.
     // Antes, uma falha aqui cancelava todo salvamento ("Não foi possível salvar a biblioteca...").
-    if (recovery && !recovery.beforeSave(recoveryOwner, forStorage(previous), forStorage(songs))) {
-      if (!(recovery.shrink && recovery.shrink(recoveryOwner) && recovery.beforeSave(recoveryOwner, forStorage(previous), forStorage(songs)))) {
-        console.warn("Cópia de segurança local não coube; salvando a biblioteca sem ela.");
+    if (recovery) {
+      // Com a última lista gravada aqui, compara as duas no mesmo formato da memória (só as alteradas custam).
+      // Sem ela (primeiro salvamento da sessão), lê do armazenamento como antes.
+      const previous = known || (activeOwnerId && activeOwnerId !== legacyCandidateOwnerId
+        ? ownerCaches()[activeOwnerId] || [] : global.storage.get(CURRENT_STORAGE_KEY, []));
+      const before = known ? previous : forStorage(previous), after = known ? songs : forStorage(songs);
+      const prepare = known ? (song) => forStorage([song])[0] : undefined;
+      if (!recovery.beforeSave(recoveryOwner, before, after, prepare)) {
+        if (!(recovery.shrink && recovery.shrink(recoveryOwner) && recovery.beforeSave(recoveryOwner, before, after, prepare))) {
+          console.warn("Cópia de segurança local não coube; salvando a biblioteca sem ela.");
+        }
       }
     }
+    const remember = (saved) => { lastSaved = saved ? { scope, songs } : null; return saved; };
     if (confirmed && activeOwnerId && activeOwnerId !== legacyCandidateOwnerId && global.storage.setConfirmed) {
-      return saveOwnerCache(activeOwnerId, songs, true);
+      lastSaved = null;
+      const result = saveOwnerCache(activeOwnerId, songs, true);
+      return result && typeof result.then === "function" ? result.then(remember) : remember(result);
     }
     const write = () => {
       if (activeOwnerId && activeOwnerId !== legacyCandidateOwnerId) return saveOwnerCache(activeOwnerId, songs);
@@ -367,12 +384,12 @@
       global.storage.set(SEED_ONLY_KEY, false);
       return persistCurrent(songs);
     };
-    if (write()) return true;
+    if (write()) return remember(true);
     // Armazenamento cheio: libera espaço só nas cópias de segurança antigas e tenta de novo.
     while (recovery && recovery.shrink && recovery.shrink(recoveryOwner)) {
-      if (write()) return true;
+      if (write()) return remember(true);
     }
-    return false;
+    return remember(false);
   }
 
   function addOrReuse(collection, input, options) {

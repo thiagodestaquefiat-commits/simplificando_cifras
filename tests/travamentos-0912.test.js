@@ -61,3 +61,26 @@ const read = file => fs.readFileSync(file, 'utf8');
   assert.match(read('js/card-bevel.js'), /toBlob/);
 }
 console.log('travamentos-0912.test.js: OK');
+
+// 5) Salvar várias vezes seguidas: a cópia de segurança continua guardando a versão anterior da música editada.
+{
+  const data = new Map();
+  const ctx = { console, crypto: globalThis.crypto, Blob, structuredClone,
+    storage: { get(k, f) { return data.has(k) ? JSON.parse(data.get(k)) : f; }, set(k, v) { data.set(k, JSON.stringify(v)); return true; }, remove(k) { data.delete(k); return true; } } };
+  ctx.window = ctx;
+  for (const file of ['js/tablature.js', 'js/song-metadata.js', 'js/song-model.js', 'js/demo-library.js', 'js/export-library.js', 'js/library-recovery.js', 'js/song-repository.js']) vm.runInNewContext(read(file), ctx);
+  const repo = ctx.songRepository, model = ctx.songModel;
+  let songs = [model.create({ id: 'a', title: 'A', key: 'G' }), model.create({ id: 'b', title: 'B', key: 'C' })];
+  assert.ok(repo.save(songs));
+  songs = [model.create({ ...songs[0], key: 'A' }), songs[1]];
+  assert.ok(repo.save(songs));
+  songs = [songs[0], model.create({ ...songs[1], key: 'D' })];
+  assert.ok(repo.save(songs));
+  const history = ctx.libraryRecovery.list('guest');
+  assert.equal(history.length, 2, 'uma cópia por música editada, nenhuma das que não mudaram');
+  assert.equal(JSON.stringify(history.map(e => [e.song.title.replace(/ —.*/, ''), e.song.key]).sort()), JSON.stringify([['A', 'G'], ['B', 'C']]), 'guarda a versão de antes da edição');
+  songs = [songs[0]];
+  assert.ok(repo.save(songs));
+  assert.equal(ctx.libraryRecovery.list('guest')[0].reason, 'antes da exclusão', 'excluir também guarda cópia');
+  console.log('travamentos-0912.test.js: cópia de segurança em salvamentos seguidos OK');
+}
