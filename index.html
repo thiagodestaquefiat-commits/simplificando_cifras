@@ -5,7 +5,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="roudy-build" content="2026-12-09-d">
+<meta name="roudy-build" content="2026-12-09-e">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>ROUDY</title>
@@ -6356,8 +6356,8 @@ async function syncEventsNow(silent){
 
 const EVENT_NOTICE_READ_KEY='sc_event_notice_read_v1';
 function roudyNotificationScopes(){return [...new Set([currentAuthState?.user?.id,appCurrentUser?.id].map(value=>String(value||'').trim()).filter(Boolean))];}
-function eventNoticeReadIds(eventId){
-  const state=storage.get(EVENT_NOTICE_READ_KEY,{}),values=roudyNotificationScopes().flatMap(userId=>{const userState=state&&state[userId]||{};return Array.isArray(userState[String(eventId)])?userState[String(eventId)]:[];});
+function eventNoticeReadIds(eventId,preloadedState){
+  const state=preloadedState||storage.get(EVENT_NOTICE_READ_KEY,{}),values=roudyNotificationScopes().flatMap(userId=>{const userState=state&&state[userId]||{};return Array.isArray(userState[String(eventId)])?userState[String(eventId)]:[];});
   return new Set(values.map(String));
 }
 function eventNoticeTargetsUser(notice,userId=appCurrentUser?.id){
@@ -6367,6 +6367,7 @@ function eventNoticeTargetsUser(notice,userId=appCurrentUser?.id){
 }
 function eventUnreadNotices(event){const read=eventNoticeReadIds(event.id);return (Array.isArray(event?.notifications)?event.notifications:[]).filter(notice=>eventNoticeTargetsUser(notice)&&!read.has(String(notice.id))&&!window.notificationCenter?.isAcknowledged(`event:${event.id}:${notice.id}`));}
 function markEventNoticesRead(event){
+  roudyNotificationItemsCache=null;
   // Keep acknowledgements for the entire retained history, not just its last 50 entries.
   const state=storage.get(EVENT_NOTICE_READ_KEY,{}),next={...(state||{})},ids=[...new Set([...eventNoticeReadIds(event.id),...(Array.isArray(event?.notifications)?event.notifications:[]).map(notice=>String(notice.id))])];
   roudyNotificationScopes().forEach(userId=>{const userState={...(next[userId]||{})};userState[String(event.id)]=ids;next[userId]=userState;});
@@ -6374,11 +6375,17 @@ function markEventNoticesRead(event){
 }
 function getRoudyNotificationScope(){return String(currentAuthState?.user?.id||appCurrentUser?.id||'local');}
 function getRoudyNotificationScopes(){const values=roudyNotificationScopes();return values.length?values:['local'];}
+// Diagnóstico no celular (09/12/2026): a central de notificações remontava a lista lendo o armazenamento
+// uma vez por escala (40 leituras) a cada atualização do sino — ~0,3-0,5 s a cada 45 s e ao voltar ao app.
+// Agora lê uma vez só, e chamadas seguidas (menos de 2 s, mesmas escalas e conta) reaproveitam o resultado.
+let roudyNotificationItemsCache=null;
 function getRoudyNotificationItems(){
-  const actorId=String(appCurrentUser?.id||''),messages=storage.get('sc_event_messages_v1',{}),feed=[];
+  const actorId=String(appCurrentUser?.id||''),now=Date.now(),cached=roudyNotificationItemsCache;
+  if(cached&&cached.setlists===setlists&&cached.actorId===actorId&&now-cached.at<2000)return cached.feed.slice();
+  const messages=storage.get('sc_event_messages_v1',{}),readState=storage.get(EVENT_NOTICE_READ_KEY,{}),feed=[];
   for(const event of Array.isArray(setlists)?setlists:[]){
     if(!eventModel.canAccess(event,actorId))continue;
-    const readNotices=eventNoticeReadIds(event.id);
+    const readNotices=eventNoticeReadIds(event.id,readState);
     for(const notice of Array.isArray(event.notifications)?event.notifications:[]){if(!eventNoticeTargetsUser(notice,actorId))continue;feed.push({id:`event:${event.id}:${notice.id}`,kind:'event',eventId:event.id,title:notice.actorName||'ROUDY',summary:`${notice.summary||'atualizou a escala'} · ${event.title}`,createdAt:notice.createdAt||event.updatedAt||new Date(0).toISOString(),actorId:notice.actorId||'',actorName:notice.actorName||'ROUDY',unread:!readNotices.has(String(notice.id))});}
     const values=Array.isArray(messages?.[String(event.id)])?messages[String(event.id)]:[];
     for(const message of values){
@@ -6387,7 +6394,8 @@ function getRoudyNotificationItems(){
       feed.push({id:`message:${event.id}:${message.id}`,kind:'message',eventId:event.id,title:message.sender?.name||event.title,summary,createdAt:message.createdAt||new Date(0).toISOString(),senderId:message.sender?.id||'',senderName:message.sender?.name||'',avatarUrl:message.sender?.avatarUrl||null,unread:eventChat.isUnread(event.id,message)});
     }
   }
-  return feed;
+  roudyNotificationItemsCache={setlists,actorId,at:now,feed};
+  return feed.slice();
 }
 function readRoudyNotification(item){
   if(!item)return;
