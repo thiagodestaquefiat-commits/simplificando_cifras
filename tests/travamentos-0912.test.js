@@ -84,3 +84,19 @@ console.log('travamentos-0912.test.js: OK');
   assert.equal(ctx.libraryRecovery.list('guest')[0].reason, 'antes da exclusão', 'excluir também guarda cópia');
   console.log('travamentos-0912.test.js: cópia de segurança em salvamentos seguidos OK');
 }
+
+// 6) Reconhecimento de "conferir mudanças": identificação cabe no limite do servidor (antes: 400 a cada abertura).
+{
+  const ctx = { console }; ctx.window = ctx;
+  vm.runInNewContext(read('js/context-intelligence.js'), ctx);
+  const src = read('js/context-intelligence.js');
+  const fn = new Function('text', src.match(/function fingerprint\(parts\) \{[\s\S]*?\n  \}/)[0] + '; return fingerprint;')(v => String(v == null ? '' : v).trim());
+  const short = fn(['u1', 'ev1', 'ENTER_STAGE_MODE', 3]);
+  assert.equal(short, 'u1:ev1:ENTER_STAGE_MODE:3', 'curtas continuam idênticas');
+  const ids = Array.from({ length: 40 }, (_, i) => `change-${i}-2026-12-09T03:15:00.000Z`).join(',');
+  const long = fn(['u1', 'ev1', 'CHECK_EVENT_CHANGES', ids]);
+  assert.ok(long.length <= 300, 'cabe no servidor');
+  assert.equal(long, fn(['u1', 'ev1', 'CHECK_EVENT_CHANGES', ids]), 'estável');
+  assert.notEqual(long, fn(['u1', 'ev1', 'CHECK_EVENT_CHANGES', ids + ',x']), 'mudança nova = identificação nova');
+  console.log('travamentos-0912.test.js: reconhecimento de contexto OK');
+}

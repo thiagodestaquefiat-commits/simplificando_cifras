@@ -276,7 +276,16 @@
       return { ...signal, priority, explanation: { rules, missingData: snapshot.missingData, usedLlm: false } };
     }).sort((left, right) => PRIORITY_ORDER[right.priority] - PRIORITY_ORDER[left.priority] || String(right.timestamp || '').localeCompare(String(left.timestamp || '')));
   }
-  function fingerprint(parts) { return parts.map(value => text(value) || '-').join(':'); }
+  // O servidor aceita identificações de até 300 caracteres. A de "conferir mudanças" juntava o id de todas
+  // as mudanças e passava disso: o envio falhava (400) a cada abertura do app (diagnóstico 09/12/2026).
+  // Identificações longas viram início + resumo numérico; as curtas continuam idênticas.
+  function fingerprint(parts) {
+    const value = parts.map(item => text(item) || '-').join(':');
+    if (value.length <= 280) return value;
+    let a = 2166136261, b = 5381;
+    for (let index = 0; index < value.length; index += 1) { const code = value.charCodeAt(index); a = Math.imul(a ^ code, 16777619); b = (Math.imul(b, 33) + code) | 0; }
+    return `${value.slice(0, 200)}:h${(a >>> 0).toString(36)}${(b >>> 0).toString(36)}${value.length.toString(36)}`;
+  }
   function recommendationExpiration(event) {
     if (!event || !event.startsAt) return null;
     if (event.phase !== EVENT_PHASES.TODAY) return event.startsAt;

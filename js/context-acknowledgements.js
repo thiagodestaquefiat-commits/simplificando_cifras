@@ -25,7 +25,13 @@
   }
   async function flush(userId) {
     const completed = [];
-    for (const value of list(userId).filter(item => item.syncState === 'pending')) completed.push(await syncOne(value));
+    for (const value of list(userId).filter(item => item.syncState === 'pending')) {
+      // Reconhecimentos antigos com identificação longa demais nunca seriam aceitos: ficam só neste aparelho
+      // (continuam valendo aqui) em vez de falhar e bloquear o envio dos outros a cada abertura do app.
+      if (text(value.fingerprint).length > 300) { const values = root(), id = key(value.userId, value.fingerprint); if (values[id]) { values[id] = { ...values[id], syncState: 'local' }; global.storage.set(STORAGE_KEY, values); } continue; }
+      try { completed.push(await syncOne(value)); }
+      catch (error) { if (error && (error.status === 400 || error.code === 'entrada_invalida')) continue; throw error; }
+    }
     return completed;
   }
   async function hydrate(userId) {
