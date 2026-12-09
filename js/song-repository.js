@@ -320,11 +320,24 @@
     if (!activeOwnerId) return false;
     const reservedOwner = String(global.storage.get(LEGACY_OWNER_KEY, "") || "").trim();
     if (reservedOwner === activeOwnerId) global.storage.set(LEGACY_OWNER_KEY, "");
+    // Recusar a importação da biblioteca de visitante NÃO apaga as músicas da conta que já estavam neste
+    // aparelho (as que vieram da nuvem ou esperam envio): só tira o que não é da conta. Antes o cache da
+    // conta era zerado; sem internet o app abria com "0 músicas" e edições ainda não enviadas se perdiam.
     const caches = ownerCaches();
-    caches[activeOwnerId] = [];
+    const current = Array.isArray(caches[activeOwnerId]) ? caches[activeOwnerId] : null;
+    const accountSongs = (current || []).filter((song) => song && song.librarySync && String(song.librarySync.clientId || "").trim());
+    // Nada a tirar: não regrava a biblioteca inteira à toa (≈1,5 s no celular).
+    if (current && accountSongs.length === current.length) { legacyCandidateOwnerId = null; return true; }
+    caches[activeOwnerId] = accountSongs;
     const saved = global.storage.set(OWNER_CACHES_KEY, caches);
     legacyCandidateOwnerId = null;
     return saved;
+  }
+
+  function activeOwnerSongs() {
+    if (!activeOwnerId) return [];
+    const cached = ownerCaches()[activeOwnerId];
+    return Array.isArray(cached) ? normalized(filterDeleted(activeOwnerId, cached)) : [];
   }
 
   function load(defaultSongs) {
@@ -441,7 +454,7 @@
     activateOwner,
     deactivateOwner,
     confirmActiveOwner,
-    declineActiveOwnerMigration,
+    declineActiveOwnerMigration, activeOwnerSongs,
     addOrReuse,
     update,
     remove,

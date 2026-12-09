@@ -52,6 +52,7 @@
     locationEndpoint(path) { return endpoint("/api/locations" + (String(path || "").startsWith("/") ? path : "/" + String(path || ""))); },
     accountEndpoint() { return endpoint("/api/account"); },
     collaborationEndpoint(path) { return endpoint("/api/collaboration" + (String(path || "").startsWith("/") ? path : "/" + String(path || ""))); },
-    libraryEndpoint(path) { return endpoint("/api/library/songs" + (String(path || "").startsWith("/") ? path : path ? "/" + String(path) : "")); }
+    // "?fields=versions" vira "/api/library/songs?fields=versions" (sem barra antes do "?": o servidor recusa).
+    libraryEndpoint(path) { const value = String(path || ""); return endpoint("/api/library/songs" + (value.startsWith("/") || value.startsWith("?") ? value : value ? "/" + value : "")); }
   });
 })(window);

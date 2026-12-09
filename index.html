@@ -5,7 +5,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="roudy-build" content="2026-12-09-e">
+<meta name="roudy-build" content="2026-12-09-f">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>ROUDY</title>
@@ -1576,9 +1576,9 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}html{overscroll
 <script src="js/sheet-music.js?v=2"></script>
 <script src="js/demo-library.js?v=5"></script>
 <script src="js/medley-repository.js?v=2"></script>
-<script src="js/song-repository.js?v=21"></script>
+<script src="js/song-repository.js?v=22"></script>
 <script src="js/library-sync-policy.js?v=1"></script>
-<script src="js/library-sync.js?v=30"></script>
+<script src="js/library-sync.js?v=31"></script>
 <script src="js/event-model.js?v=11"></script>
 <script src="js/study-evidence.js?v=2"></script>
 <script src="js/context-intelligence.js?v=7"></script>
@@ -1611,7 +1611,7 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}html{overscroll
 <script src="js/editor/song-editor-state.js"></script>
 <script src="js/editor/song-editor-renderer.js"></script>
 <script src="js/editor/song-editor.js"></script>
-<script src="js/ai/api-config.js?v=9"></script>
+<script src="js/ai/api-config.js?v=10"></script>
 <script src="js/song-reports.js?v=1"></script>
 <script src="js/app-auth.js?v=24"></script>
 <script src="js/profile-cover.js?v=3"></script>
@@ -7698,7 +7698,7 @@ appAuth.subscribe(async state=>{
     if(eventMigrationCandidate&&promptedEventMigrationOwner!==String(appCurrentUser.id)){promptedEventMigrationOwner=String(appCurrentUser.id);setTimeout(()=>migrateLegacyEventsInBackground(),0);}
   }catch(error){window.__lastAccountError={at:new Date().toISOString(),status:error?.status||null,code:error?.code||null,message:String(error?.message||error).slice(0,300)};console.error('[conta] falha ao consultar a conta',error);if(accountGeneration===accountAuthGeneration)showToast(navigator.onLine===false?'⚠️ Sem internet. Suas escalas serão atualizadas quando a conexão voltar.':'⚠️ Não foi possível atualizar suas escalas agora. Tentaremos de novo automaticamente.');setTimeout(()=>{if(currentAuthState.authenticated&&accountGeneration===accountAuthGeneration)syncEventsNow(true).catch?.(()=>{});},15000);}finally{if(accountGeneration===accountAuthGeneration){authLinking=false;window.roudySearchMenu?.refreshCards();automaticEventOffline.schedule();}}
 });
-librarySync.initialize({getSongs:()=>musicas,setSongs:value=>{musicas=value;},persist:value=>songRepository.save(value),render:renderMusicas,activateOwner:userId=>songRepository.activateOwner(userId,musicas,catalogoPadrao),deactivateOwner:()=>songRepository.deactivateOwner(musicas),declineOwnerMigration:()=>songRepository.declineActiveOwnerMigration(),onMigrationCandidate:openGuestLibraryImportPrompt,seedNewOwner:()=>demoLibrary.catalog(),confirmOwner:value=>songRepository.confirmActiveOwner(value),markDeletedMany:(values,confirmed)=>songRepository.markDeletedMany(values,confirmed),markDeleted:(value,confirmed)=>songRepository.markDeleted(value,confirmed),confirmDeleted:value=>songRepository.confirmDeleted(value),getDeletedClientIds:()=>songRepository.getDeletedClientIds(),getPendingDeletedClientIds:()=>songRepository.getPendingDeletedClientIds()});
+librarySync.initialize({getSongs:()=>musicas,setSongs:value=>{musicas=value;},persist:value=>songRepository.save(value),render:renderMusicas,activateOwner:userId=>songRepository.activateOwner(userId,musicas,catalogoPadrao),deactivateOwner:()=>songRepository.deactivateOwner(musicas),declineOwnerMigration:()=>songRepository.declineActiveOwnerMigration(),ownerSongs:()=>songRepository.activeOwnerSongs?.()||[],onMigrationCandidate:openGuestLibraryImportPrompt,seedNewOwner:()=>demoLibrary.catalog(),confirmOwner:value=>songRepository.confirmActiveOwner(value),markDeletedMany:(values,confirmed)=>songRepository.markDeletedMany(values,confirmed),markDeleted:(value,confirmed)=>songRepository.markDeleted(value,confirmed),confirmDeleted:value=>songRepository.confirmDeleted(value),getDeletedClientIds:()=>songRepository.getDeletedClientIds(),getPendingDeletedClientIds:()=>songRepository.getPendingDeletedClientIds()});
 librarySync.subscribe(state=>{window.roudySearchMenu?.refreshCards();updateAccountSyncBadge(state);updateLibrarySyncHint(state);if(document.querySelector('[data-library-sync-status]'))renderLibrarySyncPanel(state);});
 syncRealtime.initialize({library:()=>librarySync.pull({silent:true}),event:async eventId=>{
   const syncInFlight=eventSyncRunning;

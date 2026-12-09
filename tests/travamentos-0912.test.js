@@ -138,3 +138,37 @@ console.log('travamentos-0912.test.js: OK');
   assert.equal(sync.inspect(songs, [...server.values()]).pending, 0, 'tudo sincronizado');
   console.log('travamentos-0912.test.js: sincronização incremental OK');
 })().catch(error => { console.error(error); process.exit(1); });
+
+// 8) Endereços da biblioteca: a lista leve não pode ganhar barra antes do "?" (o servidor recusaria).
+{
+  const ctx = { location: { hostname: 'simplificandocifras.netlify.app', search: '' }, document: { querySelector: () => ({ content: 'https://api.roudy.test' }) }, sessionStorage: { getItem: () => null, setItem() {} } };
+  ctx.window = ctx;
+  vm.runInNewContext(read('js/ai/api-config.js'), ctx);
+  const base = ctx.apiConfig.libraryEndpoint('');
+  assert.equal(ctx.apiConfig.libraryEndpoint('?fields=versions'), base + '?fields=versions');
+  assert.equal(ctx.apiConfig.libraryEndpoint('/fetch'), base + '/fetch');
+  assert.equal(ctx.apiConfig.libraryEndpoint('/sync'), base + '/sync');
+  console.log('travamentos-0912.test.js: endereços da biblioteca OK');
+}
+
+// 9) Sem internet: recusar a importação da biblioteca de visitante não apaga as músicas da conta
+//    (antes: "0 músicas" offline e edições ainda não enviadas perdidas).
+{
+  const data = new Map();
+  const ctx = { console, crypto: globalThis.crypto, Blob, structuredClone,
+    storage: { get(k, f) { return data.has(k) ? JSON.parse(data.get(k)) : f; }, set(k, v) { data.set(k, JSON.stringify(v)); return true; }, remove(k) { data.delete(k); return true; } } };
+  ctx.window = ctx;
+  for (const file of ['js/tablature.js', 'js/song-metadata.js', 'js/song-model.js', 'js/demo-library.js', 'js/export-library.js', 'js/library-recovery.js', 'js/song-repository.js']) vm.runInNewContext(read(file), ctx);
+  const repo = ctx.songRepository;
+  const account = [{ id: 'a1', title: 'Da conta', blocos: [], librarySync: { clientId: 'c1', serverVersion: 2, contentHash: 'h' } },
+    { id: 'a2', title: 'Editada offline', blocos: [], librarySync: { clientId: 'c2', serverVersion: 1, contentHash: 'h' } }];
+  data.set(repo.ownerCachesKey, JSON.stringify({ thiago: account }));
+  data.set(repo.storageKey, JSON.stringify([{ id: 'g1', title: 'Visitante', blocos: [] }]));
+  const guest = repo.load([]);
+  const offer = repo.activateOwner('thiago', guest, []);
+  assert.ok(repo.declineActiveOwnerMigration());
+  assert.equal(JSON.stringify(repo.activeOwnerSongs().map(s => s.title)), JSON.stringify(['Da conta', 'Editada offline']), 'músicas da conta continuam');
+  assert.equal(JSON.parse(data.get(repo.storageKey))[0].title, 'Visitante', 'biblioteca de visitante continua guardada');
+  assert.ok(read('js/library-sync.js').includes('awaitingRemoteOnboarding=!accountSongs.length'), 'só espera a nuvem quando a conta não tem músicas no aparelho');
+  console.log('travamentos-0912.test.js: biblioteca da conta preservada sem internet OK', offer.migrationCandidate);
+}
