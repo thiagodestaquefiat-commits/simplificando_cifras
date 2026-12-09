@@ -30,15 +30,21 @@
   }
   function paint(card){
     const width=card.clientWidth,height=card.clientHeight;if(!width||!height)return;
-    const style=getComputedStyle(card),radius=parseFloat(style.borderTopLeftRadius),bevel=parseFloat(style.getPropertyValue('--card-bevel-width'))||5,dpr=Math.min(3,global.devicePixelRatio||1);
+    const style=getComputedStyle(card),radius=parseFloat(style.borderTopLeftRadius),bevel=parseFloat(style.getPropertyValue('--card-bevel-width'))||5,dpr=Math.min(2,global.devicePixelRatio||1);
+    // Diagnóstico no celular (09/12/2026): a imagem do relevo travava ~0,4 s ao abrir o app.
+    // Até 2x de densidade (a diferença no relevo de 5 px não aparece) e a imagem é codificada fora da tela
+    // (toBlob, assíncrono) em vez de toDataURL, que codificava o PNG travando a tela.
     const key=[width,height,radius,bevel,dpr].join(':');let source=cache.get(key);
     if(!source){
       const map=pixels(width,height,radius,bevel,dpr),canvas=document.createElement('canvas');canvas.width=map.width;canvas.height=map.height;
       const ctx=canvas.getContext('2d');if(!ctx)return;
-      const image=ctx.createImageData(map.width,map.height);image.data.set(map.data);ctx.putImageData(image,0,0);source=canvas.toDataURL('image/png');
+      const image=ctx.createImageData(map.width,map.height);image.data.set(map.data);ctx.putImageData(image,0,0);
+      source=typeof canvas.toBlob==='function'&&global.URL?.createObjectURL
+        ?new Promise(resolve=>canvas.toBlob(blob=>resolve(blob?global.URL.createObjectURL(blob):canvas.toDataURL('image/png')),'image/png'))
+        :Promise.resolve(canvas.toDataURL('image/png'));
       if(cache.size>=16)cache.delete(cache.keys().next().value);cache.set(key,source);
     }
-    card.style.setProperty('--card-bevel-map',`url("${source}")`);card.dataset.bevelReady='true';
+    Promise.resolve(source).then(url=>{card.style.setProperty('--card-bevel-map',`url("${url}")`);card.dataset.bevelReady='true';});
   }
   function schedule(card){pending.add(card);if(!frame)frame=requestAnimationFrame(()=>{frame=0;for(const value of pending)paint(value);pending.clear();});}
   if(global.document){

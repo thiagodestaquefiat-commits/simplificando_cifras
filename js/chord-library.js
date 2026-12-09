@@ -213,6 +213,12 @@
     };
   }
 
+  // Diagnóstico no celular (09/12/2026): montar os 2016 diagramas ao abrir o app travava 0,5-0,9 s.
+  // Agora são montados só na primeira vez que alguém precisa de um diagrama (o app usa só parseChord).
+  let built = false;
+  function ensureDiagrams() {
+    if (built) return diagrams;
+    built = true;
   for (const root of ROOTS) {
     for (const quality of QUALITIES) {
       const baseName = root + quality.suffix;
@@ -224,11 +230,14 @@
       }
     }
   }
+    Object.freeze(diagrams);
+    return diagrams;
+  }
 
   function resolve(value) {
     const parsed = parseChord(value);
     if (!parsed) return null;
-    const diagram = diagrams[parsed.canonicalName];
+    const diagram = ensureDiagrams()[parsed.canonicalName];
     return diagram ? { ...parsed, diagram } : null;
   }
 
@@ -265,7 +274,6 @@
   }
 
   const categories = Object.freeze([...new Set(QUALITIES.flatMap((quality) => quality.categories).concat(["Inversões", "Acordes com baixo"]))]);
-  const frozenDiagrams = Object.freeze(diagrams);
 
   global.chordLibrary = Object.freeze({
     roots: ROOTS,
@@ -273,8 +281,8 @@
     categories,
     qualities: QUALITIES,
     aliases: Object.freeze({ roots: FLAT_TO_SHARP, suffixes: SUFFIX_ALIASES }),
-    diagrams: frozenDiagrams,
-    count: Object.keys(frozenDiagrams).length,
+    get diagrams() { return ensureDiagrams(); },
+    get count() { return Object.keys(ensureDiagrams()).length; },
     canonicalRoot,
     normalizeSuffix,
     parseChord,

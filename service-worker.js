@@ -2,7 +2,7 @@ const NAVIGATION_TIMEOUT_MS = 3000;
 // MANUTENÇÃO: Cache dos arquivos do PWA: instalação, troca de versão e atendimento offline.
 // MANUTENÇÃO: Não é o banco da playlist; mudanças de cache não devem apagar dados pessoais.
 // MANUTENÇÃO: Atualize a versão e os recursos necessários quando mudar arquivos carregados pela interface.
-const CACHE_NAME = "simplificando-cifras-v969-login-offline";
+const CACHE_NAME = "simplificando-cifras-v970-travamentos-0912";
 const APP_CACHE_PREFIX = "simplificando-cifras-v";
 // Compatibility marker: simplificando-cifras-v645-seletor-artes-evento
 // Compatibility marker: simplificando-cifras-v630-biblioteca-compacta
@@ -92,10 +92,10 @@ const ASSETS = [
   "./assets/search/nota_musical_vermelha_suave.svg",
   "./css/home-playlists.css?v=62",
   "./js/home-playlists.js?v=61",
-  "./js/user-playlists.js?v=11",
+  "./js/user-playlists.js?v=12",
   "./js/notification-center.js?v=10",
-  "./js/playlist-collaboration.js?v=6",
-  "./js/personal-playlist-sync.js?v=7",
+  "./js/playlist-collaboration.js?v=7",
+  "./js/personal-playlist-sync.js?v=8",
   "./js/playlist-invites.js?v=9",
   "./js/event-model.js?v=11",
   "./js/event-user-invites.js?v=16",
@@ -150,13 +150,13 @@ const ASSETS = [
   "./css/login-gate.css?v=23",
   "./js/login-signin.js?v=3",
   "./js/event-scroll-lock.js?v=1",
-  "./js/card-bevel.js?v=1",
+  "./js/card-bevel.js?v=2",
   "./css/study-song-navigation.css?v=10",
   "./js/storage.js?v=7",
   "./js/demo-library.js?v=5",
-  "./js/library-sync.js?v=27",
+  "./js/library-sync.js?v=28",
   "./js/library-sync-policy.js?v=1",
-  "./js/library-recovery.js?v=2",
+  "./js/library-recovery.js?v=3",
   "./js/event-share.js?v=7",
   "./js/vendor/qrcode.min.js?v=1",
   "./js/profile-username.js?v=4",
@@ -179,14 +179,14 @@ const ASSETS = [
   "./js/youtube-ui.js?v=3",
   "./js/export-library.js?v=4",
   "./js/import-library.js?v=3",
-  "./js/chord-library.js",
+  "./js/chord-library.js?v=2",
   "./js/instruments/instrument-definitions.js",
   "./js/instruments/multi-instrument-chord-library.js?v=2",
   "./js/chord-utils.js",
   "./js/navigation-context.js?v=1",
   "./js/stage-preferences.js?v=3",
   "./js/stage-offline.js?v=2",
-  "./js/event-offline.js?v=2",
+  "./js/event-offline.js?v=3",
   "./js/study-evidence.js?v=2",
   "./js/study-dedication-preview.js?v=2",
   "./js/study-preparation.js?v=1",

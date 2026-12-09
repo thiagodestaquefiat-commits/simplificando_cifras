@@ -160,7 +160,7 @@ const settle = () => new Promise((resolve) => setTimeout(resolve, 15));
     device.setForm({ "fm-title": "TESTE SYNC PC", "fm-artist": "Teste" });
     device.setTokenAtSaveTime("valid-token");
     device.addMusica();
-    await wait(1300); // debounce de schedule() (1200ms) + margem
+    await wait(3100); // debounce de schedule() (3000ms) + margem
 
     assert.ok(device.musicas.some((s) => s.title === "TESTE SYNC PC"), "pré-condição: a música precisa estar na biblioteca local");
     assert.ok(device.fetchLog.length > 0, "com token válido, addMusica() deveria ter disparado ao menos 1 fetch para o backend");

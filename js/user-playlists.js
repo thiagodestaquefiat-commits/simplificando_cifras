@@ -130,6 +130,18 @@
       const stored = await reloadFromDb();
       const local = { all: localRead("all"), deleted: localRead("deleted") };
       const pending = new Set(dirty);
+      // Caso comum (tudo já estava no IndexedDB, nada esperando): usa o que foi lido, sem juntar, copiar e
+      // regravar todas as playlists. Diagnóstico no celular (09/12/2026): essa regravação travava ~0,5 s ao abrir.
+      if (!pending.size && !Object.keys(local.all).length && !Object.keys(local.deleted).length) {
+        memory.all = committed.all = plain(stored.all);
+        memory.deleted = committed.deleted = plain(stored.deleted);
+        channel && (channel.onmessage = async () => {
+          if (dirty.size || flushing) return;
+          try { const fresh = await reloadFromDb(); if (dirty.size || flushing) return; memory.all = committed.all = plain(fresh.all); memory.deleted = committed.deleted = plain(fresh.deleted); notifyAll(); } catch (_error) {}
+        });
+        notifyAll();
+        return;
+      }
       // Nada se perde: IndexedDB + localStorage + o que foi gravado enquanto abria.
       memory.all = mergeAll(mergeAll(plain(stored.all), local.all), pending.has("all") ? memory.all : {});
       memory.deleted = { ...plain(stored.deleted), ...local.deleted, ...(pending.has("deleted") ? plain(memory.deleted) : {}) };
@@ -204,6 +216,19 @@
     if (!("all" in memory)) memory.all = localRead("all");
     const values = memory.all && memory.all[String(owner || "local")];
     return Array.isArray(values) && values.some(value => value && value.collaboration && Array.isArray(value.collaboration.pending) && value.collaboration.pending.length > 0 && !value.collaboration.blocked);
+  }
+
+  // Só leitura (sem cópia): estado da colaboração de uma playlist recebida, para a checagem periódica
+  // saber se algo mudou antes de copiar e regravar todas as playlists (diagnóstico no celular, 09/12/2026:
+  // abrir o app travava ~2 s regravando playlists colaborativas que não tinham mudado).
+  function collaborationState(owner, collaborationId) {
+    if (!("all" in memory)) memory.all = localRead("all");
+    const values = memory.all && memory.all[String(owner || "local")];
+    const found = Array.isArray(values) && values.find(value => value && value.collaboration && value.collaboration.id === collaborationId);
+    if (!found) return null;
+    const collaboration = found.collaboration;
+    return { version: collaboration.version, deleted: Boolean(collaboration.deleted), blocked: Boolean(collaboration.blocked),
+      pending: Array.isArray(collaboration.pending) ? collaboration.pending.length : 0, members: JSON.stringify(collaboration.members ?? null) };
   }
 
   // Remote reception bypasses edit hooks. Each playlist and its durable queue are
@@ -350,6 +375,6 @@
     return () => listeners.delete(listener);
   }
 
-  global.userPlaylists = Object.freeze({ STORAGE_KEY, ready, flush: confirmWrites, confirmWrites, deletions, setDeletions, PLAYBACK_FIELDS, all, hasPendingCollaboration, replace, list, get, create, setDetails, rename, remove, duplicate, addSong, removeItem, removeLibrarySong, moveItem, setItemPlayback, setItemNotes, setItemContent, setCoverImage, setPinned, cleanPlayback, subscribe });
+  global.userPlaylists = Object.freeze({ STORAGE_KEY, ready, flush: confirmWrites, confirmWrites, deletions, setDeletions, PLAYBACK_FIELDS, all, hasPendingCollaboration, collaborationState, replace, list, get, create, setDetails, rename, remove, duplicate, addSong, removeItem, removeLibrarySong, moveItem, setItemPlayback, setItemNotes, setItemContent, setCoverImage, setPinned, cleanPlayback, subscribe });
   init();
 })(window);

@@ -161,7 +161,7 @@ function runVisibilityChangeHandler(device) {
     await settle();
 
     phone.createSongAndSchedulePush(song("from-phone"));
-    await wait(1300); // debounce de schedule() (1200ms) + margem
+    await wait(3100); // debounce de schedule() (3000ms) + margem
 
     runVisibilityChangeHandler(pc);
     await wait(50);
@@ -178,7 +178,7 @@ function runVisibilityChangeHandler(device) {
     await settle();
 
     pc.createSongAndSchedulePush(song("from-pc"));
-    await wait(1300);
+    await wait(3100);
     assert.ok(remote.get("user-sym-2").size >= 1, "pré-condição: o push do PC precisa ter chegado no servidor");
 
     // O celular NUNCA relogou nem recarregou — só volta a ficar visível

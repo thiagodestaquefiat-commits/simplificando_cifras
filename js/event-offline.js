@@ -52,7 +52,10 @@
     async function update(){
       const s=scope();if(!s){clear();return;}
       await activate(s);const g=generation;if(!current(s,g))return;
-      const events=options.getEvents().filter(event=>options.canAccess(event,s.actorId));
+      // Cópia offline só das escalas de 7 dias atrás em diante (e das sem data). Diagnóstico no celular
+      // (09/12/2026): copiar e conferir todas as 40 escalas, inclusive as antigas, travava ~1,2 s ao abrir o app.
+      const cutoff=new Date(Date.now()-7*86400000).toISOString().slice(0,10);
+      const events=options.getEvents().filter(event=>options.canAccess(event,s.actorId)&&(!event.date||String(event.date).slice(0,10)>=cutoff));
       const packages=events.map(event=>{
         const copy=clone(event);
         copy.repertoire=copy.repertoire.map(item=>({...item,personalEdits:item.personalEdits?.[s.actorId]?{[s.actorId]:item.personalEdits[s.actorId]}:{}}));

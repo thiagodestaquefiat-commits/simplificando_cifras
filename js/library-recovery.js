@@ -30,15 +30,20 @@
     const keep = Math.floor(history.length / 2);
     return keep ? global.storage.set(key(owner), history.slice(0, keep)) : global.storage.remove(key(owner));
   }
+  // Mesmo texto de antes (cópia sem librarySync/updatedAt), sem a cópia profunda da música inteira.
   function musical(song) {
-    const copy = clone(song); delete copy.librarySync; delete copy.updatedAt;
+    if (!song || typeof song !== "object" || Array.isArray(song)) return JSON.stringify(clone(song));
+    const copy = { ...song }; delete copy.librarySync; delete copy.updatedAt;
     return JSON.stringify(copy);
   }
   function beforeSave(owner, previous, next) {
     const entries = [];
+    // Busca por id num índice (antes: uma busca na lista inteira para cada música — 228 x 228 no celular).
+    const byId = new Map();
+    next.forEach(item => { const id = String(item && item.id); if (!byId.has(id)) byId.set(id, item); });
     previous.forEach(song => {
-      const replacement = next.find(item => String(item.id) === String(song.id));
-      if (!replacement || musical(song) !== musical(replacement)) entries.push({ song, reason: replacement ? "antes da edição" : "antes da exclusão" });
+      const replacement = byId.get(String(song && song.id));
+      if (!replacement || (replacement !== song && musical(song) !== musical(replacement))) entries.push({ song, reason: replacement ? "antes da edição" : "antes da exclusão" });
     });
     return retain(owner, entries);
   }

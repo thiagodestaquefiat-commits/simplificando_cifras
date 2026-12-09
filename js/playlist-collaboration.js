@@ -45,6 +45,11 @@
     finally { receiving = false; }
   }
   function receive(remote, owner = localOwner(), acknowledged) {
+    // Mesma versão que já está no aparelho e nada pendente: não copia nem regrava as playlists.
+    if (!acknowledged && repo().collaborationState) {
+      const known = repo().collaborationState(owner, remote.id);
+      if (known && !known.pending && !known.blocked && known.version === remote.version && known.deleted === Boolean(remote.deleted) && known.members === JSON.stringify(remote.members ?? null)) return;
+    }
     const current = repo().all(owner).find(p => p.collaboration?.id === remote.id);
     let pending = current?.collaboration.pending || [];
     if (acknowledged) pending = pending.filter(op => op.operationId !== acknowledged);

@@ -151,11 +151,14 @@
     let tombsChanged = false;
     const dropTomb = (id) => { if (tombs[id]) { delete tombs[id]; tombsChanged = true; } };
     const recover = !recovered(owner);
+    const localById = new Map(localPlaylists.filter((value) => !value.collaboration).map((value) => [value.id, value]));
 
     for (const remote of remoteList) {
       guard();
       const id = String(remote.clientId);
-      const local = playlists().all(owner).find((value) => value.id === id && !value.collaboration);
+      // Usa a cópia feita no início (cada gravação deste laço só mexe na própria playlist).
+      // Diagnóstico no celular (09/12/2026): uma cópia de todas as playlists por playlist da nuvem travava ~1 s.
+      const local = localById.get(id) || null;
       if (!local) {
         const tomb = tombs[id];
         if (tomb) {
