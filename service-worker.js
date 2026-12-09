@@ -2,7 +2,7 @@ const NAVIGATION_TIMEOUT_MS = 3000;
 // MANUTENÇÃO: Cache dos arquivos do PWA: instalação, troca de versão e atendimento offline.
 // MANUTENÇÃO: Não é o banco da playlist; mudanças de cache não devem apagar dados pessoais.
 // MANUTENÇÃO: Atualize a versão e os recursos necessários quando mudar arquivos carregados pela interface.
-const CACHE_NAME = "simplificando-cifras-v976-offline-0912";
+const CACHE_NAME = "simplificando-cifras-v977-abertura2-0912";
 const APP_CACHE_PREFIX = "simplificando-cifras-v";
 // Compatibility marker: simplificando-cifras-v645-seletor-artes-evento
 // Compatibility marker: simplificando-cifras-v630-biblioteca-compacta
@@ -126,7 +126,7 @@ const ASSETS = [
   "./js/youtube-song-linker.js?v=2",
   "./js/youtube-player.js?v=10",
   "./js/tablature.js?v=3",
-  "./js/song-metadata.js?v=2",
+  "./js/song-metadata.js?v=3",
   "./js/song-model.js?v=9",
   "./js/song-artwork.js?v=2",
   "./js/sheet-music.js?v=2",
