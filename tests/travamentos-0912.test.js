@@ -172,3 +172,12 @@ console.log('travamentos-0912.test.js: OK');
   assert.ok(read('js/library-sync.js').includes('awaitingRemoteOnboarding=!accountSongs.length'), 'só espera a nuvem quando a conta não tem músicas no aparelho');
   console.log('travamentos-0912.test.js: biblioteca da conta preservada sem internet OK', offer.migrationCandidate);
 }
+
+// 10) Puxar para atualizar sem internet não recarrega a página (no celular aparecia o dinossauro do Chrome).
+{
+  const source = read('js/pull-refresh.js');
+  const offlineGuard = source.indexOf('onLine === false'), reload = source.indexOf('global.location.reload()');
+  assert.ok(offlineGuard > 0 && offlineGuard < reload, 'confere a internet antes de recarregar');
+  assert.match(read('index.html'), /html,body\{width:100%;min-height:100%;overscroll-behavior-y:none\}/, 'sem o "puxar para atualizar" do navegador por cima do do app');
+  console.log('travamentos-0912.test.js: puxar para atualizar sem internet OK');
+}

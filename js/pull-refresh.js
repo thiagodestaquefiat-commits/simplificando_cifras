@@ -107,6 +107,16 @@
     render(THRESHOLD, true);
     if (currentMode === "event" || currentMode === "events") return refreshEvents(currentMode === "event");
     try { if (typeof global.flushDetailAutoSave === "function") global.flushDetailAutoSave(); } catch (error) { /* segue */ }
+    // Sem internet não recarrega a página: não há versão nova para buscar, e no celular o recarregamento
+    // sem rede deixava a tela de "sem internet" do Chrome por cima do menu (teste do Thiago, 09/12/2026).
+    if (global.navigator && global.navigator.onLine === false) {
+      try { global.showToast?.("Sem internet: mostrando o que está salvo no aparelho."); } catch (error) { /* segue */ }
+      loading = false;
+      indicator.classList.remove("is-loading");
+      label.textContent = "Atualizar";
+      render(0, true);
+      return;
+    }
     try {
       const registration = await navigator.serviceWorker?.getRegistration?.();
       await Promise.race([registration?.update?.(), new Promise((resolve) => setTimeout(resolve, 1500))]);
