@@ -47,7 +47,11 @@
     const pending = (all[String(eventId)] || []).filter((message) => message.pending);
     const remote = Array.isArray(messages) ? messages : [];
     const remoteIds = new Set(remote.map((message) => String(message.id)));
-    all[String(eventId)] = [...remote, ...pending.filter((message) => !remoteIds.has(String(message.id)))].sort((a,b)=>String(a.createdAt).localeCompare(String(b.createdAt)));
+    const next = [...remote, ...pending.filter((message) => !remoteIds.has(String(message.id)))].sort((a,b)=>String(a.createdAt).localeCompare(String(b.createdAt)));
+    // Nada novo no chat: não regrava as conversas de todas as escalas nem redesenha (diagnóstico 09/12/2026:
+    // cada atualização sem mensagem nova travava ~0,3 s dentro da escala).
+    if (JSON.stringify(next) === JSON.stringify(all[String(eventId)] || [])) return all[String(eventId)] || [];
+    all[String(eventId)] = next;
     saveMessages(all);
     notify(eventId);
     return all[String(eventId)];

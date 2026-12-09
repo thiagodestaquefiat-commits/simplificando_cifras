@@ -131,6 +131,10 @@
       config = { ...config, error: null };
       if (!config.enabled) { emit(); return getState(); }
       if(global.navigator?.onLine===false){if(restoreOfflineSession())scheduleOfflineRetry();return getState();}
+      // Abrir o app com login válido salvo: entra na hora com a sessão do aparelho e carrega o serviço de login
+      // (≈1,5-2,3 s de processamento no celular, diagnóstico 09/12/2026) só depois que a tela já respondeu.
+      if(!sdkDeferred&&!initialCallbackCode&&!forceRefresh&&deferSdkLoad()){sdkDeferred=true;return getState();}
+      sdkDeferred=true;
       await loadSdk();
       const code = initialCallbackCode;
       if (!client) {
@@ -169,6 +173,17 @@
     }
   }
 
+  let sdkDeferred = false;
+  function deferSdkLoad(){
+    const key=sessionStorageKey();let saved=null;
+    try{saved=key&&JSON.parse(global.localStorage.getItem(key)||'null');}catch(_){saved=null;}
+    if(!saved?.access_token||!saved.user?.id||!Number(saved.expires_at))return false;
+    if(Number(saved.expires_at)*1000<Date.now()+5*60*1000)return false; // perto de vencer: renova agora
+    if(!restoreOfflineSession())return false;
+    const run=()=>initialize(false).catch(()=>{});
+    if(typeof global.requestIdleCallback==='function')global.requestIdleCallback(run,{timeout:3500});else global.setTimeout(run,2500);
+    return true;
+  }
   let offlineRetryTimer = null;
   function scheduleOfflineRetry() {
     if (offlineRetryTimer || !global.setTimeout) return;
@@ -248,6 +263,7 @@
 
   // Excluir conta (Play Store/LGPD): o servidor apaga os dados e o login; aqui só encerra a sessão local.
   async function deleteAccount(confirmation) {
+    if (!client && session) await initialize(false);
     if (!client || !session || !session.access_token) throw new Error("Entre na sua conta para excluí-la.");
     if (global.navigator && global.navigator.onLine === false) throw new Error("Conecte-se à internet para excluir a conta.");
     const response = await withTimeout(global.fetch(global.apiConfig.accountEndpoint(), {
@@ -289,6 +305,7 @@
   }
 
   async function updateProfile(values) {
+    if (!client && session) await initialize(false);
     if (!client || !session || !session.user) throw new Error("Entre na sua conta para atualizar os dados na nuvem.");
     const profile = values && typeof values === "object" ? values : {};
     const ownerId=String(session.user.id),accessToken=session.access_token;

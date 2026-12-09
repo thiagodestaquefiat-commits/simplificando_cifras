@@ -1,6 +1,6 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const source=fs.readFileSync('js/library-sync.js','utf8'),songModelSource=fs.readFileSync('js/song-model.js','utf8'),html=fs.readFileSync('index.html','utf8'),sw=fs.readFileSync('service-worker.js','utf8');
-const remote=new Map(),failOnce=new Set();
+const remote=new Map(),failOnce=new Set(),lightRequests=[],fetchedIds=[],allGets=[];
 function response(body,status=200){return {ok:status>=200&&status<300,status,json:async()=>structuredClone(body)};}
 function song(i,extra={}){return {id:`local-${i}`,title:`Música ${i}`,artist:'Artista',key:'C',blocos:[{l:'Refrão',c:'C G',t:'Frase curta',repeticoes:2}],editorData:{sections:[{lines:[]}]},fullChordSheet:{content:'C G\nLetra + Cifras'},harmonicSummary:{blocks:[{chords:['C','G'],hook:'Frase curta'}]},...extra};}
 function device(userId,initial,{online=true,consent=false,remoteFormat='camel',migrationCandidate=false,awaitingRemoteOnboarding=false,demos=[]}={}){
@@ -12,6 +12,9 @@ function device(userId,initial,{online=true,consent=false,remoteFormat='camel',m
  async function fetch(url,options={}){
   if(!online)throw Error('offline');const owner=String(options.headers.Authorization).slice(7),method=options.method||'GET';requests.push(method);
   const values=remote.get(owner)||new Map();remote.set(owner,values);
+  // Servidor novo (09/12/2026): lista leve de versões + POST /fetch só das alteradas. ROUDY_FAKE_VERSIONS=0 simula o servidor antigo.
+  if(method==='GET'&&String(url).includes('fields=versions')&&remoteFormat==='camel'&&process.env.ROUDY_FAKE_VERSIONS!=='0'){lightRequests.push(url);return response({versionsOnly:true,songs:[...values.values()].map(item=>({id:item.id,clientId:item.clientId,version:item.version,updatedAt:item.updatedAt,deletedAt:item.deletedAt}))});}
+  if(method==='POST'&&String(url).endsWith('/fetch')){const ids=new Set(JSON.parse(options.body).clientIds);fetchedIds.push(...ids);return response({songs:[...values.values()].filter(item=>ids.has(item.clientId)).map(item=>structuredClone(item))});}
   if(method==='GET'){const records=[...values.values()];if(remoteFormat==='snake')return response({songs:records.map(item=>({id:item.id,client_id:item.clientId,song_data:structuredClone(item.songData),version:item.version,updated_at:item.updatedAt,deleted_at:item.deletedAt}))});if(remoteFormat==='records')return response({records:records.map(item=>({id:item.id,client_id:item.clientId,song_data:structuredClone(item.songData),version:item.version,updated_at:item.updatedAt,deleted_at:item.deletedAt}))});if(remoteFormat==='invalid')return response({records:records.map(item=>({id:item.id,clientId:item.clientId,version:item.version}))});return response({songs:records});}
   if(method==='DELETE'){const clientId=decodeURIComponent(url.split('/').pop()),existing=values.get(clientId);if(existing)values.set(clientId,{...existing,version:existing.version+1,updatedAt:new Date().toISOString(),deletedAt:new Date().toISOString()});return response(null,204);}
   const body=JSON.parse(options.body),results=[];batches.push(body.items.length);
@@ -196,5 +199,6 @@ assert.match(html,/Neste dispositivo/);assert.match(html,/Na nuvem/);assert.matc
  assert.doesNotMatch(html,/openLibraryMigrationPrompt|confirmLibraryMigration|Salvar suas músicas|Salvar minhas músicas|Salvar seus eventos|Salvar meus eventos/,'migração não expõe prompts técnicos');assert.doesNotMatch(html,/exportarBiblioteca\(\{quiet:true\}\)/,'login e migração não disparam download JSON');assert.match(html,/migrateLegacyEventsInBackground\(\)/);assert.doesNotMatch(html,/setTimeout\(\(\)=>openLibrarySync\(\),0\)/,'bootstrap e login nunca abrem o painel técnico');
  const deletionSource=html.slice(html.indexOf('function deleteMusica'),html.indexOf('function parseBlocks'));assert.match(deletionSource,/librarySync\.deleteSong\(song\)/,'exclusão usa o clientId sincronizado no backend');assert.doesNotMatch(deletionSource,/setlists|repertoire/,'excluir música não altera Eventos ou repertórios');
 assert.match(sw,/const CACHE_NAME = "simplificando-cifras-v\d+-[^" ]+"/);for(const [,asset] of html.matchAll(/(?:src|href)="((?:js|css)\/[^"?]+\.(?:js|css)\?v=\d+)"/g))assert.ok(sw.includes('./'+asset),'HTML/cache use same resource: '+asset);
+ if(process.env.ROUDY_FAKE_VERSIONS!=='0'){assert.ok(lightRequests.length>5,'conferências usam a lista leve de versões');console.log('library-sync.test.js: caminho leve usado em',lightRequests.length,'conferências, baixou',fetchedIds.length,'músicas');}
  console.log('library-sync.test.js: OK (seed 86/91/106/141, legacy, isolamento, convergência, offline e retry)');
 })().catch(error=>{console.error(error);process.exitCode=1;});

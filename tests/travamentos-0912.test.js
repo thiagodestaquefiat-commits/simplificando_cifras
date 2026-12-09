@@ -100,3 +100,41 @@ console.log('travamentos-0912.test.js: OK');
   assert.notEqual(long, fn(['u1', 'ev1', 'CHECK_EVENT_CHANGES', ids + ',x']), 'mudança nova = identificação nova');
   console.log('travamentos-0912.test.js: reconhecimento de contexto OK');
 }
+
+// 7) Sincronização incremental: sem novidade na nuvem não baixa nenhuma música; com 1 alterada baixa só ela.
+(async () => {
+  const server = new Map(); const fetched = []; let fullGets = 0;
+  const response = body => ({ ok: true, status: 200, json: async () => JSON.parse(JSON.stringify(body)) });
+  const ctx = { console, structuredClone, setTimeout, clearTimeout, crypto: globalThis.crypto, navigator: { onLine: true },
+    storage: { get: (_k, f) => f, set: () => true }, apiConfig: { libraryEndpoint: p => '/api/library/songs' + p }, addEventListener() {},
+    appAuth: { getAccessToken: () => 'u', subscribe(fn) { ctx._auth = fn; } },
+    fetch: async (url, options = {}) => {
+      if (options.method === 'POST' && url.endsWith('/fetch')) { const ids = new Set(JSON.parse(options.body).clientIds); fetched.push(...ids); return response({ songs: [...server.values()].filter(r => ids.has(r.clientId)) }); }
+      if (options.method === 'POST') { const results = JSON.parse(options.body).items.map(it => { const old = server.get(it.clientId); const rec = { id: 'x', clientId: it.clientId, songData: it.songData, version: (old?.version || 0) + 1, updatedAt: new Date().toISOString(), deletedAt: null }; server.set(it.clientId, rec); return { clientId: it.clientId, outcome: old ? 'updated' : 'created', song: rec }; }); return response({ results }); }
+      if (url.includes('fields=versions')) return response({ versionsOnly: true, songs: [...server.values()].map(({ songData, ...rest }) => rest) });
+      fullGets += 1; return response({ songs: [...server.values()] });
+    } };
+  ctx.window = ctx;
+  for (const file of ['js/song-model.js', 'js/library-sync.js']) vm.runInNewContext(read(file), ctx);
+  const sync = ctx.librarySync;
+  const base = Array.from({ length: 6 }, (_, i) => ({ id: `s${i}`, title: `Louvor ${i}`, artist: 'A', key: 'G', blocos: [{ l: 'Frase', c: 'G D' }] }));
+  base.forEach((s, i) => server.set(`c${i}`, { id: `r${i}`, clientId: `c${i}`, songData: s, version: 2, updatedAt: '2026-12-01T00:00:00Z', deletedAt: null }));
+  let songs = base.map((s, i) => ({ ...structuredClone(s), librarySync: { clientId: `c${i}`, serverVersion: 2, syncedAt: '2026-12-01T00:00:00Z', contentHash: sync.contentHash(s), baseSongData: structuredClone(s), conflict: null } }));
+  sync.initialize({ getSongs: () => songs, setSongs: v => { songs = v; }, persist: v => { songs = v; return true; }, render() {}, activateOwner: () => ({ songs, migrationCandidate: false, awaitingRemoteOnboarding: false }) });
+  ctx._auth({ authenticated: true, user: { id: 'u' } });
+  await new Promise(r => setTimeout(r, 20));
+  await sync.pull({ silent: true });
+  assert.equal(fetched.length, 0, 'nada novo: nenhuma música baixada'); assert.equal(fullGets, 0);
+  server.set('c3', { ...server.get('c3'), songData: { ...base[3], key: 'A' }, version: 3, updatedAt: '2026-12-09T00:00:00Z' });
+  await sync.pull({ silent: true });
+  assert.deepEqual([...fetched], ['c3'], 'só a alterada foi baixada');
+  assert.equal(songs.find(s => s.id === 's3').key, 'A', 'alteração da nuvem chegou');
+  songs = songs.map(s => s.id === 's1' ? { ...s, key: 'E' } : s);
+  fetched.length = 0;
+  const result = await sync.syncNow();
+  assert.equal(result.attempted, 1, 'edição local enviada');
+  assert.equal(server.get('c1').songData.key, 'E');
+  assert.deepEqual([...new Set(fetched)], ['c1'], 'a editada é conferida com a nuvem, as outras reaproveitadas');
+  assert.equal(sync.inspect(songs, [...server.values()]).pending, 0, 'tudo sincronizado');
+  console.log('travamentos-0912.test.js: sincronização incremental OK');
+})().catch(error => { console.error(error); process.exit(1); });

@@ -96,7 +96,32 @@ def _upsert(client_id, song_data, expected_version=None):
 @blueprint.get("")
 @authenticated
 def list_songs():
+    if request.args.get("fields") == "versions":
+        # Resposta leve: só identificação e versão de cada música, sem o conteúdo. O app compara com o que já
+        # tem e baixa (POST /fetch) só as músicas novas ou alteradas (diagnóstico no celular, 09/12/2026).
+        rows = (db.session.query(PersonalSong.id, PersonalSong.client_id, PersonalSong.version, PersonalSong.updated_at, PersonalSong.deleted_at)
+                .filter(PersonalSong.owner_user_id == g.current_user.id).order_by(PersonalSong.updated_at).all())
+        db.session.commit()
+        return jsonify({"versionsOnly": True, "songs": [
+            {"id": row.id, "clientId": row.client_id, "version": row.version, "updatedAt": row.updated_at.isoformat(),
+             "deletedAt": row.deleted_at.isoformat() if row.deleted_at else None} for row in rows]}), 200
     values = PersonalSong.query.filter_by(owner_user_id=g.current_user.id).order_by(PersonalSong.updated_at).all()
+    db.session.commit()
+    return jsonify({"songs": [_serialize(song) for song in values]}), 200
+
+
+@blueprint.post("/fetch")
+@authenticated
+def fetch_songs():
+    payload = request.get_json(silent=True)
+    client_ids = payload.get("clientIds") if isinstance(payload, dict) else None
+    if not isinstance(client_ids, list) or len(client_ids) > MAX_ITEMS:
+        raise ApiError("lista_invalida", "Envie de 0 a 500 identificadores de músicas.", 400)
+    wanted = {_client_id(value) for value in client_ids}
+    if not wanted:
+        return jsonify({"songs": []}), 200
+    values = (PersonalSong.query.filter(PersonalSong.owner_user_id == g.current_user.id, PersonalSong.client_id.in_(wanted))
+              .order_by(PersonalSong.updated_at).all())
     db.session.commit()
     return jsonify({"songs": [_serialize(song) for song in values]}), 200
 

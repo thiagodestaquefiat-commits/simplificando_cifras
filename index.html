@@ -5,7 +5,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="roudy-build" content="2026-12-09-c">
+<meta name="roudy-build" content="2026-12-09-d">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>ROUDY</title>
@@ -1578,14 +1578,14 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}html{overscroll
 <script src="js/medley-repository.js?v=2"></script>
 <script src="js/song-repository.js?v=21"></script>
 <script src="js/library-sync-policy.js?v=1"></script>
-<script src="js/library-sync.js?v=29"></script>
+<script src="js/library-sync.js?v=30"></script>
 <script src="js/event-model.js?v=11"></script>
 <script src="js/study-evidence.js?v=2"></script>
 <script src="js/context-intelligence.js?v=7"></script>
 <script src="js/event-repository.js?v=11"></script>
 <script src="js/closing-suggestions.js?v=6"></script>
 <script src="js/event-chat-audio.js?v=7"></script>
-<script src="js/event-chat.js?v=10"></script>
+<script src="js/event-chat.js?v=11"></script>
 <script src="js/support-attachment.js?v=2"></script>
 <script src="js/youtube-api.js?v=8"></script>
 <script src="js/youtube-song-linker.js?v=2"></script>
@@ -1613,7 +1613,7 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}html{overscroll
 <script src="js/editor/song-editor.js"></script>
 <script src="js/ai/api-config.js?v=9"></script>
 <script src="js/song-reports.js?v=1"></script>
-<script src="js/app-auth.js?v=23"></script>
+<script src="js/app-auth.js?v=24"></script>
 <script src="js/profile-cover.js?v=3"></script>
 <script src="js/ui-i18n.js?v=17"></script>
 <script src="js/tuner.js?v=5"></script>
@@ -6253,6 +6253,7 @@ function scheduleEventUpload(){
 function eventDraftRevision(event){
   return event?.notifications?.at(-1)?.id||event?.updatedAt;
 }
+let lastEventListCheck=null;
 async function syncEventsNow(silent){
   if(eventSyncRunning)return eventSyncCompletion;
   if(navigator.onLine===false)return;
@@ -6299,6 +6300,14 @@ async function syncEventsNow(silent){
     const listed=await eventCollaboration.listEvents(actor);
     await waitLocalSave();
     if(!stillOwner())return;
+    // Nada mudou na nuvem nem neste aparelho desde a última conferência: não junta, regrava e redesenha as
+    // 40 escalas de novo (diagnóstico 09/12/2026: ~0,3-0,8 s de tela travada a cada conferência).
+    const listedSignature=JSON.stringify(listed);
+    if(!failures.length&&lastEventListCheck&&lastEventListCheck.owner===owner&&lastEventListCheck.signature===listedSignature&&lastEventListCheck.setlists===setlists){
+      searchEventListAvailable=true;await refreshBands(true);
+      if(stillOwner()&&status)status.textContent='Compartilhamento concluído';
+      return;
+    }
     const remote=listed.map(event=>{
       const latest=findEvent(event.id);
       return latest&&Number(latest.remoteVersion)>Number(event.remoteVersion)?latest:event;
@@ -6332,6 +6341,7 @@ async function syncEventsNow(silent){
       if(!stillOwner())return;
     }
     eventRepository.save(setlists);renderSetlists();
+    lastEventListCheck=failures.length?null:{owner,signature:listedSignature,setlists};
     refreshVisibleEventDetails();
     await refreshBands(true);
     if(stillOwner()){if(status)status.textContent=failures.length?'Algumas escalas aguardam nova tentativa':'Compartilhamento concluído';if(!silent)showToast(failures.length?'⚠️ Algumas escalas continuam salvas neste dispositivo':'✅ Alterações compartilhadas');}
@@ -6929,6 +6939,7 @@ function refreshVisibleEventDetails(){
   if(!event||event.remoteVersion==null||renderedEventVersion?.id!==event.id||renderedEventVersion.owner!==appCurrentUser.id||renderedEventVersion.version>=event.remoteVersion)return;
   openSD(event.id,{preserveScroll:true,refreshChat:false});
 }
+const eventChatRefreshedAt=new Map();
 function openSD(id,options={}){
   const eventView=document.getElementById('view-sd'),preservedScroll=options.preserveScroll&&eventView?.style.display==='flex'&&String(currentSdId)===String(id)?eventView.scrollTop:null;
   cleanupEventParticipantsMorph();
@@ -6975,8 +6986,11 @@ function openSD(id,options={}){
   if(closingInput){const input=document.getElementById('event-closing-input');if(input){input.focus({preventScroll:true});try{input.setSelectionRange(closingInput.start,closingInput.end);}catch(_){}}}
   restoreEventSuggestionArtwork(eventDetailContent,retainedSuggestionArtwork);
   renderEventChatButton(event);
-  if(currentAuthState.authenticated&&options.refreshChat!==false){
-    const owner=appCurrentUser.id;
+  // Redesenhar a escala (mudança de versão, convite, volta de outra tela) não precisa rebaixar o chat toda vez:
+  // mensagens novas já chegam pelo aviso em tempo real. Rebaixa ao abrir e, depois, no máximo a cada 20 s.
+  const chatKey=appCurrentUser.id+'|'+event.id,chatFresh=Date.now()-(eventChatRefreshedAt.get(chatKey)||0)<20000;
+  if(currentAuthState.authenticated&&options.refreshChat!==false&&(!options.preserveScroll||!chatFresh)){
+    const owner=appCurrentUser.id;eventChatRefreshedAt.set(chatKey,Date.now());
     eventChat.refresh(event.id).then(()=>{
       if(owner===appCurrentUser.id&&String(currentSdId)===String(event.id)&&eventView.style.display==='flex')renderEventChatButton(event);
     }).catch(()=>{});

@@ -114,3 +114,25 @@ def test_diagnostics_are_read_only_scoped_and_include_deleted(client, app):
     with app.app_context():
         after = [(item.id, item.version, item.deleted_at) for item in PersonalSong.query.order_by(PersonalSong.id)]
     assert after == before
+
+
+def test_versions_listing_and_fetch_only_changed(client, app):
+    token_a = register(client, "versions-a", "A")
+    token_b = register(client, "versions-b", "B")
+    items = [{"clientId": f"c{i}", "songData": song(i)} for i in range(3)]
+    assert client.post("/api/library/songs/sync", headers=auth(token_a), json={"items": items}).status_code == 200
+    client.post("/api/library/songs/sync", headers=auth(token_b), json={"items": [{"clientId": "c0", "songData": song(9)}]})
+    light = client.get("/api/library/songs?fields=versions", headers=auth(token_a)).get_json()
+    assert light["versionsOnly"] is True
+    assert sorted(item["clientId"] for item in light["songs"]) == ["c0", "c1", "c2"]
+    assert all("songData" not in item and item["version"] == 1 for item in light["songs"])
+    full = client.get("/api/library/songs", headers=auth(token_a)).get_json()
+    assert "versionsOnly" not in full and full["songs"][0]["songData"]
+    fetched = client.post("/api/library/songs/fetch", headers=auth(token_a), json={"clientIds": ["c1", "c2", "nao-existe"]}).get_json()["songs"]
+    assert sorted(item["clientId"] for item in fetched) == ["c1", "c2"] and fetched[0]["songData"]["title"].startswith("Música")
+    # Só as músicas da própria conta (mesmo clientId em outra conta não vaza)
+    other = client.post("/api/library/songs/fetch", headers=auth(token_b), json={"clientIds": ["c0", "c1"]}).get_json()["songs"]
+    assert [item["songData"]["title"] for item in other] == ["Música 9"]
+    assert client.post("/api/library/songs/fetch", headers=auth(token_a), json={"clientIds": "c1"}).status_code == 400
+    assert client.post("/api/library/songs/fetch", headers=auth(token_a), json={"clientIds": []}).get_json()["songs"] == []
+    assert client.post("/api/library/songs/fetch", json={"clientIds": ["c1"]}).status_code == 401

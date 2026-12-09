@@ -80,3 +80,35 @@ const tick=async()=>{for(let i=0;i<20;i++)await Promise.resolve();};
   assert.ok(b.error,'e mostra o erro de login normalmente');
   console.log('auth-login-recovery: sessão salva funciona sem internet OK');
 })().catch(error=>{console.error(error);process.exit(1);});
+
+// 09/12/2026: com login válido salvo, o app entra na hora e o serviço de login (pesado no celular) carrega depois.
+(async()=>{
+  const assert=require('node:assert/strict');const fs=require('node:fs');const vm=require('node:vm');
+  const source=fs.readFileSync(require('node:path').resolve(__dirname,'..','js/app-auth.js'),'utf8');
+  function run(expiresInSeconds){
+    const store=new Map([['sc_public_auth_config_v1',JSON.stringify({enabled:true,provider:'supabase',supabaseUrl:'https://abc.supabase.co',supabaseAnonKey:'anon'})]]);
+    const session={access_token:'tok',refresh_token:'r',expires_at:Math.floor(Date.now()/1000)+expiresInSeconds,user:{id:'thiago',email:'t@x.com',user_metadata:{full_name:'Thiago'}}};
+    store.set('sb-abc-auth-token',JSON.stringify(session));
+    const idle=[];let created=0;
+    const w={navigator:{onLine:true},location:{href:'https://roudy.test/'},console:{error(){}},history:{replaceState(){}},
+      setTimeout,clearTimeout,addEventListener(){},requestIdleCallback:fn=>idle.push(fn),
+      localStorage:{getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k),key:i=>[...store.keys()][i]??null,get length(){return store.size;}},
+      apiConfig:{authEndpoint:s=>'https://api.test/api/auth'+s},fetch:async()=>({ok:true,json:async()=>({enabled:true,provider:'supabase',supabaseUrl:'https://abc.supabase.co',supabaseAnonKey:'anon'})}),
+      supabase:{createClient:()=>{created++;return {auth:{onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}}),getSession:async()=>({data:{session},error:null})}};}}};
+    const ctx=vm.createContext({window:w,URL,Promise,Error,Set,Map,JSON,document:{title:'ROUDY',head:{appendChild(){}},createElement:()=>({})},setTimeout,clearTimeout});
+    vm.runInContext(source,ctx);return {w,idle,created:()=>created};
+  }
+  const fresh=run(3600);
+  const state=await fresh.w.appAuth.initialize();
+  assert.equal(state.authenticated,true,'entra na hora com a sessão salva');
+  assert.equal(fresh.w.appAuth.getAccessToken(),'tok');
+  assert.equal(fresh.created(),0,'serviço de login ainda não carregado');
+  assert.equal(fresh.idle.length,1,'carrega quando a tela estiver livre');
+  fresh.idle[0]();await new Promise(r=>setTimeout(r,20));
+  assert.equal(fresh.created(),1,'serviço de login carregado depois');
+  assert.equal(fresh.w.appAuth.getState().user.id,'thiago','continua a mesma conta');
+  const expiring=run(60);
+  await expiring.w.appAuth.initialize();
+  assert.equal(expiring.created(),1,'login perto de vencer: carrega e renova na hora');
+  console.log('auth-login-recovery: login salvo entra na hora, serviço de login depois OK');
+})().catch(error=>{console.error(error);process.exit(1);});
