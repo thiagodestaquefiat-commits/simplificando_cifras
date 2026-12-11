@@ -422,6 +422,9 @@ def _restore_legacy_changes(event: Event, payload: dict) -> bool:
 
 
 def _serialize_event(event: Event, user_id: str) -> dict:
+    from ..models import EventPhoto
+    photo_cache = getattr(g, "event_photo_cache", None)
+    photo = photo_cache.get(event.id) if photo_cache is not None else db.session.get(EventPhoto, event.id)
     overrides = {
         item.repertoire_item_id: item
         for item in PersonalRepertoireOverride.query.filter_by(event_id=event.id, user_id=user_id).all()
@@ -456,6 +459,8 @@ def _serialize_event(event: Event, user_id: str) -> dict:
     return {
         "id": event.id,
         "title": event.title,
+        "photoShared": photo is not None,
+        "photoUrl": photo.data_url if photo else None,
         "date": event.event_date,
         "time": event.event_time,
         "location": event.location,
@@ -753,6 +758,9 @@ def claim_legacy_identity():
 @authenticated
 def list_events():
     events = Event.query.join(EventMember, EventMember.event_id == Event.id).filter(EventMember.user_id == g.current_user.id).order_by(Event.updated_at.desc()).all()
+    from ..models import EventPhoto
+    # Batch the photos for the member's events instead of adding one query per event.
+    g.event_photo_cache = {photo.event_id: photo for photo in EventPhoto.query.filter(EventPhoto.event_id.in_([event.id for event in events])).all()} if events else {}
     result = [_serialize_event(event, g.current_user.id) for event in events]
     db.session.commit()
     return jsonify({"events": result}), 200
@@ -1588,3 +1596,43 @@ def leave_event(event_id: str):
     db.session.delete(member)
     db.session.commit()
     return "", 204
+
+
+@blueprint.put("/events/<event_id>/photo")
+@authenticated
+def update_event_photo(event_id):
+    import base64
+    import binascii
+    import io
+    from PIL import Image, UnidentifiedImageError
+    from ..models import EventPhoto
+    event = _event_or_404(event_id)
+    _member(event, g.current_user.id)
+    payload = _json()
+    _expected_version(payload, event.version)
+    if "photoUrl" not in payload:
+        raise ApiError("foto_invalida", "Informe a foto ou null para removê-la.", 400)
+    value = payload.get("photoUrl")
+    if value is not None:
+        if not isinstance(value, str) or len(value) > 1_500_000:
+            raise ApiError("foto_invalida", "Use uma foto de até 1 MB.", 400)
+        match = re.fullmatch(r"data:image/(jpeg|png|webp);base64,([A-Za-z0-9+/=]+)", value)
+        if not match:
+            raise ApiError("foto_invalida", "Use uma imagem JPEG, PNG ou WebP válida.", 400)
+        try:
+            content = base64.b64decode(match.group(2), validate=True)
+            with Image.open(io.BytesIO(content)) as image:
+                if image.format not in {"JPEG", "PNG", "WEBP"} or max(image.size) > 2048:
+                    raise ValueError("image dimensions")
+                image.verify()
+        except (ValueError, binascii.Error, UnidentifiedImageError, OSError, Image.DecompressionBombError):
+            raise ApiError("foto_invalida", "Não foi possível validar a imagem.", 400)
+    photo = db.session.get(EventPhoto, event.id)
+    if photo is None:
+        photo = EventPhoto(event_id=event.id)
+        db.session.add(photo)
+    photo.data_url = value
+    event.version += 1
+    event.updated_at = datetime.now(timezone.utc)
+    db.session.commit()
+    return jsonify(_serialize_event(event, g.current_user.id))

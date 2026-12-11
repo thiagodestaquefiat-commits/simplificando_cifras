@@ -16,7 +16,7 @@ const server=http.createServer((req,res)=>{
   await page.goto(`http://127.0.0.1:${server.address().port}/`,{waitUntil:'domcontentloaded'});
   await page.getByRole('button',{name:'Continuar sem login'}).click();
   await page.evaluate(async()=>{
-    const ev=eventModel.create({id:'appearance-fixture',title:'Ensaio de domingo',date:'2026-12-13',leaderId:appCurrentUser.id,members:[{id:appCurrentUser.id,name:'Eu'}]});setlists=[ev];currentSdId=ev.id;await openEventChat();
+    const ev=eventModel.create({id:'appearance-fixture',remoteVersion:1,syncState:'synced',title:'Ensaio de domingo',date:'2026-12-13',leaderId:appCurrentUser.id,members:[{id:appCurrentUser.id,name:'Eu'}]});setlists=[ev];currentSdId=ev.id;window.eventCollaboration=Object.freeze({...eventCollaboration,saveEventPhoto:async(event,photoUrl)=>eventModel.create({...event,photoUrl,photoShared:true,remoteVersion:event.remoteVersion+1,syncState:'synced',pendingShared:false})});await openEventChat();
     selectEventChatBackground('roudy-guitar');selectEventChatBackground('roudy-teal');openEventChatBackgrounds();
   });
   for(const width of [375,390,430]){
@@ -100,7 +100,7 @@ const server=http.createServer((req,res)=>{
   image.writeUInt16LE(1,26);image.writeUInt16LE(24,28);
   await page.locator('#event-chat-photo-gallery-input').setInputFiles({name:'foto-grande.bmp',mimeType:'image/bmp',buffer:image});
   await page.waitForFunction(()=>document.querySelector('#event-chat-photo-viewer-image')?.naturalWidth===512);
-  const savedPhoto=await page.evaluate(()=>storage.get('sc_event_chat_photo_overrides_v1',{})['appearance-fixture']);
+  const savedPhoto=await page.evaluate(()=>findEvent('appearance-fixture').photoUrl);
   assert.ok(savedPhoto.startsWith('data:image/jpeg,')||savedPhoto.startsWith('data:image/jpeg;base64,'));
   assert.equal(await page.locator('#event-chat-event-avatar img').getAttribute('src'),savedPhoto);
   assert.equal(await page.locator('#event-chat-group-menu-avatar img').getAttribute('src'),savedPhoto);

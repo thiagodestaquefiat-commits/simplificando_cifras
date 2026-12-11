@@ -245,6 +245,13 @@
     return fromRemote(await request("/events/" + encodeURIComponent(eventId), { method: "GET" }));
   }
 
+  async function saveEventPhoto(event, photoUrl, fallback){
+    const owner=personalQueueOwner();
+    await ensureRegistered(fallback);
+    if(owner!==personalQueueOwner())throw new CollaborationError('A conta mudou. Reabra o evento.',409,'conta_alterada');
+    return fromRemote(await request('/events/'+encodeURIComponent(event.id)+'/photo',{method:'PUT',body:JSON.stringify({photoUrl,remoteVersion:event.remoteVersion})}));
+  }
+
   // Evento aberto: pergunta só a versão. Se a pergunta leve falhar por qualquer
   // motivo (servidor antigo sem esse endereço, navegador bloqueando, sem rede),
   // devolve null e o app usa o caminho completo de antes; tenta de novo em 5 min.
@@ -478,5 +485,5 @@
     return global.appAuth && global.appAuth.getAccessToken && global.appAuth.getAccessToken() || readIdentity() && readIdentity().accessToken || null;
   }
 
-  global.eventCollaboration = Object.freeze({ identityKey: IDENTITY_KEY, personalQueueKey: PERSONAL_QUEUE_KEY, deleteQueueKey: DELETE_QUEUE_KEY, readIdentity, ensureLocalIdentity, ensureRegistered, listEvents, getEvent, getEventVersion, saveSharedEvent, createInvitation, acceptInvitation, searchUsers, inviteUser, listInvitations, listEventInvitations, pushPublicKey, savePushSubscription, removePushSubscription, respondInvitation, getUsername, checkUsername, claimUsername, transferLeadership, saveSharedItem, savePersonalItem, clearPersonalItem, markSongAsReviewed, listContextAcknowledgements, acknowledgeContextAction, queuePersonalOperation, readPersonalQueue, flushPersonalQueue, deleteEvent, leaveEvent, queueEventDeletion, flushEventDeletionQueue, toRemotePayload, fromRemote, toRemoteSongId, fromRemoteSongId, currentAccessToken, CollaborationError });
+  global.eventCollaboration = Object.freeze({ identityKey: IDENTITY_KEY, personalQueueKey: PERSONAL_QUEUE_KEY, deleteQueueKey: DELETE_QUEUE_KEY, readIdentity, ensureLocalIdentity, ensureRegistered, listEvents, getEvent, getEventVersion, saveEventPhoto, saveSharedEvent, createInvitation, acceptInvitation, searchUsers, inviteUser, listInvitations, listEventInvitations, pushPublicKey, savePushSubscription, removePushSubscription, respondInvitation, getUsername, checkUsername, claimUsername, transferLeadership, saveSharedItem, savePersonalItem, clearPersonalItem, markSongAsReviewed, listContextAcknowledgements, acknowledgeContextAction, queuePersonalOperation, readPersonalQueue, flushPersonalQueue, deleteEvent, leaveEvent, queueEventDeletion, flushEventDeletionQueue, toRemotePayload, fromRemote, toRemoteSongId, fromRemoteSongId, currentAccessToken, CollaborationError });
 })(window);

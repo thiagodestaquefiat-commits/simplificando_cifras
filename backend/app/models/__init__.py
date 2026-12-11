@@ -1,3 +1,4 @@
+from .event_photo import EventPhoto
 from .profile_avatar import ProfileAvatar
 from .profile_cover import ProfileCover
 from .event_audio import EventAudio
@@ -30,6 +31,7 @@ from .collaboration import (
 )
 
 __all__ = [
+    "EventPhoto",
     "PushSubscription", "PushServerKey",
     "CollaborativePlaylist", "PlaylistMember", "PlaylistInvite", "PlaylistOperation", "PlaylistNotification",
     "ProfileAvatar",

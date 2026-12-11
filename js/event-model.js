@@ -100,6 +100,8 @@
     members = members.map((item) => ({ ...item, isLeader: Boolean(leaderId && item.id === leaderId) }));
     return {
       id: id(value.id, "event"),
+      photoUrl: typeof value.photoUrl==='string'?value.photoUrl:null,
+      photoShared: value.photoShared===true,
       title: text(value.title) || "Novo evento",
       date: text(value.date),
       time: text(value.time),

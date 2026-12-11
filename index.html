@@ -1579,7 +1579,7 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}html{overscroll
 <script src="js/song-repository.js?v=22"></script>
 <script src="js/library-sync-policy.js?v=1"></script>
 <script src="js/library-sync.js?v=31"></script>
-<script src="js/event-model.js?v=11"></script>
+<script src="js/event-model.js?v=12"></script>
 <script src="js/study-evidence.js?v=2"></script>
 <script src="js/context-intelligence.js?v=7"></script>
 <script src="js/event-repository.js?v=11"></script>
@@ -1622,7 +1622,7 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}html{overscroll
 <script src="js/smart-scroll.js?v=9"></script>
 <script src="js/scroll-diagnostics.js?v=1"></script>
 <script src="js/sync-realtime.js?v=2"></script>
-<script src="js/event-collaboration-client.js?v=25"></script>
+<script src="js/event-collaboration-client.js?v=26"></script>
 <script src="js/push-notifications.js?v=1"></script>
 <script src="js/event-share.js?v=7"></script>
 <script src="js/preparation-receipts.js?v=2"></script>
@@ -6941,6 +6941,7 @@ async function saveEventFieldSheet(){
 
 let renderedEventVersion=null;
 function refreshVisibleEventDetails(){
+  if(currentSdId&&typeof window!=='undefined')window.refreshSharedEventPhoto?.(String(currentSdId));
   const view=document.getElementById('view-sd');
   if(view?.style.display!=='flex'||document.getElementById('view-detail')?.style.display==='flex'||eventRepertoireDrag||eventOfficialKeyBusy.size)return;
   const event=currentSdId&&findEvent(currentSdId);
@@ -8129,10 +8130,9 @@ if ('serviceWorker' in navigator) {
 </style>
 <script id="event-chat-polish-v2-script">
 (() => {
-  const photoOverridesKey = 'sc_event_chat_photo_overrides_v1';
   const photoFor = (event) => {
-    const overrides = storage.get(photoOverridesKey, {}) || {};
-    const values = [overrides[String(event?.id || '')], event?.coverImage, event?.imageUrl, event?.image, event?.photoUrl, event?.photo, event?.cover, event?.avatarUrl];
+    if(event?.photoShared)return String(event.photoUrl||'');
+    const values = [event?.coverImage, event?.imageUrl, event?.image, event?.photoUrl, event?.photo, event?.cover, event?.avatarUrl];
     return values.map(value => String(value || '').trim()).find(Boolean) || '';
   };
   const oldAvatar = window.eventChatEventAvatarMarkup;
@@ -8233,6 +8233,21 @@ if ('serviceWorker' in navigator) {
   document.addEventListener('keydown',event=>{if(event.key!=='Escape'||!viewer()?.classList.contains('is-open'))return;event.preventDefault();if(document.getElementById('event-chat-photo-actions')?.classList.contains('is-open')||!document.getElementById('event-chat-photo-viewer-share')?.hidden)closeEventChatPhotoMenus();else closeEventChatPhotoViewer();});
   window.downloadEventChatPhoto = function() { closeEventChatPhotoMenus(); const image = document.getElementById('event-chat-photo-viewer-image'); const a = document.createElement('a'); a.href = image.src; a.download = 'foto-do-evento'; a.click(); };
   window.copyEventChatPhoto = async function() { closeEventChatPhotoMenus(); try { await navigator.clipboard.writeText(document.getElementById('event-chat-photo-viewer-image').src); showToast('Link da foto copiado.'); } catch (_) { showToast('Não foi possível copiar a foto.'); } };
+  async function saveSharedEventPhoto(eventId,source){
+    const owner=String(appCurrentUser.id);let event=findEvent(eventId);
+    if(!event)throw Error('Evento não encontrado.');
+    if(event.remoteVersion!=null&&event.pendingShared)throw Error('Sincronize as alterações pendentes do evento antes de mudar a foto.');
+    if(event.remoteVersion==null){
+      event=await eventCollaboration.saveSharedEvent(event,appCurrentUser);
+      if(String(appCurrentUser.id)!==owner)throw Error('A conta mudou. Reabra o evento.');
+      if(!await commitEvents(eventRepository.upsert(setlists,event).events))throw Error('Não foi possível atualizar o evento neste aparelho.');
+    }
+    const remote=await eventCollaboration.saveEventPhoto(event,source,appCurrentUser);
+    if(String(appCurrentUser.id)!==owner)throw Error('A conta mudou. Reabra o evento.');
+    const merged=eventRepository.mergeRemote(setlists,[remote]).map(value=>String(value.id)===String(eventId)?{...value,photoUrl:remote.photoUrl,photoShared:true}:value);
+    if(!await commitEvents(merged))throw Error('A foto foi compartilhada, mas não foi possível atualizar o cache neste aparelho.');
+    refreshEventChatPhoto(String(eventId));
+  }
   let eventPhotoRequest = 0;
   async function handleEventChatPhotoChange(inputEvent) {
     const input = inputEvent.target, file = input.files?.[0], panel = viewer();
@@ -8255,15 +8270,13 @@ if ('serviceWorker' in navigator) {
       context.drawImage(image, (image.naturalWidth - sourceSize) / 2, (image.naturalHeight - sourceSize) / 2, sourceSize, sourceSize, 0, 0, size, size);
       if (request !== eventPhotoRequest) return;
       const source = canvas.toDataURL('image/jpeg', .82);
-      const overrides = storage.get(photoOverridesKey, {}) || {};
-      if (!storage.set(photoOverridesKey, {...overrides, [eventId]:source})) {
-        showToast('Não foi possível salvar a foto da escala neste aparelho.');
-        return;
-      }
+      await saveSharedEventPhoto(eventId,source);
+      if(request!==eventPhotoRequest)return;
+      showToast('Foto atualizada para todos os participantes.');
       if (panel.dataset.eventId === eventId) document.getElementById('event-chat-photo-viewer-image').src = source;
       refreshEventChatPhoto(eventId);
-    } catch (_) {
-      if (request === eventPhotoRequest) showToast('Não foi possível abrir essa imagem. Escolha outra foto.');
+    } catch (error) {
+      if (request === eventPhotoRequest) showToast(error.message||'Não foi possível compartilhar a foto. Tente novamente.');
     } finally {
       URL.revokeObjectURL(url);
     }
@@ -8273,24 +8286,23 @@ if ('serviceWorker' in navigator) {
     const event = findEvent(eventId);
     if (!event) return;
     renderEventChatEventAvatar(event);
+    const panel=viewer(),source=photoFor(event);
+    if(panel?.classList.contains('is-open')&&panel.dataset.eventId===eventId){
+      if(source)document.getElementById('event-chat-photo-viewer-image').src=source;
+      else closeEventChatPhotoViewer();
+    }
     const target = document.getElementById('event-chat-group-menu-avatar');
     if (target) {
       target.classList.toggle('has-event-photo', Boolean(photoFor(event)));
       target.innerHTML = eventChatEventAvatarMarkup(event);
     }
   }
-  window.removeEventChatPhoto = function() {
-    const eventId = viewer()?.dataset.eventId;
-    if (!eventId) return;
+  window.refreshSharedEventPhoto = refreshEventChatPhoto;
+  window.removeEventChatPhoto = async function() {
+    const eventId=viewer()?.dataset.eventId;if(!eventId)return;
     eventPhotoRequest++;
-    const overrides = storage.get(photoOverridesKey, {}) || {};
-    delete overrides[eventId];
-    if (!storage.set(photoOverridesKey, overrides)) {
-      showToast('Não foi possível restabelecer a foto da escala.');
-      return;
-    }
-    closeEventChatPhotoViewer();
-    refreshEventChatPhoto(eventId);
+    try{await saveSharedEventPhoto(eventId,null);closeEventChatPhotoViewer();showToast('Foto do evento removida para todos os participantes.');}
+    catch(error){showToast(error.message||'Não foi possível remover a foto do evento.');}
   };
   document.addEventListener('click', (clickEvent) => {
     const photoTarget = clickEvent.target.closest('#event-chat-event-avatar, #event-chat-group-menu-avatar');
