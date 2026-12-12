@@ -5,7 +5,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="roudy-build" content="2026-12-09-h">
+<meta name="roudy-build" content="2026-12-12-a">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>ROUDY</title>
@@ -1176,7 +1176,7 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}html{overscroll
 <link rel="stylesheet" href="css/responsive.css?v=1">
 <link rel="stylesheet" href="css/home-playlists.css?v=62">
 <link rel="stylesheet" href="css/login-gate.css?v=23">
-<link rel="stylesheet" href="css/search-menu.css?v=98">
+<link rel="stylesheet" href="css/search-menu.css?v=99">
 <link rel="stylesheet" href="css/stage-mode-reference.css?v=20">
 <link rel="stylesheet" href="css/song-section-heading.css?v=1">
 <link rel="stylesheet" href="css/study-song-navigation.css?v=10">
@@ -1590,7 +1590,7 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}html{overscroll
 <script src="js/youtube-api.js?v=8"></script>
 <script src="js/youtube-song-linker.js?v=2"></script>
 <script src="js/youtube-player.js?v=10"></script>
-<script src="js/youtube-player-ui.js?v=27"></script>
+<script src="js/youtube-player-ui.js?v=28"></script>
 <script src="js/youtube-ui.js?v=3"></script>
 <script src="js/export-library.js?v=4"></script>
 <script src="js/library-recovery.js?v=4"></script>
@@ -3441,7 +3441,7 @@ function openDetail(id,options={}){
   updatePlaylistNavigation();
   document.getElementById('event-chat-fab').hidden=true;
   vd.style.display='flex'; vd.style.zIndex='20';
-  if(stageMode)youtubePlayerUI.hide();else youtubePlayerUI.showSong(m);
+  if(stageMode)youtubePlayerUI.hide();else{youtubePlayerUI.showSong(m,{autoplay:youtubeContinuePlayback});}youtubeContinuePlayback=false;
   toggleSongControls(false);closeSongQuickPicker();setSongScrolling(false);renderSongReviewControl();if(!maybeShowSongScaleHint())maybeShowChordAudioHint();
   window.studyPreparation?.beginCurrent();
   if(stageMode)warmNextStageSong();
@@ -3794,6 +3794,30 @@ function adjustStageScrollSpeed(delta){
   updateScrollSpeedControls();showStageScrollSpeedFeedback();revealStageControls();
   updateDetailSaveButton();
 }
+let youtubeContinuePlayback=false;
+// Pedaleira Bluetooth no Ao Vivo (Thiago, 12/12/2026). A maioria das pedaleiras de virar página se conecta
+// como teclado e manda setas, Page Up/Down ou espaço. Pedal da frente: desce a cifra uma tela; no fim da cifra,
+// vai para a próxima música da escala/playlist. Pedal de trás: sobe; no começo, volta para a música anterior.
+const STAGE_PEDAL_NEXT=new Set(['ArrowRight','ArrowDown','PageDown',' ','Spacebar','Enter','MediaTrackNext']);
+const STAGE_PEDAL_PREVIOUS=new Set(['ArrowLeft','ArrowUp','PageUp','Backspace','MediaTrackPrevious']);
+let stagePedalLastAt=0;
+function stagePedalTargetIsTyping(target){return Boolean(target&&(target.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName||'')));}
+function handleStagePedal(event){
+  if(!stageMode||event.defaultPrevented||event.altKey||event.ctrlKey||event.metaKey||stagePedalTargetIsTyping(event.target))return;
+  const forward=STAGE_PEDAL_NEXT.has(event.key),backward=STAGE_PEDAL_PREVIOUS.has(event.key);if(!forward&&!backward)return;
+  // Enter/espaço num botão focado continuam acionando o botão (teclado e leitor de tela).
+  if((event.key===' '||event.key==='Spacebar'||event.key==='Enter'||event.key==='Backspace')&&event.target?.closest?.('button,a,[role="button"],[role="menuitem"]'))return;
+  if(document.getElementById('modal-overlay')?.style.display==='flex'||!document.getElementById('stage-quick-panel')?.hidden)return;
+  event.preventDefault();
+  const now=Date.now();if(event.repeat||now-stagePedalLastAt<250)return;stagePedalLastAt=now;
+  const view=document.getElementById('view-detail');if(!view)return;
+  const step=Math.max(120,Math.round(view.clientHeight*0.8)),atEnd=view.scrollTop+view.clientHeight>=view.scrollHeight-8,atStart=view.scrollTop<=8;
+  const navigation=navigationContext.availability();
+  if(forward){if(!atEnd)view.scrollBy({top:step,behavior:'smooth'});else if(navigation.canNext)navigateSong(1);}
+  else{if(!atStart)view.scrollBy({top:-step,behavior:'smooth'});else if(navigation.canPrevious)navigateSong(-1);}
+  revealStageControls?.();
+}
+document.addEventListener('keydown',handleStagePedal);
 function navigateSong(direction){
   const previous=navigationContext.get(),target=navigationContext.move(direction);
   if(!target){updatePlaylistNavigation();return;}
@@ -4444,7 +4468,21 @@ function setSimpleEditorView(view){
 function openAiDraft(model,sourceSong){const context=sourceSong?._eventEditContext,playlistContext=sourceSong?._playlistEditContext;if((context&&context.ownerId!==appCurrentUser.id)||(playlistContext&&playlistContext.ownerId!==appCurrentUser.id)){showToast('⚠️ A conta mudou. Reabra a música.');return;}openSimpleSongEditor(model,sourceSong,{isAi:true,eventContext:context||null,playlistContext:playlistContext||null});}
 // Restaurado do main (perdido na integração): música encontrada pela busca abre para o usuário
 // ver e confirmar. Nada entra na playlist até Salvar.
-function reviewSearchedSong(model){try{closePlaylistSearch();}catch(_){}try{aiHarmonicSummary.close();}catch(_){}openAiDraft(model,null);}
+// Música achada na busca entra direto na biblioteca, como no Spotify (Thiago, 12/12/2026): sem a tela
+// "Confira a música". Quem quiser corrigir algo usa Editar na própria música. Só abre o editor quando a busca
+// não trouxe título ou nenhum acorde aproveitável (não há o que salvar).
+function reviewSearchedSong(model){try{closePlaylistSearch();}catch(_){}try{aiHarmonicSummary.close();}catch(_){}return saveSearchedSongDirect(model);}
+async function saveSearchedSongDirect(model){
+  const draft=songFormat.normalize({...model,instrument:model.instrument||currentInstrument,status:'draft',source:'ai',aiGenerated:true,reviewedByUser:false});
+  const hasChords=(draft.sections||[]).some(section=>(section.lines||[]).some(line=>(line.chords||[]).length))||Boolean(draft.fullChordSheet?.content?.trim());
+  if(!String(draft.title||'').trim()||!hasChords){openAiDraft(model,null);return null;}
+  const saved=songFormat.normalize({...draft,status:'published',reviewedByUser:true});
+  const candidate=songFormat.toLegacy(saved,null),owner=appCurrentUser.id;
+  const result=songRepository.addOrReuse(musicas,candidate);
+  if(!await commitSongs(result.songs)||owner!==appCurrentUser.id)return null;
+  renderMusicas();showToast(result.created?'Música adicionada à sua biblioteca.':'Esta música já estava na sua biblioteca.');
+  openDetail(result.song.id);return result.song;
+}
 // Search saves to the personal library; playlist snapshots do not determine membership.
 window.searchLibraryBridge={
   songs:()=>musicas,
@@ -7736,7 +7774,9 @@ youtubePlayerUI.initialize({
   setSongs:stageDetailVideoSongs,
   persistSongs:(songs)=>detailEditBaseline?true:songRepository.save(songs),
   renderSongs:renderMusicas,
-  showToast
+  showToast,
+  // Ouvir em sequência: próximo/anterior seguem a ordem da playlist ou escala em que a música foi aberta.
+  queue:{availability:()=>navigationContext.availability(),move:direction=>{if(!navigationContext.availability()[direction>0?'canNext':'canPrevious'])return;youtubeContinuePlayback=true;navigateSong(direction);}}
 });
 
 // Fundos do chat: a escolha é local a cada conversa, como os demais ajustes de estilo.
@@ -7894,8 +7934,8 @@ function openEventChatStyleMenu(trigger, scope='style'){
 }
 </script>
 <script src="js/event-chat-selection.js?v=4"></script>
-<script src="js/song-search.js?v=2"></script>
-<script src="js/search-menu.js?v=99"></script>
+<script src="js/song-search.js?v=3"></script>
+<script src="js/search-menu.js?v=100"></script>
 <script src="js/android-back.js?v=4"></script>
 <script src="js/pull-refresh.js?v=5"></script>
 <script>
