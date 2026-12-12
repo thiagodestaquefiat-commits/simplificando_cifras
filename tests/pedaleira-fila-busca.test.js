@@ -91,6 +91,16 @@ assert.match(read('js/event-chat.js'), /sharedSong\.data = full/, 'chat envia a 
     });
     assert.equal(chat.hasData, true, 'mensagem leva a música inteira');
     assert.match(chat.sheet, /Te louvarei/, 'quem recebe ganha a letra + cifra');
+    // Link do WhatsApp (?musica=): abre a música pronta, sem tela de Guardar/editar (caso do Fábio).
+    const linkPage = await (await browser.newContext({ viewport: { width: 390, height: 700 }, serviceWorkers: 'block' })).newPage();
+    await linkPage.route(/^https?:\/\/(?!127\.0\.0\.1)/, r => r.abort());
+    await linkPage.route(/\/api\/shared-playlists\/link-fabio/, r => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify({ id: 'link-fabio', playlist: { name: 'Bondade', items: [{ song: { title: 'Bondade de Deus', artist: 'Isaías Saad', key: 'G', fullChordSheet: { content: 'G       D\nTe amo, Deus', format: 'text' } } }] } }) }));
+    await linkPage.goto(`http://127.0.0.1:${server.address().port}/?musica=link-fabio`);
+    await linkPage.waitForFunction(() => typeof currentDetailId !== 'undefined' && musicas.some(s => s.title === 'Bondade de Deus') && String(currentDetailId).startsWith('shared_'), null, { timeout: 20000 });
+    const link = await linkPage.evaluate(() => ({ sheet: Boolean(document.querySelector('#event-admin-sheet-layer.is-open, #event-admin-sheet-layer:not([hidden]) .song-share-received')), editor: /Confira a música|Editar música/.test(document.getElementById('modal-body')?.textContent || '') && document.getElementById('modal-overlay')?.style.display === 'flex', title: musicas.find(s => String(s.id) === String(currentDetailId))?.title }));
+    assert.equal(link.title, 'Bondade de Deus', 'link abre a música direto');
+    assert.equal(link.sheet, false, 'sem folha de Guardar');
+    assert.equal(link.editor, false, 'sem tela de edição');
     console.log('pedaleira-fila-busca.test.js: OK (busca direta, 3 pontinhos, ouvir em sequência, pedaleira)');
   } finally { await browser.close(); server.close(); }
 })().catch(error => { console.error(error); process.exit(1); });
