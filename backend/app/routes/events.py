@@ -922,6 +922,11 @@ def create_event_message(event_id: str):
             "youtubeUrl": _text(raw_song.get("youtubeUrl"), 2000, "song.youtubeUrl") or None,
             "blocos": blocks,
         }
+        # Cópia completa (letra + cifra, BPM, tom): quem recebe abre a música pronta,
+        # sem cair no editor para completar no meio do culto.
+        raw_data = raw_song.get("data")
+        if isinstance(raw_data, dict) and str(raw_data.get("title") or "").strip():
+            poll["data"] = _event_song_data(raw_data)
         content = title
     elif message_type in {"playlist", "event", "image", "file"}:
         raw_attachment = payload.get("attachment") if isinstance(payload.get("attachment"), dict) else {}
