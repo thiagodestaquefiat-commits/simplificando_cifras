@@ -31,6 +31,8 @@ const read = file => fs.readFileSync(path.join(root, file), 'utf8');
   assert.match(menu, /more\.hidden=item\.kind!=='local'&&service\(\)\.state\(item\)==='new'/, 'só aparece depois de salva');
 }
 
+assert.match(read('js/event-chat.js'), /sharedSong\.data = full/, 'chat envia a música inteira');
+
 // 3) Ouvir em sequência: terminou o vídeo, vai para o próximo louvor; botões próxima/anterior.
 {
   const ui = read('js/youtube-player-ui.js');
@@ -78,6 +80,17 @@ const read = file => fs.readFileSync(path.join(root, file), 'utf8');
     assert.equal(added.after, added.before + 1, 'entrou na biblioteca');
     assert.equal(added.title, 'Louvor da Busca', 'abriu a música salva');
     assert.equal(added.review, false, 'sem a tela "Confira a música"');
+    // Chat da escala: a música vai inteira e quem recebe adiciona já com letra + cifra (caso do Fábio).
+    const chat = await page.evaluate(async () => {
+      const source = { ...musicas[0], id: 'origem-chat', title: 'Música do Chat', artist: 'Teste', fullChordSheet: { content: 'G D\nTe louvarei', format: 'chordpro' } };
+      const message = { id: 'm-chat', type: 'song', song: { title: source.title, artist: source.artist, blocos: [], data: songShare.snapshot(source) } };
+      const shared = JSON.parse(JSON.stringify(message));
+      musicas = musicas.filter(song => song.title !== 'Música do Chat');
+      const added = await addEventChatSongToPlaylist(shared, null);
+      return { hasData: Boolean(message.song.data?.fullChordSheet?.content), sheet: added?.fullChordSheet?.content || '' };
+    });
+    assert.equal(chat.hasData, true, 'mensagem leva a música inteira');
+    assert.match(chat.sheet, /Te louvarei/, 'quem recebe ganha a letra + cifra');
     console.log('pedaleira-fila-busca.test.js: OK (busca direta, 3 pontinhos, ouvir em sequência, pedaleira)');
   } finally { await browser.close(); server.close(); }
 })().catch(error => { console.error(error); process.exit(1); });

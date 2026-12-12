@@ -5,7 +5,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="roudy-build" content="2026-12-12-a">
+<meta name="roudy-build" content="2026-12-12-b">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>ROUDY</title>
@@ -1585,7 +1585,7 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}html{overscroll
 <script src="js/event-repository.js?v=11"></script>
 <script src="js/closing-suggestions.js?v=6"></script>
 <script src="js/event-chat-audio.js?v=7"></script>
-<script src="js/event-chat.js?v=11"></script>
+<script src="js/event-chat.js?v=12"></script>
 <script src="js/support-attachment.js?v=2"></script>
 <script src="js/youtube-api.js?v=8"></script>
 <script src="js/youtube-song-linker.js?v=2"></script>
@@ -7400,15 +7400,17 @@ function eventChatMessagesShareGroup(first,second){if(!first||!second||first.typ
 function eventChatNeedsTimeDivider(message,previous,index){if(index===0||!previous)return true;return new Date(message.createdAt).getTime()-new Date(previous.createdAt).getTime()>=900000;}
 let eventChatPlayingMessageId=null,eventChatPreviewSongs=[];
 function eventChatSharedSong(message){return message?.song&&typeof message.song==='object'?message.song:null;}
+// Mensagens novas trazem a música inteira em song.data; as antigas só têm o resumo.
+function eventChatFullSong(song){const data=song?.data&&typeof song.data==='object'?song.data:null;if(!data)return song;const {data:_ignored,...summary}=song;return {...summary,...data,title:data.title||summary.title,artist:data.artist||summary.artist};}
 function eventChatSongInLibrary(song){return Boolean(song&&songModel.findDuplicate(musicas,song));}
 async function addEventChatSongToPlaylist(message,button){
   const song=eventChatSharedSong(message);if(!song)return;
   eventChatPreviewSongs=eventChatPreviewSongs.filter(value=>!songModel.findDuplicate([value],song));
-  const result=songRepository.addOrReuse(musicas,{...song,id:'chat_'+Date.now()});if(!await commitSongs(result.songs))return;renderMusicas();
+  const result=songRepository.addOrReuse(musicas,{...eventChatFullSong(song),id:'chat_'+Date.now()});if(!await commitSongs(result.songs))return;renderMusicas();
   button?.classList.add('is-done');button?.setAttribute('aria-label',`“${song.title}” adicionada à playlist`);const label=button?.querySelector('.event-chat-song-action-label');if(label)label.textContent=result.created?'Adicionada':'Na playlist';
   showToast(result.created?'Música adicionada à sua playlist.':'Esta música já está na sua playlist.');return result.song;
 }
-function localEventChatSong(message){const shared=eventChatSharedSong(message);if(!shared)return null;const local=songModel.findDuplicate(musicas,shared);if(local)return local;let preview=songModel.findDuplicate(eventChatPreviewSongs,shared);if(!preview){preview=songModel.create({...shared,id:'chat_preview_'+String(message.id)});eventChatPreviewSongs.push(preview);}return preview;}
+function localEventChatSong(message){const shared=eventChatSharedSong(message);if(!shared)return null;const local=songModel.findDuplicate(musicas,shared);if(local)return local;let preview=songModel.findDuplicate(eventChatPreviewSongs,shared);if(!preview){preview=songModel.create({...eventChatFullSong(shared),id:'chat_preview_'+String(message.id)});eventChatPreviewSongs.push(preview);}return preview;}
 function addEventChatSongToEvent(message){const song=localEventChatSong(message);if(song)showAddSongEventSheet(song,document.activeElement,'repertoire');}
 function toggleEventChatSongPlayback(message,button){
   const song=localEventChatSong(message);if(!song)return;

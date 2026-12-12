@@ -2,7 +2,7 @@ const NAVIGATION_TIMEOUT_MS = 3000;
 // MANUTENÇÃO: Cache dos arquivos do PWA: instalação, troca de versão e atendimento offline.
 // MANUTENÇÃO: Não é o banco da playlist; mudanças de cache não devem apagar dados pessoais.
 // MANUTENÇÃO: Atualize a versão e os recursos necessários quando mudar arquivos carregados pela interface.
-const CACHE_NAME = "simplificando-cifras-v1106-pedaleira-fila-busca";
+const CACHE_NAME = "simplificando-cifras-v1107-pedaleira-fila-busca";
 const APP_CACHE_PREFIX = "simplificando-cifras-v";
 // Compatibility marker: simplificando-cifras-v645-seletor-artes-evento
 // Compatibility marker: simplificando-cifras-v630-biblioteca-compacta
@@ -167,7 +167,7 @@ const ASSETS = [
   "./js/ui-i18n.js?v=17",
   "./js/sync-realtime.js?v=2",
   "./js/band-client.js?v=1",
-  "./js/event-chat.js?v=11",
+  "./js/event-chat.js?v=12",
   "./css/bug-report.css?v=3",
   "./js/support-attachment.js?v=2",
   "./assets/support-instruments.svg",
