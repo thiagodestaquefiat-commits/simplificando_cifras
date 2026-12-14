@@ -1,5 +1,5 @@
 // Compartilhar música por link (estilo Spotify): quem envia gera uma cópia fixa;
-// quem recebe abre sem conta e salva uma cópia só dele.
+// quem recebe abre o link e a música já abre pronta (cópia só dele), mesmo sem conta.
 const assert = require("node:assert/strict");
 
 const posts = [];
@@ -66,31 +66,45 @@ require("../js/song-share.js");
   original.cifra = "MUDOU";
   assert.equal(stored.get("abc-123").items[0].song.cifra, "C G Am F");
 
-  // 2) Quem recebe, sem conta: abre o link, vê a música e salva uma cópia só dele.
+  // 2) Quem recebe pelo WhatsApp, sem conta: a música já abre pronta, sem tela para conferir/guardar.
   token = null;
+  let releaseAuth;
+  global.roudyAuthReady = new Promise((resolve) => { releaseAuth = resolve; });
   global.location.href = sharedUrl;
   window.songShare.checkLink();
   await new Promise((resolve) => setTimeout(resolve, 0));
   assert.ok(gatePassed, "abre mesmo sem conta");
   assert.ok(!global.location.href.includes("musica="), "remove o parâmetro do endereço");
-  assert.match(sheetHtml, /Isaías 9/);
-  assert.match(sheetHtml, /Tom A/);
-  assert.match(sheetHtml, /C G Am F/, "mostra a cifra antes de salvar");
-
-  await window.songShare.save();
+  assert.equal(global.musicas.length, 0, "espera a conta carregar antes de salvar");
+  releaseAuth({});
+  await new Promise((resolve) => setTimeout(resolve, 5));
+  assert.equal(sheetHtml, "", "não mostra tela de Guardar");
   assert.equal(global.musicas.length, 1);
   const saved = global.musicas[0];
   assert.match(saved.id, /^shared_/, "a cópia ganha id próprio de quem recebeu");
   assert.equal(saved.key, "A");
-  assert.equal(opened, saved.id, "abre a música salva");
+  assert.equal(saved.cifra, "C G Am F", "vem com a cifra");
+  assert.equal(opened, saved.id, "abre a música direto");
 
-  // 3) Abrir de novo e salvar: não duplica na biblioteca.
+  // 3) Abrir o link de novo: não duplica, só abre a que já tem.
+  opened = null;
   global.location.href = sharedUrl;
   window.songShare.checkLink();
-  await new Promise((resolve) => setTimeout(resolve, 0));
-  await window.songShare.save();
+  await new Promise((resolve) => setTimeout(resolve, 5));
   assert.equal(global.musicas.length, 1, "não duplica");
+  assert.equal(opened, saved.id);
   assert.match(toastMessage, /já tem/);
+
+  // Se não der para salvar, cai no plano B: folha com a música e o botão Guardar.
+  global.musicas = [];
+  const commit = global.commitSongs;
+  global.commitSongs = () => false;
+  global.location.href = sharedUrl;
+  window.songShare.checkLink();
+  await new Promise((resolve) => setTimeout(resolve, 5));
+  assert.match(sheetHtml, /Isaías 9/);
+  assert.match(sheetHtml, /C G Am F/);
+  global.commitSongs = commit;
 
   // 4) Sem conta, quem tenta enviar recebe o compartilhamento só em texto.
   sharedUrl = "não usado";

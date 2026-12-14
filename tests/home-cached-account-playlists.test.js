@@ -4,7 +4,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 
 const html = fs.readFileSync("index.html", "utf8");
-const bootstrap = html.match(/^[ \t]*showCachedAccountPlaylists\(\);\r?\n(?:[ \t]*\/\/[^\r\n]*\r?\n)*[ \t]*(?:\(window\.storage\?\.ready[^\r\n]*?\.then\(\(\)=>)?appAuth\.initialize\(\)/m);
+const bootstrap = html.match(/^[ \t]*showCachedAccountPlaylists\(\);\r?\n(?:[ \t]*\/\/[^\r\n]*\r?\n)*[ \t]*(?:window\.roudyAuthReady=)?(?:\(window\.storage\?\.ready[^\r\n]*?\.then\(\(\)=>)?appAuth\.initialize\(\)/m);
 assert.ok(bootstrap, "mostra as playlists guardadas antes de esperar o login");
 assert.match(html, /rememberCachedAccountOwner\(state\.user\.id,appCurrentUser\.id\);homePlaylists\.setProvisionalOwner\(null\)/, "ao confirmar a conta, lembra e usa a conta real");
 assert.match(html, /if\(!savedLoginUserId\(\)\)\{forgetCachedAccountOwner\(\);homePlaylists\.setProvisionalOwner\(null\);\}/, "ao sair (sessão apagada), esquece a conta; falha de rede não");

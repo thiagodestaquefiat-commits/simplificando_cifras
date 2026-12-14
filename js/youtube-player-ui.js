@@ -18,6 +18,8 @@
   let activePlayerContainer = null;
   let iframeFocusHandler = null;
   let excludedVideoId = null;
+  // Ouvir em sequência (Thiago, 12/12/2026): na playlist/escala, terminou um louvor, começa o próximo.
+  let autoplayNext = false;
   const CONTROLS_DURATION = 4500;
 
   function element(id) { return global.document.getElementById(id); }
@@ -323,6 +325,15 @@
     const repeat = createAction("↻", "Repetir trecho", "repeat", () => handleRepeatAction(status, repeat));
     const mini = createAction("▱", "Miniplayer", "floating", toggleFloating, "Ativar miniplayer flutuante");
     const close = createAction("×", "Fechar", "close", closeExpanded, "Fechar vídeo");
+    const queue = context && context.queue;
+    const available = queue && typeof queue.availability === "function" ? queue.availability() : null;
+    if (available && available.active) {
+      const previous = createAction("⏮", "Anterior", "previous", () => queue.move(-1), "Louvor anterior");
+      const next = createAction("⏭", "Próxima", "next", () => queue.move(1), "Próximo louvor");
+      previous.disabled = !available.canPrevious;
+      next.disabled = !available.canNext;
+      actions.append(previous, next);
+    }
     actions.append(repeat, mini, close);
     const grip = global.document.createElement("div");
     grip.className = "youtube-player-floating-grip";
@@ -336,13 +347,18 @@
     showControls();
     global.requestAnimationFrame(() => {
       if (!frame.isConnected) return;
+      const startPlaying = autoplayNext;
+      autoplayNext = false;
       global.youtubePlayer.mount("youtube-iframe-player", song.youtubeVideoId, {
-        autoplay: false,
+        autoplay: startPlaying,
         onReady() { status.textContent = "Player pronto"; showControls(); },
         onStateChange(event) {
           const labels = { "-1": "Player pronto", 0: "Vídeo finalizado", 1: "Reproduzindo", 2: "Pausado", 3: "Carregando…", 5: "Player pronto" };
           if (!global.youtubePlayer.getSegmentLoop()) status.textContent = labels[event.data] || status.textContent;
           showControls();
+          if (event.data === 1) connectMediaKeys(song);
+          // Fim do vídeo sem trecho repetindo: segue para o próximo louvor da playlist/escala.
+          if (event.data === 0 && !global.youtubePlayer.getSegmentLoop() && queue && queue.availability().canNext) queue.move(1);
         },
         onError() {
           global.setTimeout(() => recoverUnavailableVideo(song), 0);
@@ -403,6 +419,21 @@
     if (searchButton) searchButton.disabled = Boolean(busy);
   }
 
+  // Botões de próxima/anterior do sistema (rádio do carro, fone Bluetooth, tela de bloqueio). Como o vídeo
+  // toca dentro do player do YouTube, o navegador pode entregar esses botões ao YouTube em vez de ao ROUDY;
+  // fica ligado onde o aparelho permitir.
+  function connectMediaKeys(song) {
+    const session = global.navigator && global.navigator.mediaSession;
+    const queue = context && context.queue;
+    if (!session || !queue) return;
+    try {
+      if (typeof global.MediaMetadata === "function") session.metadata = new global.MediaMetadata({ title: song.title || "ROUDY", artist: song.artist || "", album: "ROUDY" });
+      const available = queue.availability();
+      session.setActionHandler("nexttrack", available.canNext ? () => queue.move(1) : null);
+      session.setActionHandler("previoustrack", available.canPrevious ? () => queue.move(-1) : null);
+    } catch (_error) { /* nem todo navegador aceita */ }
+  }
+
   function render(message) {
     const container = element("youtube-song-player");
     const song = getSong();
@@ -425,7 +456,8 @@
     return result.song;
   }
 
-  function showSong(song) {
+  function showSong(song, options = {}) {
+    autoplayNext = options.autoplay === true;
     currentSongId = song && song.id;
     currentVideos = [];
     manualMode = false;

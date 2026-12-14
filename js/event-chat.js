@@ -135,6 +135,8 @@
       youtubeUrl: String(source.youtubeUrl || "").trim().slice(0, 2000) || null,
       blocos: Array.isArray(source.blocos) ? source.blocos.slice(0, 160).map((block) => ({ l: String(block && block.l || "").slice(0, 1200), c: String(block && block.c || "").slice(0, 1200) })) : []
     };
+    // Vai junto a música inteira (letra + cifra, BPM, tom de quem enviou): quem recebe já abre pronta.
+    try { const full = global.songShare && global.songShare.snapshot ? global.songShare.snapshot(source) : null; if (full && full.title) sharedSong.data = full; } catch (_error) {}
     const message = { ...baseMessage(eventId, "song"), content: title, song: sharedSong, replyTo: replyTo || null };
     write(eventId, (values) => [...values, message]);
     createRemote(message).catch(() => {});

@@ -1,7 +1,7 @@
 // MANUTENÇÃO: Compartilhar uma música por link (estilo Spotify).
 // Quem envia gera uma cópia fixa (tom e capo do momento) guardada em /api/shared-playlists
 // como uma "playlist" de 1 item — a mesma tabela das playlists compartilhadas, sem mudança no banco.
-// Quem recebe abre ?musica=<id>, vê a música mesmo sem conta e salva uma cópia só dele.
+// Quem recebe abre ?musica=<id> e a música já abre pronta (salva uma cópia só dele), mesmo sem conta.
 // Depois de salva, a música é da pessoa: quem enviou não tem mais vínculo com ela.
 (function (global) {
   "use strict";
@@ -83,25 +83,50 @@
     }
   }
 
+  // Mostra a música recebida numa folha com "Guardar". Fica só como plano B:
+  // o caminho normal do link é abrir a música direto (openDirect).
+  function showReceivedSheet(song) {
+    const key = song.key || song.currentKey || song.originalKey || "";
+    const capo = Number(song.capo) || 0;
+    const meta = [song.artist, key ? "Tom " + key : "", capo ? "Capo " + capo : ""].filter(Boolean).join(" · ");
+    const text = previewText(song);
+    eventAdminSheetState = { type: "field" }; // eslint-disable-line no-undef -- `let` global do index.html
+    global.showEventAdminSheet(
+      `${global.eventAdminHeader("Música recebida", "songShare.save()")}` +
+      `<div class="home-playlist-received song-share-received"><h3>${esc(song.title)}</h3><p>${esc(meta)}</p>` +
+      `<p>Toque em <strong>Guardar</strong> para salvar na sua biblioteca. Depois de salva, a música é só sua.</p></div>` +
+      (text ? `<pre class="song-share-preview" style="white-space:pre-wrap;font:inherit;font-size:14px;line-height:1.5;max-height:50vh;overflow:auto;margin:0 16px 16px;padding:12px;border-radius:12px;background:rgba(127,127,127,.12)">${esc(text)}</pre>` : ""),
+      "Música recebida"
+    );
+  }
+
+  async function fetchShared(sharedId) {
+    const response = await global.fetch(endpoint("/" + encodeURIComponent(sharedId)));
+    const body = await response.json().catch(() => null);
+    const song = body?.playlist?.items?.[0]?.song;
+    if (!response.ok || !song) throw new Error(body?.erro?.mensagem || "Música não encontrada.");
+    return { id: body.id, song };
+  }
+
   async function open(sharedId) {
     try {
-      const response = await global.fetch(endpoint("/" + encodeURIComponent(sharedId)));
-      const body = await response.json().catch(() => null);
-      const song = body?.playlist?.items?.[0]?.song;
-      if (!response.ok || !song) throw new Error(body?.erro?.mensagem || "Música não encontrada.");
-      received = { id: body.id, song };
-      const key = song.key || song.currentKey || song.originalKey || "";
-      const capo = Number(song.capo) || 0;
-      const meta = [song.artist, key ? "Tom " + key : "", capo ? "Capo " + capo : ""].filter(Boolean).join(" · ");
-      const text = previewText(song);
-      eventAdminSheetState = { type: "field" }; // eslint-disable-line no-undef -- `let` global do index.html
-      global.showEventAdminSheet(
-        `${global.eventAdminHeader("Música recebida", "songShare.save()")}` +
-        `<div class="home-playlist-received song-share-received"><h3>${esc(song.title)}</h3><p>${esc(meta)}</p>` +
-        `<p>Toque em <strong>Guardar</strong> para salvar na sua biblioteca. Depois de salva, a música é só sua.</p></div>` +
-        (text ? `<pre class="song-share-preview" style="white-space:pre-wrap;font:inherit;font-size:14px;line-height:1.5;max-height:50vh;overflow:auto;margin:0 16px 16px;padding:12px;border-radius:12px;background:rgba(127,127,127,.12)">${esc(text)}</pre>` : ""),
-        "Música recebida"
-      );
+      received = await fetchShared(sharedId);
+      showReceivedSheet(received.song);
+    } catch (error) {
+      toast("⚠️ " + (error.message || "Não foi possível abrir a música."));
+    }
+  }
+
+  // Link do WhatsApp: abre a música pronta, igual Spotify — sem tela para conferir ou guardar.
+  // Espera a conta terminar de carregar para a música cair na biblioteca certa.
+  async function openDirect(sharedId) {
+    toast("Abrindo a música…");
+    try {
+      const fetched = fetchShared(sharedId);
+      const ready = Promise.resolve(global.roudyAuthReady).catch(() => null);
+      await Promise.race([ready, new Promise((resolve) => global.setTimeout(resolve, 8000))]);
+      received = await fetched;
+      if (!await save()) showReceivedSheet(received.song);
     } catch (error) {
       toast("⚠️ " + (error.message || "Não foi possível abrir a música."));
     }
@@ -109,7 +134,7 @@
 
   async function save() {
     const data = received;
-    if (!data) return;
+    if (!data) return false;
     const candidate = global.songModel.create({ ...data.song, id: "shared_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 8), librarySync: undefined, playbackSettings: undefined });
     const existing = global.songModel.findDuplicate(musicas, candidate); // eslint-disable-line no-undef
     if (existing) {
@@ -117,14 +142,16 @@
       received = null;
       toast("Você já tem esta música na sua biblioteca.");
       global.openDetail && global.openDetail(existing.id);
-      return;
+      return true;
     }
-    if (!await global.commitSongs([...musicas, candidate])) return; // eslint-disable-line no-undef
-    if (received !== data) return;
+    if (!await global.commitSongs([...musicas, candidate])) return false; // eslint-disable-line no-undef
+    if (received !== data) return true;
     global.closeEventAdminSheet();
     received = null;
     global.renderMusicas && global.renderMusicas();
+    toast("Música salva na sua biblioteca.");
     global.openDetail && global.openDetail(candidate.id);
+    return true;
   }
 
   // Link recebido: abre para qualquer pessoa, com ou sem conta.
@@ -136,9 +163,9 @@
       url.searchParams.delete(PARAM);
       global.history.replaceState(global.history.state, "", url.toString());
       if (typeof global.continueWithoutLogin === "function") global.continueWithoutLogin();
-      open(sharedId);
+      openDirect(sharedId);
     } catch (_error) {}
   }
 
-  global.songShare = Object.freeze({ share, open, save, checkLink, snapshot });
+  global.songShare = Object.freeze({ share, open, openDirect, save, checkLink, snapshot });
 })(window);
