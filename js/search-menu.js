@@ -193,9 +193,18 @@
           if(service().remove(item))paint();
           return;
         }
-        const owner=global.searchLibraryBridge.owner();add.disabled=true;add.setAttribute('aria-busy','true');add.classList.add('is-saving');try{await service().add(item);if(owner===global.searchLibraryBridge.owner())feedback('Música salva na sua biblioteca.')}catch(error){if(owner===global.searchLibraryBridge.owner())feedback(error.message||'Não foi possível salvar. Tente novamente.')}finally{add.removeAttribute('aria-busy');add.classList.remove('is-saving');paint()}};
+        const owner=global.searchLibraryBridge.owner();add.disabled=true;add.setAttribute('aria-busy','true');add.classList.add('is-saving');try{await service().add(item);if(owner===global.searchLibraryBridge.owner())feedback('Música salva na sua biblioteca.')}catch(error){if(owner===global.searchLibraryBridge.owner())feedback(error.message||'Não foi possível salvar. Tente novamente.')}finally{add.removeAttribute('aria-busy');add.classList.remove('is-saving');paint();row._roudyShowMore?.()}};
       row.append(open,add);
-      if(item.kind==='local'&&global.openSongOptions){const more=document.createElement('button');more.type='button';more.className='roudy-search-local-more';more.setAttribute('aria-label','Opções de '+item.title);more.innerHTML=moreIcon();more.onclick=()=>global.openSongOptions(item.id,more);row.append(more)}
+      // 3 pontinhos (como no Spotify): para músicas da biblioteca e para as da busca depois de salvas —
+      // abre o menu da música com "Adicionar ao repertório" (escala) e "Adicionar à playlist".
+      if(global.openSongOptions){
+        const more=document.createElement('button');more.type='button';more.className='roudy-search-local-more';more.setAttribute('aria-label','Opções de '+item.title);more.innerHTML=moreIcon();
+        more.onclick=()=>{const song=item.kind==='local'?item:service().songFor?.(item);if(song)global.openSongOptions(song.id,more);};
+        const showMore=()=>{more.hidden=item.kind!=='local'&&service().state(item)==='new';};showMore();
+        add.addEventListener('click',()=>setTimeout(showMore,0));
+        row.append(more);
+        row._roudyShowMore=showMore;
+      }
       if(marker)marker.before(row);else target.append(row);
     });
     if(global.roudyProgressiveList)global.roudyProgressiveList.render(target,items.length,appendRows,{root:el('roudy-search')?.querySelector('.roudy-search-scroll'),key:JSON.stringify([global.searchLibraryBridge.owner(),query])});

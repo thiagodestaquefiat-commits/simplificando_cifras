@@ -317,3 +317,4 @@ body[data-search-open]{overflow:hidden}@media(min-width:768px){.roudy-search-cam
   .editorial-progressive-blur--soft>img{filter:blur(8px)}
   .editorial-progressive-blur--deep>img{filter:blur(20px)}
 }
+.roudy-search-local-more[hidden]{display:none}

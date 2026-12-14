@@ -153,6 +153,20 @@ def test_event_chat_persists_across_members_and_protects_authorship(client):
     assert refreshed[1]["type"] == "song"
     assert refreshed[1]["song"]["blocos"][0]["c"] == "A D"
 
+    full_song = client.post(
+        "/api/collaboration/events/event-sunday/messages",
+        headers=auth(member),
+        json={"clientId": "song-full-device-b", "type": "song", "song": {
+            "title": "Bondade de Deus", "artist": "Isaías Saad", "blocos": [],
+            "data": {"title": "Bondade de Deus", "artist": "Isaías Saad", "key": "G", "bpm": 68,
+                     "fullChordSheet": {"content": "G\nTe amo, Deus", "format": "chordpro"}, "librarySync": {"x": 1}},
+        }},
+    )
+    assert full_song.status_code == 201, full_song.get_json()
+    data = full_song.get_json()["song"]["data"]
+    assert data["fullChordSheet"]["content"].startswith("G")
+    assert "librarySync" not in data
+
     shared_playlist = client.post(
         "/api/collaboration/events/event-sunday/messages",
         headers=auth(member),
