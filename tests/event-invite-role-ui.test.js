@@ -1,13 +1,17 @@
-const assert=require('node:assert/strict'),fs=require('node:fs'),os=require('node:os'),path=require('node:path'),{chromium}=require(process.env.ROUDY_TEST_PLAYWRIGHT||'playwright');
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),{chromium}=require(process.env.ROUDY_TEST_PLAYWRIGHT||'playwright');
+const {startStaticApp}=require('./support/static-app-server');
 (async()=>{
- const browser=await chromium.launch({headless:true,executablePath:process.env.ROUDY_CHROME||'C:/Program Files/Google/Chrome/Application/chrome.exe'});
+ let app,browser;
  try{
+  if(!process.env.ROUDY_TEST_URL)app=await startStaticApp();
+  const url=process.env.ROUDY_TEST_URL||app.url;
+  browser=await chromium.launch({headless:true,executablePath:process.env.ROUDY_CHROME||process.env.BROWSER_EXECUTABLE||'C:/Program Files/Google/Chrome/Application/chrome.exe'});
   for(const width of [390,1366]){
    const page=await browser.newPage({viewport:{width,height:900},serviceWorkers:'block'}),errors=[];
    page.on('pageerror',e=>errors.push(e.message));
    await page.route('**/api/**',r=>r.fulfill({json:{enabled:false,songs:[],events:[],bands:[]}}));
    await page.route('https://fonts.googleapis.com/**',r=>r.fulfill({body:'',contentType:'text/css'}));
-   await page.goto(new URL('?convite-funcao-teste=1',process.env.ROUDY_TEST_URL||'http://127.0.0.1:4173/').href);await page.waitForFunction(()=>loginGateAuthReady);
+   await page.goto(new URL('?convite-funcao-teste=1',url).href);await page.waitForFunction(()=>loginGateAuthReady);
    await page.evaluate(()=>{
     continueWithoutLogin();currentAuthState={authenticated:true,user:{id:appCurrentUser.id}};
     window.appAuth={...appAuth,getState:()=>currentAuthState,getAccessToken:()=> 'fixture-token'};
@@ -19,7 +23,12 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),os=require('nod
     Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async value=>{window.__copied.push(value);}}});
     openEventInviteSheet('role-event');
    });
-   const select=page.locator('#event-action-layer').getByRole('combobox',{name:'Convidar como',exact:true});
+   const invite=page.locator('#event-action-layer');
+   const select=invite.getByRole('combobox',{name:'Convidar como',exact:true});
+   await invite.locator('.event-invite-sheet').waitFor();
+   assert.equal(await invite.getByRole('heading',{name:'Adicionar pessoa à escala',exact:true}).count(),1);
+   assert.equal(await invite.locator('.event-invite-preview .event-share-card').count(),1,'o convite usa a prévia oficial da escala');
+   assert.equal(await invite.getByRole('button',{name:/Escanear QR/i}).count(),0,'o leitor antigo não faz parte do convite');
    assert.equal(await select.inputValue(),'Vocal');
    const roles=await select.locator('option').evaluateAll(nodes=>nodes.map(n=>n.value));
    assert.deepEqual(roles,['Vocal','Backing Vocal','Guitarra','Violão','Baixo','Bateria','Teclado','Ukulele','Violino']);
@@ -27,8 +36,10 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),os=require('nod
    assert.equal(await page.evaluate(()=>getEventInviteRole('role-event')),'Vocal','valor enviado acompanha a opção inicial visível');
    await select.selectOption('Guitarra');assert.equal(await select.locator('option:checked').innerText(),'Guitarrista');
    assert.equal(await page.locator('#event-invite-role-name').innerText(),'Guitarrista');
-   const screenshotDir=process.env.SCREENSHOT_DIR||path.join(os.tmpdir(),'roudy-tests');fs.mkdirSync(screenshotDir,{recursive:true});
-   await page.locator('.event-action-sheet').screenshot({path:path.join(screenshotDir,`roudy-invite-role-${width}.png`)});
+   if(process.env.SCREENSHOT_DIR){
+    fs.mkdirSync(process.env.SCREENSHOT_DIR,{recursive:true});
+    await invite.locator('.event-action-sheet').screenshot({path:path.join(process.env.SCREENSHOT_DIR,`roudy-invite-role-${width}.png`)});
+   }
    assert.ok(await page.locator('.event-invite-role').evaluate(n=>n.scrollWidth<=n.clientWidth),'seletor cabe na tela');
    await page.getByRole('button',{name:'Buscar',exact:true}).click();
    await page.locator('#event-people-search-input').fill('Ana');
@@ -63,5 +74,5 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),os=require('nod
    assert.deepEqual(errors,[]);await page.close();
   }
   console.log('event-invite-role-ui: OK (seletor, instrumentos, busca, links, retorno, fallback e conta em celular/desktop)');
- }finally{await browser.close();}
+ }finally{await browser?.close();await app?.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

@@ -1,17 +1,7 @@
 (function (global) {
   "use strict";
 
-  // Never read browser-wide snapshots: they can contain sessions and other accounts.
-  const PRIVATE_KEYS = /^(?:__proto__|prototype|constructor|token|id_?token|access_?token|refresh_?token|authorization|password|secret|api_?key|service_?role_?key|client_?secret|session|auth|pkce|code_?verifier)$/i;
-  function sanitize(value) {
-    if (Array.isArray(value)) return value.map(sanitize);
-    if (!value || typeof value !== "object") return value;
-    const result = {};
-    Object.entries(value).forEach(([key, item]) => {
-      if (!PRIVATE_KEYS.test(key)) result[key] = sanitize(item);
-    });
-    return result;
-  }
+  const { sanitize } = global.libraryBackupData;
 
   function buildExport(context) {
     if (!context || !Array.isArray(context.musicas)) throw new Error("Aguarde sua biblioteca carregar antes de exportar.");

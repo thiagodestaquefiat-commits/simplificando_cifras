@@ -2,7 +2,7 @@ const NAVIGATION_TIMEOUT_MS = 3000;
 // MANUTENÇÃO: Cache dos arquivos do PWA: instalação, troca de versão e atendimento offline.
 // MANUTENÇÃO: Não é o banco da playlist; mudanças de cache não devem apagar dados pessoais.
 // MANUTENÇÃO: Atualize a versão e os recursos necessários quando mudar arquivos carregados pela interface.
-const CACHE_NAME = "simplificando-cifras-v1117-busca-pr149";
+const CACHE_NAME = "simplificando-cifras-v1123-recursos-sob-demanda";
 const APP_CACHE_PREFIX = "simplificando-cifras-v";
 // Compatibility marker: simplificando-cifras-v645-seletor-artes-evento
 // Compatibility marker: simplificando-cifras-v630-biblioteca-compacta
@@ -54,6 +54,8 @@ const APP_CACHE_PREFIX = "simplificando-cifras-v";
 // Compatibility marker: simplificando-cifras-v427-voz-direta
 // Compatibility marker: simplificando-cifras-v480-temas-cores-1012
 const ASSETS = [
+  // Preserve as artes editoriais atuais (inclusive o fallback JPEG); variantes antigas
+  // continuam no servidor, mas não precisam entrar em todas as instalações do PWA.
   "./assets/search/playlists-editorial-20261202.webp",
   "./assets/search/playlists-editorial-20261202.jpg",
   "./assets/search/musicas-editorial-20261202.webp",
@@ -67,7 +69,7 @@ const ASSETS = [
   "./js/context-card-reveal.js?v=1",
   "./js/context-card-presentation.js?v=1",
   "./css/event-share-variants.css?v=7",
-  "./js/event-detail-refactor.css?v=154",
+  "./js/event-detail-refactor.css?v=157",
   "./assets/chat-wallpaper-roudy-revised.svg",
   "./assets/icons/roudy-rd-premium.svg",
   "./assets/chat-wallpaper-roudy-art.svg",
@@ -83,10 +85,6 @@ const ASSETS = [
   "./js/search-menu.js?v=101",
   "./js/list-loading.js?v=10",
   "./js/progressive-list.js?v=1",
-  "./assets/search/musicas.svg?v=7",
-  "./assets/search/eventos.svg?v=4",
-  "./assets/search/playlists.svg?v=5",
-  "./assets/search/medley.svg?v=7",
   "./assets/search/rd.svg",
   "./assets/search/nota_musical_suave.svg",
   "./assets/search/nota_musical_vermelha_suave.svg",
@@ -97,9 +95,9 @@ const ASSETS = [
   "./js/playlist-collaboration.js?v=7",
   "./js/personal-playlist-sync.js?v=8",
   "./js/playlist-invites.js?v=9",
-  "./js/event-model.js?v=13",
+  "./js/event-model.js?v=14",
   "./js/event-user-invites.js?v=16",
-  "./js/event-collaboration-client.js?v=26",
+  "./js/event-collaboration-client.js?v=27",
   "./js/push-notifications.js?v=1",
   "./js/app-auth.js?v=24",
   "./css/qr-stage-light.css?v=3",
@@ -107,7 +105,7 @@ const ASSETS = [
   "./js/account-profile.css?v=5",
   "./css/song-reading.css?v=ambient3",
   "./js/ai/ai-harmonic-summary.js?v=21",
-  "./css/topbar-labels.css?v=17",
+  "./css/topbar-labels.css?v=18",
   "./js/youtube-player-ui.js?v=28",
   "./js/smart-scroll.js?v=9",
   "./js/chord-preview.js?v=2",
@@ -129,21 +127,18 @@ const ASSETS = [
   "./js/song-metadata.js?v=4",
   "./js/song-model.js?v=9",
   "./js/song-artwork.js?v=2",
-  "./js/sheet-music.js?v=2",
+  "./js/sheet-music-entry.js?v=1",
+  "./js/sheet-music.js?v=3",
   "./js/editor/song-format.js?v=20",
   "./js/event-repository.js?v=11",
   "./js/closing-suggestions.js?v=6",
   "./index.html",
   "./js/contextual-copy.js?v=10",
-  "./assets/search/musicas-album.svg",
-  "./assets/search/playlists-album.svg",
-  "./assets/search/medley-album.svg",
-  "./assets/search/eventos-album.svg",
   "./js/event-chat-song.css?v=8",
   "./css/roudy-tokens.css?v=1",
   "./js/editor/song-editor.css?v=2",
   "./js/account-tools.css?v=4",
-  "./js/account-contribution.css?v=14",
+  "./js/account-contribution.css?v=15",
   "./css/editorial-typography.css?v=6",
   "./css/roudy-color-system-preview.css?v=26",
   "./js/medley-editor.css?v=33",
@@ -156,20 +151,21 @@ const ASSETS = [
   "./js/demo-library.js?v=5",
   "./js/library-sync.js?v=31",
   "./js/library-sync-policy.js?v=1",
-  "./js/library-recovery.js?v=4",
+  "./js/library-recovery.js?v=5",
   "./js/event-share.js?v=7",
   "./js/vendor/qrcode.min.js?v=1",
   "./js/profile-username.js?v=4",
   "./js/event-user-invites.css?v=3",
   "./js/event-people-search.css?v=3",
   "./js/event-member-profile.css?v=2",
-  "./assets/chat-cables-background.png",
+  "./assets/chat-cables-background.webp",
   "./js/ui-i18n.js?v=17",
   "./js/sync-realtime.js?v=2",
   "./js/band-client.js?v=1",
   "./js/event-chat.js?v=12",
   "./css/bug-report.css?v=3",
-  "./js/support-attachment.js?v=2",
+  "./js/support-attachment.js?v=3",
+  "./js/support-attachment-processing.js?v=1",
   "./assets/support-instruments.svg",
   "./js/account-settings-ui.css?v=2",
   "./js/song-lyrics-typography.css?v=5",
@@ -177,8 +173,10 @@ const ASSETS = [
   "./assets/empty-events-calendar.svg",
   "./assets/keyboard-icon.svg",
   "./js/youtube-ui.js?v=3",
-  "./js/export-library.js?v=4",
-  "./js/import-library.js?v=3",
+  "./js/library-backup-data.js?v=1",
+  // Importação e exportação executam sob demanda, mas continuam no cache offline.
+  "./js/export-library.js?v=5",
+  "./js/import-library.js?v=4",
   "./js/chord-library.js?v=2",
   "./js/instruments/instrument-definitions.js",
   "./js/instruments/multi-instrument-chord-library.js?v=2",
@@ -203,10 +201,12 @@ const ASSETS = [
   "./js/editor/song-editor-renderer.js",
   "./js/editor/song-editor.js",
   "./js/ai/api-config.js?v=10",
-  "./js/song-reports.js?v=1",
+  "./js/location-autocomplete.js?v=1",
   "./js/ai/harmonic-summary-client.js?v=21",
   "./js/summary-organizer.js?v=6",
-  "./js/ai/camera-capture.js?v=6",
+  "./js/ai/camera-entry.js?v=1",
+  // O código de captura é executado no primeiro toque, mesmo sem rede.
+  "./js/ai/camera-capture.js?v=7",
   "./manifest.webmanifest?v=15",
   "./assets/icons/roudy-icon-v4-48.png?v=15",
   "./assets/icons/roudy-rd-premium.svg?v=1",
@@ -219,7 +219,7 @@ const ASSETS = [
   "./assets/icons/roudy-icon-v4-maskable-192.png?v=15",
   "./assets/icons/roudy-icon-v4-maskable-512.png?v=15",
   "./assets/qr-contribuicao.png?v=1",
-  "./assets/playlist-hero-background.png",
+  "./assets/playlist-hero-background.webp",
   "./css/event-chat-audio.css?v=5",
   "./js/event-chat-audio.js?v=7",
   "./js/profile-cover.js?v=3",
@@ -240,11 +240,7 @@ const ASSETS = [
   "./js/event-chat-selection.js?v=4",
   "./js/song-search.js?v=4",
   "./js/android-back.js?v=4",
-  "./js/pull-refresh.js?v=5",
-  "./assets/search/musicas-album.webp",
-  "./assets/search/playlists-album.webp",
-  "./assets/search/medley-album.webp",
-  "./assets/search/eventos-album.webp"
+  "./js/pull-refresh.js?v=5"
 ];
 
 self.addEventListener("install", (event) => {
@@ -274,6 +270,8 @@ self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
   const requestUrl = new URL(event.request.url);
   if (requestUrl.origin !== self.location.origin) return;
+  // Consultas de endereço durante a digitação não pertencem ao cache offline.
+  if (requestUrl.pathname === "/api/locations/search") return;
   // These authenticated resources must never enter the offline asset cache,
   // including when a reverse proxy serves the API on the app's own origin.
   if (/^\/api\/collaboration\/(?:me\/cover(?:\/|$)|events\/[^/]+\/messages\/[^/]+\/audio(?:\/|$))/.test(requestUrl.pathname)) return;

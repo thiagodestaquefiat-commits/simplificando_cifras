@@ -70,6 +70,7 @@
       const next={version:1,ownerId:s.ownerId,actorId:s.actorId,packages};
       if(JSON.stringify(next)===JSON.stringify(record))return;
       if(!current(s,g))return;
+      // Mantenha a cópia anterior em memória até confirmar a nova no armazenamento.
       await store.write(next);
       const verified=await store.read(s.ownerId);
       if(JSON.stringify(verified)!==JSON.stringify(next))throw new Error('Não foi possível confirmar a cópia local do repertório.');
@@ -78,8 +79,23 @@
       const missing=packages.reduce((n,pack)=>n+pack.missing.length,0);if(missing)global.console?.info?.('[ROUDY] '+missing+' música(s) de eventos sem cópia neste dispositivo.');
     }
     function warn(error){if(!failure){failure=true;options.onError?.(error);}}
-    function flush(){global.clearTimeout(timer);const requested=scope();chain=chain.catch(()=>{}).then(update).catch(error=>{const s=scope();if(s&&s.ownerId===requested?.ownerId&&s.actorId===requested.actorId)warn(error);});return chain;}
-    function schedule(){const s=scope();if(!s){clear();return;}if(s.ownerId!==owner||s.actorId!==actor){clear();}global.clearTimeout(timer);timer=global.setTimeout(flush,200);}
+    function flush(){
+      global.clearTimeout(timer);
+      const requested=scope();
+      // Serialize as gravações e descarte avisos que pertencem à sessão anterior.
+      chain=chain.catch(()=>{}).then(update).catch(error=>{
+        const s=scope();
+        if(s&&s.ownerId===requested?.ownerId&&s.actorId===requested.actorId)warn(error);
+      });
+      return chain;
+    }
+    function schedule(){
+      const s=scope();
+      if(!s){clear();return;}
+      if(s.ownerId!==owner||s.actorId!==actor){clear();}
+      global.clearTimeout(timer);
+      timer=global.setTimeout(flush,200);
+    }
     return Object.freeze({schedule,flush,song,clear});
   }
   global.eventOffline=Object.freeze({create,createStore});

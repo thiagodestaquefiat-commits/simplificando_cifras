@@ -23,6 +23,7 @@ global.URL = {
   revokeObjectURL() {}
 };
 
+require("../js/library-backup-data.js");
 require("../js/export-library.js");
 
 const context = {

@@ -1,6 +1,7 @@
 (function (global) {
   "use strict";
   const PREFIX = "sc_library_recovery_v1:", MAX_VERSIONS = 20, MAX_BYTES = 1024 * 1024;
+  const { sanitize } = global.libraryBackupData;
   const clone = value => JSON.parse(JSON.stringify(value));
   const key = owner => PREFIX + encodeURIComponent(String(owner || "guest"));
   function list(owner) {
@@ -8,12 +9,12 @@
     return Array.isArray(items) ? items : [];
   }
   function retain(owner, entries) {
-    entries=entries.filter(entry=>!list(owner).some(saved=>saved.reason===(entry.reason||"edição")&&musical(saved.song)===musical(global.libraryExporter.sanitize(entry.song))));
+    entries=entries.filter(entry=>!list(owner).some(saved=>saved.reason===(entry.reason||"edição")&&musical(saved.song)===musical(sanitize(entry.song))));
     if (!entries.length) return true;
     const additions = entries.map(entry => ({
       id: global.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`,
       savedAt: new Date().toISOString(), reason: entry.reason || "edição",
-      song: global.libraryExporter.sanitize(entry.song)
+      song: sanitize(entry.song)
     }));
     // Muitas mudanças de uma vez (sync, atualização do app): guarda só as MAX_VERSIONS mais recentes.
     const kept = additions.slice(0, MAX_VERSIONS).filter(entry => new Blob([JSON.stringify(entry)]).size <= MAX_BYTES);
@@ -48,7 +49,7 @@
     return retain(owner, entries);
   }
   function copySong(song, ownerId) {
-    const copy = global.libraryExporter.sanitize(song);
+    const copy = sanitize(song);
     copy.id = global.crypto?.randomUUID?.() || `recovered-${Date.now()}-${Math.random().toString(36).slice(2)}`;
     copy.title = `${copy.title || "Música"} — cópia recuperada`;
     delete copy.librarySync;

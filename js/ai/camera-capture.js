@@ -1,6 +1,6 @@
 (function(global){
   "use strict";
-  let overlay=null,stream=null,facing="environment",capturedFile=null,previewUrl=null,torch=false;
+  let overlay=null,stream=null,facing="environment",capturedFile=null,previewUrl=null,torch=false,requestId=0;
 
   const icon={
     close:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14M19 5 5 19"/></svg>',
@@ -27,17 +27,25 @@
     overlay.querySelector('[data-camera-native]').addEventListener('change',event=>{const file=event.target.files?.[0];event.target.value='';if(file)review(file)});
     overlay.querySelector('[data-camera-file]').addEventListener('change',event=>{const files=Array.from(event.target.files||[]);event.target.value='';if(files.length)useFiles(files)});
   }
-  async function start(){
+  async function start(initialCapture){
+    const id=++requestId;
     const video=overlay.querySelector('.roudy-camera-video');video.classList.toggle('is-front',facing==='user');video.hidden=false;overlay.querySelector('.roudy-camera-review').hidden=true;
     if(!navigator.mediaDevices?.getUserMedia){setStatus(global.isSecureContext===false?'A prévia da câmera exige HTTPS. Toque no botão central para abrir a câmera do celular.':'A prévia da câmera não está disponível. Toque no botão central para usar a câmera do celular.');return}
     setStatus('Abrindo câmera…');stopStream();
-    try{stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:facing},width:{ideal:1920},height:{ideal:1080}}});video.srcObject=stream;await video.play();setStatus('');syncTorchAvailability()}
-    catch(error){setStatus(error?.name==='NotAllowedError'||error?.name==='SecurityError'?'Acesso à câmera bloqueado. Libere a câmera nos ajustes do navegador ou use galeria e arquivos.':'Não foi possível abrir a câmera. Você ainda pode usar galeria e arquivos.')}
+    try{
+      const result=await (initialCapture||global.roudyCamera.requestStream(facing));
+      // Um pedido de permissão pode terminar depois de fechar, trocar ou revisar a câmera.
+      if(id!==requestId){result?.stream?.getTracks().forEach(track=>track.stop());return;}
+      if(!result?.stream)throw result?.error;
+      stream=result.stream;video.srcObject=stream;await video.play();
+      if(id===requestId){setStatus('');syncTorchAvailability();}
+    }
+    catch(error){if(id===requestId)setStatus(error?.name==='NotAllowedError'||error?.name==='SecurityError'?'Acesso à câmera bloqueado. Libere a câmera nos ajustes do navegador ou use galeria e arquivos.':'Não foi possível abrir a câmera. Você ainda pode usar galeria e arquivos.')}
   }
   function syncTorchAvailability(){const button=overlay?.querySelector('[data-camera-flash]'),track=stream?.getVideoTracks()[0],available=Boolean(track?.getCapabilities?.().torch);if(button)button.hidden=!available}
   async function toggleTorch(){const track=stream?.getVideoTracks()[0];if(!track?.getCapabilities?.().torch)return;torch=!torch;try{await track.applyConstraints({advanced:[{torch}]});const button=overlay.querySelector('[data-camera-flash]');button.classList.toggle('is-on',torch);button.setAttribute('aria-label',torch?'Desativar flash':'Ativar flash')}catch{torch=false}}
   function capture(){const video=overlay?.querySelector('.roudy-camera-video');if(!navigator.mediaDevices?.getUserMedia){overlay?.querySelector('[data-camera-native]')?.click();return}if(!video||!stream||!video.videoWidth){setStatus('A câmera ainda não está pronta.');return}const canvas=document.createElement('canvas');canvas.width=video.videoWidth;canvas.height=video.videoHeight;const context=canvas.getContext('2d');if(facing==='user'){context.translate(canvas.width,0);context.scale(-1,1)}context.drawImage(video,0,0,canvas.width,canvas.height);canvas.toBlob(blob=>{if(blob)review(new File([blob],`roudy-${Date.now()}.jpg`,{type:'image/jpeg'}))},'image/jpeg',.92)}
-  function review(file){if(!file?.type?.startsWith('image/')){setStatus('Escolha uma imagem válida.');return}clearPreview();capturedFile=file;previewUrl=URL.createObjectURL(file);stopStream();const video=overlay.querySelector('.roudy-camera-video'),image=overlay.querySelector('.roudy-camera-review');video.hidden=true;image.src=previewUrl;image.hidden=false;overlay.querySelector('[data-camera-controls]').hidden=true;overlay.querySelector('[data-camera-review-actions]').hidden=false;overlay.querySelector('[data-camera-flash]').hidden=true;setStatus('')}
+  function review(file){if(!overlay)return;if(!file?.type?.startsWith('image/')){setStatus('Escolha uma imagem válida.');return}++requestId;clearPreview();capturedFile=file;previewUrl=URL.createObjectURL(file);stopStream();const video=overlay.querySelector('.roudy-camera-video'),image=overlay.querySelector('.roudy-camera-review');video.hidden=true;image.src=previewUrl;image.hidden=false;overlay.querySelector('[data-camera-controls]').hidden=true;overlay.querySelector('[data-camera-review-actions]').hidden=false;overlay.querySelector('[data-camera-flash]').hidden=true;setStatus('')}
   async function retake(){clearPreview();overlay.querySelector('[data-camera-controls]').hidden=false;overlay.querySelector('[data-camera-review-actions]').hidden=true;await start()}
   async function usePhoto(){
     if(!capturedFile)return;
@@ -47,13 +55,13 @@
     catch(error){setStatus(error?.message||'Não foi possível analisar esta foto.');actions.hidden=false;closeButton.disabled=false}
   }
   async function useFiles(files){
-    stopStream();setStatus('Analisando o arquivo e criando a música…');
+    ++requestId;stopStream();setStatus('Analisando o arquivo e criando a música…');
     overlay.querySelector('[data-camera-controls]').hidden=true;
     try{await global.aiHarmonicSummary.generateFiles(files);closeSearchBeforeDraft();close()}
     catch(error){setStatus(error?.message||'Não foi possível analisar este arquivo.');overlay.querySelector('[data-camera-controls]').hidden=false}
   }
   async function flip(){facing=facing==='environment'?'user':'environment';torch=false;await start()}
-  function open(){if(overlay)return;build();document.documentElement.style.overflow='hidden';start()}
-  function close(){stopStream();clearPreview();overlay?.remove();overlay=null;document.documentElement.style.removeProperty('overflow')}
-  global.roudyCamera=Object.freeze({open,close});
+  function open(initialCapture){if(overlay)return;build();document.documentElement.style.overflow='hidden';start(initialCapture)}
+  function close(){if(!overlay)return;++requestId;stopStream();clearPreview();overlay.remove();overlay=null;document.documentElement.style.removeProperty('overflow')}
+  global.roudyCameraCapture=Object.freeze({open,close});
 })(window);

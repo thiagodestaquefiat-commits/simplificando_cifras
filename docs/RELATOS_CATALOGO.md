@@ -1,8 +1,10 @@
 # Relatos de problemas no catálogo
 
-Implementação local, sem deploy. As regras de contribuição existentes não foram alteradas.
+O módulo antigo do navegador foi removido porque nenhuma tela do ROUDY o chamava. A API autenticada e os registros existentes continuam no servidor. O formulário **Relatar bugs**, em Ajuda e Suporte, é outro recurso e continua disponível.
 
-## Usuário
+Os fluxos de interface abaixo são um registro histórico, não instruções de uso da versão atual.
+
+## Usuário (histórico)
 
 - Na música, ao final da cifra, `Reportar problema` aparece para usuários autenticados quando o servidor encontra o mesmo título e artista no catálogo. Não usa aproximação de nomes e não cria indicação visual de origem.
 - Motivos: acordes, letra, título/artista, formatação, conteúdo inadequado ou outro problema. Descrição opcional, até 2.000 caracteres; não incluir dados pessoais.
@@ -10,7 +12,7 @@ Implementação local, sem deploy. As regras de contribuição existentes não f
 - Confirmação só depois de gravado no servidor. Falhas de conexão permitem tentar novamente. Um relato por pessoa/música evita duplicação; limite de 5 envios/minuto e 30/dia por IP.
 - Não há solicitação de retirada, exclusão automática nem alterações de playlists por causa dos relatos.
 
-## Revisão
+## Revisão (histórico)
 
 - Configurar `SHARED_SONG_REVIEWER_IDS` no backend com os UUIDs de usuários do Supabase autorizados, separados por vírgula, e reiniciar o serviço. O valor padrão vazio impede qualquer acesso à fila.
 - A autorização exige token validado pelo Supabase e confere o ID externo validado, não email, nome, metadados editáveis ou IDs do login local legado.
@@ -30,7 +32,7 @@ Implementação local, sem deploy. As regras de contribuição existentes não f
 
 Todas as rotas exigem autenticação; fila e alterações de estado exigem revisor autorizado no servidor.
 
-## Validação desta entrega
+## Validação original (histórico)
 
 - `npm test`: aprovado, incluindo autenticação, troca de conta, erro e conexão do cliente de relatos.
 - Backend: 306 testes aprovados, incluindo persistência, duplicação, validação, correspondência exata, autorização e preservação de músicas.

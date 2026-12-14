@@ -2,7 +2,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('nod
 const memory=new Map();
 const context={window:null,console,structuredClone,Blob,Date,setTimeout,clearTimeout,URL:{createObjectURL:()=>'',revokeObjectURL(){}},document:{body:{appendChild(){}},createElement:()=>({click(){},remove(){}})},storage:{snapshotRaw:()=>Object.fromEntries(memory)}};
 context.window=context;
-for(const file of ['js/song-model.js','js/export-library.js','js/import-library.js'])vm.runInNewContext(fs.readFileSync(file,'utf8'),context,{filename:file});
+for(const file of ['js/song-model.js','js/library-backup-data.js','js/export-library.js','js/import-library.js'])vm.runInNewContext(fs.readFileSync(file,'utf8'),context,{filename:file});
 
 function richSong(index){
  const base=context.songModel.create({

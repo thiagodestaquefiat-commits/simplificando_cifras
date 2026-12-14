@@ -8,7 +8,7 @@ function setup() {
     crypto: global.crypto, setTimeout, clearTimeout,
     localStorage: { getItem:key=>memory.get(key)??null, setItem(key,value){if(key===failKey)throw Object.assign(new Error('quota'),{name:'QuotaExceededError'});memory.set(key,value);}, removeItem:key=>memory.delete(key), key:index=>[...memory.keys()][index], get length(){return memory.size;} } };
   context.window=context;
-  for (const file of ['storage','song-model','export-library','library-recovery','import-library','song-repository','event-model','event-repository']) {
+  for (const file of ['storage','song-model','library-backup-data','library-recovery','export-library','import-library','song-repository','event-model','event-repository']) {
     vm.runInNewContext(fs.readFileSync(`js/${file}.js`,'utf8'),context,{filename:file});
   }
   return { context, memory, fail:key=>{failKey=key;} };

@@ -98,6 +98,11 @@
     const inferredLeader = members.find((item) => item.isLeader) || members.find((item) => /lider/i.test(item.role)) || members[0];
     const leaderId = members.some((item) => item.id === requestedLeader) ? requestedLeader : inferredLeader && inferredLeader.id || "";
     members = members.map((item) => ({ ...item, isLeader: Boolean(leaderId && item.id === leaderId) }));
+    // Intenções locais de edição: só membros atuais, nunca permissões de liderança.
+    const pendingMemberRoles = value.pendingMemberRoles && typeof value.pendingMemberRoles === "object"
+      ? Object.entries(value.pendingMemberRoles).flatMap(([memberId, role]) =>
+        typeof role === "string" && role.trim() && members.some(item => item.id === memberId) ? [[memberId, role.trim()]] : [])
+      : [];
     return {
       id: id(value.id, "event"),
       photoUrl: typeof value.photoUrl==='string'?value.photoUrl:null,
@@ -114,6 +119,7 @@
       musicas: repertoire.map((item) => item.songId),
       members,
       leaderId,
+      ...(pendingMemberRoles.length ? { pendingMemberRoles: Object.fromEntries(pendingMemberRoles) } : {}),
       notifications: (Array.isArray(value.notifications) ? value.notifications : []).map(notification).slice(-50),
       remoteVersion: value.remoteVersion != null && Number.isFinite(Number(value.remoteVersion)) ? Number(value.remoteVersion) : null,
       syncState: ["synced", "pending", "error"].includes(value.syncState) ? value.syncState : "pending",
@@ -270,12 +276,17 @@
     const aliases = new Set((Array.isArray(legacyIds) ? legacyIds : []).map(String));
     aliases.add("local-user");
     const currentId = String(currentUser.id);
+    const pendingMemberRoles = new Map(Object.entries(normalized.pendingMemberRoles || {}));
     let replaced = false;
     const members = normalized.members.map((item) => {
       const legacy = item.isCurrentUser || aliases.has(String(item.id));
       if (!legacy || replaced) return item;
       replaced = true;
-      return { ...item, ...currentUser, id: currentId, isCurrentUser: true };
+      if (pendingMemberRoles.has(item.id) && item.id !== currentId) {
+        pendingMemberRoles.set(currentId, pendingMemberRoles.get(item.id));
+        pendingMemberRoles.delete(item.id);
+      }
+      return { ...item, ...currentUser, id: currentId, role: item.role, isCurrentUser: true };
     });
     const hasCurrent = members.some((item) => String(item.id) === currentId);
     if (!hasCurrent && normalized.members.length === 0) members.push({ ...member(currentUser, 0), id: currentId, isCurrentUser: true, isLeader: true });
@@ -284,6 +295,7 @@
       ...normalized,
       leaderId: oldLeader || !normalized.leaderId ? currentId : normalized.leaderId,
       members,
+      pendingMemberRoles: Object.fromEntries(pendingMemberRoles),
       repertoire: normalized.repertoire.map((item) => {
         const personalEdits = { ...item.personalEdits };
         for (const alias of aliases) {
