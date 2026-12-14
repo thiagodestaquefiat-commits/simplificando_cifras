@@ -28,7 +28,7 @@ const read = file => fs.readFileSync(path.join(root, file), 'utf8');
   assert.equal(service.songFor({ kind: 'external', title: 'Outra', searchIdentity: { provider: 'cifraclub', sourceId: 'outra' } }), null);
   const menu = read('js/search-menu.js');
   assert.match(menu, /service\(\)\.songFor\?\.\(item\)/, 'abre o menu da música salva');
-  assert.match(menu, /more\.hidden=item\.kind!=='local'&&service\(\)\.state\(item\)==='new'/, 'só aparece depois de salva');
+  assert.match(menu, /more\.hidden=state==='new'/, 'não mostra opções sem uma cópia na biblioteca');
 }
 
 assert.match(read('js/event-chat.js'), /sharedSong\.data = full/, 'chat envia a música inteira');

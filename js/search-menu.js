@@ -187,24 +187,18 @@
       open.querySelector('strong').textContent=item.title;open.querySelector('small').textContent=item.artist||'Artista não informado';
       open.onclick=async()=>{global.savePlaylistSearch?.(el('roudy-search-input')?.value||'');open.disabled=true;try{await service().open(item)}catch(_){feedback('Não foi possível abrir esta música. Tente novamente.')}finally{open.disabled=false}};
       const add=document.createElement('button');add.type='button';add.className='roudy-search-save';
-      const paint=()=>{const state=service().state(item);add.dataset.state=state;add.disabled=false;add.setAttribute('aria-label',state==='saved'?'Remover '+item.title+' da biblioteca':state==='pending'?'Confirmar '+item.title+' na conta':'Adicionar '+item.title+' à biblioteca');add.innerHTML=state==='saved'?'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m7 12 3 3 7-7"/></svg>':state==='pending'?'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>':'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M7 12h10"/></svg>'};paint();
+      // Atualiza os dois botões juntos, inclusive quando a música só está salva neste aparelho.
+      const more=global.openSongOptions?document.createElement('button'):null;
+      if(more){more.type='button';more.className='roudy-search-local-more';more.setAttribute('aria-label','Opções de '+item.title);more.innerHTML=moreIcon();more.onclick=()=>{const song=item.kind==='local'?item:service().songFor?.(item);if(song)global.openSongOptions(song.id,more)}}
+      const paint=()=>{const state=service().state(item);if(more)more.hidden=state==='new';add.dataset.state=state;add.disabled=false;add.setAttribute('aria-label',state==='saved'?'Remover '+item.title+' da biblioteca':state==='pending'?'Confirmar '+item.title+' na conta':'Adicionar '+item.title+' à biblioteca');add.innerHTML=state==='saved'?'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m7 12 3 3 7-7"/></svg>':state==='pending'?'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>':'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M7 12h10"/></svg>'};paint();
       add.onclick=async()=>{
         if(add.dataset.state==='saved'){
           if(service().remove(item))paint();
           return;
         }
-        const owner=global.searchLibraryBridge.owner();add.disabled=true;add.setAttribute('aria-busy','true');add.classList.add('is-saving');try{await service().add(item);if(owner===global.searchLibraryBridge.owner())feedback('Música salva na sua biblioteca.')}catch(error){if(owner===global.searchLibraryBridge.owner())feedback(error.message||'Não foi possível salvar. Tente novamente.')}finally{add.removeAttribute('aria-busy');add.classList.remove('is-saving');paint();row._roudyShowMore?.()}};
+        const owner=global.searchLibraryBridge.owner();add.disabled=true;add.setAttribute('aria-busy','true');add.classList.add('is-saving');try{await service().add(item);if(owner===global.searchLibraryBridge.owner())feedback('Música salva na sua biblioteca.')}catch(error){if(owner===global.searchLibraryBridge.owner())feedback(error.message||'Não foi possível salvar. Tente novamente.')}finally{add.removeAttribute('aria-busy');add.classList.remove('is-saving');paint()}};
       row.append(open,add);
-      // 3 pontinhos (como no Spotify): para músicas da biblioteca e para as da busca depois de salvas —
-      // abre o menu da música com "Adicionar ao repertório" (escala) e "Adicionar à playlist".
-      if(global.openSongOptions){
-        const more=document.createElement('button');more.type='button';more.className='roudy-search-local-more';more.setAttribute('aria-label','Opções de '+item.title);more.innerHTML=moreIcon();
-        more.onclick=()=>{const song=item.kind==='local'?item:service().songFor?.(item);if(song)global.openSongOptions(song.id,more);};
-        const showMore=()=>{more.hidden=item.kind!=='local'&&service().state(item)==='new';};showMore();
-        add.addEventListener('click',()=>setTimeout(showMore,0));
-        row.append(more);
-        row._roudyShowMore=showMore;
-      }
+      if(more)row.append(more);
       if(marker)marker.before(row);else target.append(row);
     });
     if(global.roudyProgressiveList)global.roudyProgressiveList.render(target,items.length,appendRows,{root:el('roudy-search')?.querySelector('.roudy-search-scroll'),key:JSON.stringify([global.searchLibraryBridge.owner(),query])});
