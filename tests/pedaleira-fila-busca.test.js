@@ -18,18 +18,7 @@ const read = file => fs.readFileSync(path.join(root, file), 'utf8');
   assert.match(direct, /if\(!String\(draft\.title\|\|''\)\.trim\(\)\|\|!hasChords\)\{openAiDraft\(model,null\);return null;\}/, 'sem cifra aproveitável, abre o editor');
 }
 
-// 2) Busca: 3 pontinhos também para músicas salvas pela busca (menu com repertório e playlist).
-{
-  const ctx = { console }; ctx.window = ctx;
-  vm.runInNewContext(read('js/song-search.js'), ctx);
-  const songs = [{ id: 's1', title: 'Teu Amor', artist: 'Banda', searchIdentity: { provider: 'cifraclub', sourceId: 'teu-amor' } }];
-  const service = ctx.songSearch.create({ owner: () => 'u', songs: () => songs, confirmed: () => true, client: {}, instrument: () => 'guitar', toSong: x => x, createSong: x => x, newId: () => 'n', persist: () => true, sync: async () => {}, remove: () => true, openSong() {}, openDraft() {} });
-  assert.equal(service.songFor({ kind: 'external', title: 'Teu Amor', searchIdentity: { provider: 'cifraclub', sourceId: 'teu-amor' } }).id, 's1');
-  assert.equal(service.songFor({ kind: 'external', title: 'Outra', searchIdentity: { provider: 'cifraclub', sourceId: 'outra' } }), null);
-  const menu = read('js/search-menu.js');
-  assert.match(menu, /service\(\)\.songFor\?\.\(item\)/, 'abre o menu da música salva');
-  assert.match(menu, /more\.hidden=item\.kind!=='local'&&service\(\)\.state\(item\)==='new'/, 'só aparece depois de salva');
-}
+// 2) Busca: 3 pontinhos ficaram no PR #149 (já na main) e são testados em tests/song-search-ui.test.js.
 
 assert.match(read('js/event-chat.js'), /sharedSong\.data = full/, 'chat envia a música inteira');
 
@@ -101,6 +90,6 @@ assert.match(read('js/event-chat.js'), /sharedSong\.data = full/, 'chat envia a 
     assert.equal(link.title, 'Bondade de Deus', 'link abre a música direto');
     assert.equal(link.sheet, false, 'sem folha de Guardar');
     assert.equal(link.editor, false, 'sem tela de edição');
-    console.log('pedaleira-fila-busca.test.js: OK (busca direta, 3 pontinhos, ouvir em sequência, pedaleira)');
+    console.log('pedaleira-fila-busca.test.js: OK (busca direta, ouvir em sequência, pedaleira)');
   } finally { await browser.close(); server.close(); }
 })().catch(error => { console.error(error); process.exit(1); });
