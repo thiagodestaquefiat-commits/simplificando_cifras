@@ -2,7 +2,7 @@ const NAVIGATION_TIMEOUT_MS = 3000;
 // MANUTENÇÃO: Cache dos arquivos do PWA: instalação, troca de versão e atendimento offline.
 // MANUTENÇÃO: Não é o banco da playlist; mudanças de cache não devem apagar dados pessoais.
 // MANUTENÇÃO: Atualize a versão e os recursos necessários quando mudar arquivos carregados pela interface.
-const CACHE_NAME = "simplificando-cifras-v1105-shared-event-photo-only";
+const CACHE_NAME = "simplificando-cifras-v1111-library-header-fit";
 const APP_CACHE_PREFIX = "simplificando-cifras-v";
 // Compatibility marker: simplificando-cifras-v645-seletor-artes-evento
 // Compatibility marker: simplificando-cifras-v630-biblioteca-compacta
@@ -63,7 +63,7 @@ const ASSETS = [
   "./assets/search/eventos-editorial-20261202.webp",
   "./assets/search/eventos-editorial-20261202.jpg",
   "./js/freeze-recorder.js?v=6",
-  "./js/song-title-marquee.js?v=1",
+  "./js/song-title-marquee.js?v=2",
   "./js/context-card-reveal.js?v=1",
   "./js/context-card-presentation.js?v=1",
   "./css/event-share-variants.css?v=7",
@@ -97,7 +97,7 @@ const ASSETS = [
   "./js/playlist-collaboration.js?v=7",
   "./js/personal-playlist-sync.js?v=8",
   "./js/playlist-invites.js?v=9",
-  "./js/event-model.js?v=12",
+  "./js/event-model.js?v=13",
   "./js/event-user-invites.js?v=16",
   "./js/event-collaboration-client.js?v=26",
   "./js/push-notifications.js?v=1",
@@ -113,11 +113,11 @@ const ASSETS = [
   "./js/chord-preview.js?v=2",
   "./assets/chord-preview-guitar-v1.wav",
   "./js/scroll-diagnostics.js?v=1",
-  "./js/tuner.js?v=5",
+  "./js/tuner.js?v=6",
   "./js/chord-audio.js?v=2",
   "./css/responsive.css?v=1",
   "./js/medley-repository.js?v=2",
-  "./js/song-repository.js?v=22",
+  "./js/song-repository.js?v=23",
   "./css/roudy-forms.css?v=12",
   "./css/light-theme.css?v=1",
   "./js/ai/ai-harmonic-summary.css?v=10",
@@ -125,8 +125,8 @@ const ASSETS = [
   "./js/youtube-api.js?v=8",
   "./js/youtube-song-linker.js?v=2",
   "./js/youtube-player.js?v=10",
-  "./js/tablature.js?v=3",
-  "./js/song-metadata.js?v=3",
+  "./js/tablature.js?v=4",
+  "./js/song-metadata.js?v=4",
   "./js/song-model.js?v=9",
   "./js/song-artwork.js?v=2",
   "./js/sheet-music.js?v=2",

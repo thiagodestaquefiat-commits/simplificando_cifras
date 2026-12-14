@@ -50,6 +50,10 @@
     const m=text(line).match(/^\s*([A-Ga-g])([#b♯♭]?)(?:\d)?\s*[|:]\s*([-\d|/\\hHpPbBrRtTxX~^(). <>+=]+)\s*$/);
     return m&&m[3].includes('-')?m[1].toUpperCase()+m[2].replace('♯','#').replace('♭','b'):null;
   }
+  // Uma tablatura válida precisa de uma nota no início da linha, separador e traço.
+  // Este filtro só descarta o impossível; as regras completas continuam em lineNote/identify.
+  const POSSIBLE_TAB_LINE=/(?:^|[\r\n])[^\S\r\n]*[A-Ga-g][#b♯♭]?\d?[^\S\r\n]*[|:]/;
+  const mayContainTab=content=>content.includes('-')&&POSSIBLE_TAB_LINE.test(content);
   function identify(notes){
     const key=notes.map(pitch).join(','),matches=TUNINGS.filter(t=>t[2].map(pitch).join(',')===key||[...t[2]].reverse().map(pitch).join(',')===key);
     const kinds=new Set(matches.map(t=>t[0]));
@@ -66,15 +70,19 @@
     return {instrument:kind||result?.instrument||null,tuning:tuning||null,explicit:Boolean(kind)};
   }
   function extract(value){
-    const lines=text(value).split('\n'),removed=new Set(),sections=[];
-    const firstTab=lines.findIndex(line=>lineNote(line));let hint=metadata(lines.slice(0,firstTab<0?lines.length:firstTab).join('\n'));
+    const content=text(value);
+    if(!mayContainTab(content))return {content:content.trim(),sections:[]};
+    const lines=content.split('\n'),notesByLine=lines.map(lineNote),removed=new Set(),sections=[];
+    const firstTab=notesByLine.findIndex(Boolean);
+    if(firstTab<0)return {content:content.trim(),sections};
+    let hint=metadata(lines.slice(0,firstTab).join('\n'));
     let heading='Tablatura';
     for(let i=0;i<lines.length;i++){
       const localHint=metadata(lines[i]);if(localHint.instrument||localHint.tuning)hint={instrument:localHint.explicit?localHint.instrument:hint.explicit?hint.instrument:localHint.instrument||hint.instrument,tuning:localHint.tuning||hint.tuning,explicit:localHint.explicit||hint.explicit};
       const label=lines[i].match(/^\s*\[([^\]]+)]/i)||lines[i].match(/^\s*(?:\[([^\]]+)\]|((?:solo|riff|intro|introdu[cç][aã]o|interl[uú]dio|parte)(?:\s+[^|]*)?))\s*:?\s*$/i);
       if(label)heading=(label[1]||label[2]).replace(/:$/,'').trim();
-      if(!lineNote(lines[i]))continue;
-      const start=i,notes=[];while(i<lines.length&&lineNote(lines[i])){notes.push(lineNote(lines[i]));i++;}i--;
+      if(!notesByLine[i])continue;
+      const start=i,notes=[];while(i<lines.length&&notesByLine[i]){notes.push(notesByLine[i]);i++;}i--;
       if(notes.length<4||notes.length>7)continue;
       const found=identify(notes),instrument=hint.instrument&&hint.instrument!=='unknown'?hint.instrument:found.instrument;
       sections.push({title:heading,content:lines.slice(start,i+1).join('\n'),instrument,tuning:hint.tuning||found.tuning,detected:true});
@@ -82,14 +90,29 @@
     }
     return {content:lines.filter((_line,i)=>!removed.has(i)).join('\n').trim(),sections};
   }
-  // Cópias de evento e playlist podem compartilhar o mesmo texto, sem compartilhar dados editáveis.
+  // O cache guarda apenas análise do texto exato, nunca a música ou preferências editáveis.
+  // Limites em caracteres e quantidade protegem aparelhos com pouca memória.
+  const PRESENTATION_ENTRY_LIMIT=384,PRESENTATION_CHAR_LIMIT=512000;
+  const NO_TAB={sections:[]};
   const presentationCache=new Map();
+  let presentationChars=0;
+  function clearPresentationCache(){presentationCache.clear();presentationChars=0;}
   function presentationParts(content){
-    if(presentationCache.has(content))return presentationCache.get(content);
+    if(typeof content==='string'&&!mayContainTab(content))return NO_TAB;
+    const cached=presentationCache.get(content);
+    if(cached){presentationCache.delete(content);presentationCache.set(content,cached);return cached.parts;}
     const parts=extract(content);
     if(typeof content==='string'&&content.length<=24000){
-      if(presentationCache.size>=3)presentationCache.delete(presentationCache.keys().next().value);
-      presentationCache.set(content,parts);
+      // Se não extraímos nada, só precisamos lembrar a resposta negativa.
+      const result=parts.sections.length?parts:NO_TAB;
+      const size=content.length+(parts.sections.length?parts.content.length+parts.sections.reduce((n,section)=>n+section.content.length+section.title.length+section.tuning.length,0):0);
+      if(size>PRESENTATION_CHAR_LIMIT)return result;
+      while(presentationCache.size>=PRESENTATION_ENTRY_LIMIT||presentationChars+size>PRESENTATION_CHAR_LIMIT){
+        const oldest=presentationCache.keys().next().value;
+        presentationChars-=presentationCache.get(oldest).size;presentationCache.delete(oldest);
+      }
+      presentationCache.set(content,{parts:result,size});presentationChars+=size;
+      return result;
     }
     return parts;
   }
@@ -110,5 +133,5 @@
     const sections=tab.sections.filter(s=>(s.instrument||tab.instrument)===wanted);
     return sections.length?{...tab,instrument:wanted,tuning:sections[0].tuning||tab.tuning,sections}:null;
   }
-  global.tablature=Object.freeze({normalize,parseEditor,serializeEditor,extract,prepareSong,warmPresentation,compatible,identify});
+  global.tablature=Object.freeze({normalize,parseEditor,serializeEditor,extract,prepareSong,warmPresentation,clearPresentationCache,compatible,identify});
 })(window);

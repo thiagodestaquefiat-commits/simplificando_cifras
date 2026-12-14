@@ -1,10 +1,11 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
-let frame,animations=[],width=100,text='Título longo da música';
+let frame,resize,animations=[],text='Título longo da música';
 const media={matches:false,addEventListener(){}};
-const title={clientWidth:100,child:null,textContent:text,classList:{add(){},remove(){}},removeAttribute(){},querySelector(){return this.child},replaceChildren(){this.child=null},appendChild(n){this.child=n},matches:()=>false,addEventListener(){}};
-const document={hidden:false,getElementById:()=>title,addEventListener(){},createElement:()=>({scrollWidth:width,textContent:'',animate:(frames,options)=>{const a={frames,options,cancel(){this.cancelled=true},pause(){},play(){}};animations.push(a);return a}})};
-const c={window:{document,matchMedia:()=>media,requestAnimationFrame:fn=>(frame=fn,1)},MutationObserver:class{disconnect(){}observe(){}},ResizeObserver:class{observe(){}}};
-vm.runInNewContext(fs.readFileSync('js/song-title-marquee.js','utf8'),c);frame();assert.equal(animations.length,0,'fitting title stays static');
-width=300;title.child.scrollWidth=300;frame();assert.equal(animations.length,1);assert.equal(animations[0].frames[2].transform,'translateX(-200px)');assert.equal(animations[0].options.iterations,Infinity);
+const title={get clientWidth(){throw new Error('não deve medir o layout à força');},child:null,textContent:text,classList:{add(){},remove(){}},removeAttribute(){},querySelector(){return this.child},replaceChildren(node){this.child=node},matches:()=>false,addEventListener(){}};
+const document={hidden:false,getElementById:()=>title,addEventListener(){},createElement:()=>({get scrollWidth(){throw new Error('não deve medir o layout à força');},textContent:'',animate:(frames,options)=>{const a={frames,options,cancel(){this.cancelled=true},pause(){},play(){}};animations.push(a);return a}})};
+const c={window:{document,matchMedia:()=>media,requestAnimationFrame:fn=>(frame=fn,1)},MutationObserver:class{disconnect(){}observe(){}},ResizeObserver:class{constructor(fn){resize=fn;}observe(){}unobserve(){}}};
+vm.runInNewContext(fs.readFileSync('js/song-title-marquee.js','utf8'),c);frame();
+resize([{target:title,contentRect:{width:100}},{target:title.child,contentRect:{width:100}}]);frame();assert.equal(animations.length,0,'fitting title stays static');
+resize([{target:title.child,contentRect:{width:300}}]);frame();assert.equal(animations.length,1);assert.equal(animations[0].frames[2].transform,'translateX(-200px)');assert.equal(animations[0].options.iterations,Infinity);
 media.matches=true;frame();assert.equal(animations.length,1);assert.equal(animations[0].cancelled,true,'reduced motion cancels movement');
 console.log('song-title-marquee.test.js: OK');

@@ -76,6 +76,14 @@ async function assertIcons(page, ids, label) {
         renderEventNoticeButton(findEvent('ensaio'));
         return bell===document.querySelector('#event-notification-button svg');
       }),true,'atualizar notificações não substitui o SVG');
+      await context.setOffline(true);
+      await page.locator('[data-repertoire-item-id="so-evento"]').tap({position:{x:18,y:22}});
+      await study.waitFor();
+      assert.equal(await page.locator('#detail-title').textContent(),'Música só do evento','a cópia do evento abre sem internet e sem existir na biblioteca');
+      assert.equal(await page.evaluate(()=>detailEventContext?.itemId),'so-evento');
+      await page.locator('#study-back-button').tap();
+      await study.waitFor({state:'hidden'});
+      await context.setOffline(false);
       await page.getByRole('button',{name:'Voltar para Escalas'}).tap();
       await assertIcons(page,tabs,'barra após voltar do evento');
       await assertIcons(page,['user-invitations-button','events-more-action'],'ações da lista após voltar');

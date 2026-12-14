@@ -61,6 +61,9 @@ assert.match(serviceWorker, /js\/import-library\.js\?v=3/);
 const apiConfigAsset = indexHtml.match(/js\/ai\/api-config\.js\?v=\d+/)?.[0];
 assert.ok(apiConfigAsset, 'configuração da API versionada');
 assert.ok(serviceWorker.includes('./' + apiConfigAsset), 'configuração atual da API incluída no cache');
+const tunerAsset = indexHtml.match(/script\.src='(js\/tuner\.js\?v=\d+)'/)?.[1];
+assert.ok(tunerAsset && serviceWorker.includes('"./' + tunerAsset + '"'), 'afinador sob demanda continua no cache offline');
+assert.doesNotMatch(indexHtml, /<script[^>]+src="js\/tuner\.js/);
 for (const script of ["youtube-api", "youtube-song-linker", "youtube-player", "youtube-player-ui", "youtube-ui"]) {
   const asset=indexHtml.match(new RegExp(`js/${script}\\.js\\?v=\\d+`))?.[0];
   assert.ok(asset,`${script}: recurso versionado`);

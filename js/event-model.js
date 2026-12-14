@@ -183,6 +183,25 @@
     const normalized = create(event);
     const item = findRepertoireItem(normalized, itemId);
     if (!item) return null;
+    return resolveEffectiveItem(normalized, item, userId);
+  }
+
+  // Para a lista, normaliza a escala uma vez, em vez de copiar todo o repertório por música.
+  function effectiveRepertoireItems(event, userId) {
+    const normalized = create(event);
+    return normalized.repertoire.map(item => resolveEffectiveItem(normalized, item, userId));
+  }
+
+  // Ao tocar numa linha, o chamador já resolveu o item. Copia só essa música,
+  // mantendo a mesma janela de avisos que create() usa para a prioridade da banda.
+  function effectiveResolvedItem(event, item, userId) {
+    const normalized = repertoireItem(item, 0);
+    const notifications = normalized.personalEdits[String(userId)] && Array.isArray(event.notifications)
+      ? event.notifications.slice(-50).map(notification) : [];
+    return resolveEffectiveItem({ notifications }, normalized, userId);
+  }
+
+  function resolveEffectiveItem(normalized, item, userId) {
     const stored = item.personalEdits[String(userId)] || null;
     // "Editar na versão da banda" tem que chegar na banda: se o líder alterou a música (resumo,
     // tom ou capo) depois da versão pessoal desta pessoa, vale a versão da banda. Se a pessoa
@@ -276,5 +295,5 @@
     });
   }
 
-  global.eventModel = Object.freeze({ ROLES, create, normalizeCollection, withSharedChange, canAccess, isLeader, canEditShared, requireMember, requireLeader, transferLeadership, effectiveRepertoireItem, applyPersonalEdit, clearPersonalEdit, applySharedEdit, migrateCurrentUser });
+  global.eventModel = Object.freeze({ ROLES, create, normalizeCollection, withSharedChange, canAccess, isLeader, canEditShared, requireMember, requireLeader, transferLeadership, effectiveRepertoireItem, effectiveRepertoireItems, effectiveResolvedItem, applyPersonalEdit, clearPersonalEdit, applySharedEdit, migrateCurrentUser });
 })(window);

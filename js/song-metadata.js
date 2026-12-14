@@ -1,6 +1,7 @@
 // Metadados explícitos da fonte; nunca deduzir cantor a partir do compositor.
 (function(global){
   'use strict';
+  const METADATA_MARKERS=/:|bpm|batidas|ritmo/i;
   // Diagnóstico no celular (09/12/2026): abrir o app normalizava as 229 músicas e esta função rodava
   // ~4 buscas por linha, 3 vezes por linha. Linha sem ":", número nem "ritmo" não pode ser metadado
   // (todas as regras abaixo exigem um deles): resposta imediata, mesmo resultado.
@@ -23,8 +24,9 @@
     // Nenhuma linha com ":", "bpm", "batidas" ou "ritmo": não há metadado a extrair nem linha a tirar
     // (toda regra de classify exige um deles). Mesmo resultado, sem percorrer linha por linha.
     const authoritativeText=String(sheet.bpmEvidenceText??sheet.sourceContent??sheet.content);
-    const sectionText=(sheet.sections||[]).map(section=>[section.nome,...(section.linhas||[]).map(line=>line.letra)].join('\n')).join('\n');
-    if(!/:|bpm|batidas|ritmo/i.test(authoritativeText)&&!/:|bpm|batidas|ritmo/i.test(sheet.content)&&!/:|bpm|batidas|ritmo/i.test(sectionText))return {...input};
+    if(!METADATA_MARKERS.test(authoritativeText)&&!METADATA_MARKERS.test(sheet.content)&&!(sheet.sections||[]).some(section=>
+      METADATA_MARKERS.test(String(section.nome??''))||(section.linhas||[]).some(line=>METADATA_MARKERS.test(String(line.letra??'')))
+    ))return {...input};
     const seen=new Map(),classifyOnce=line=>{const key=String(line??'');if(seen.has(key))return seen.get(key);const value=classify(line);seen.set(key,value);return value;};
     const candidates={artist:new Set(),composer:new Set(),bpm:new Set()};
     const evidence=new Map(),authoritative=sheet.bpmEvidenceText??sheet.sourceContent??sheet.content;
