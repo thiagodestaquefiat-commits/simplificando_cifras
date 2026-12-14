@@ -48,6 +48,6 @@ startPromise.then(result => {
   const html = fs.readFileSync('index.html', 'utf8');
   assert.match(html, /onclick="openTuner\(\)"/);
   assert.match(html, /function closeModal\(\)\{stopTuner\(\)/);
-  assert.match(html, /window\.addEventListener\('pagehide',\(\)=>tunerController\.stop\(\)\)/);
+  assert.match(html, /window\.addEventListener\('pagehide',\(\)=>\{tunerController\.stop\(\)/);
   console.log('tuner.test.js: OK (6 instrumentos, baixo de 4/5/6 cordas, silêncio, cents e ciclo do microfone)');
 }).catch(error => { console.error(error); process.exitCode = 1; });

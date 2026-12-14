@@ -8,7 +8,7 @@ const projectRoot = path.resolve(__dirname, "..");
 const manifest = JSON.parse(fs.readFileSync(path.join(projectRoot, "manifest.webmanifest"), "utf8"));
 const indexHtml = fs.readFileSync(path.join(projectRoot, "index.html"), "utf8");
 const serviceWorker = fs.readFileSync(path.join(projectRoot, "service-worker.js"), "utf8");
-const cachedAssets=JSON.parse(serviceWorker.slice(serviceWorker.indexOf('['),serviceWorker.indexOf('];')+1));
+const cachedAssets=[...serviceWorker.matchAll(/^\s+"(\.\/[^"]+)"[,]?\s*$/gm)].map(match=>match[1]);
 assert.equal(new Set(cachedAssets).size,cachedAssets.length,'O cache offline não pode ter URLs duplicadas');
 const requiredIcons = [
   ["assets/icons/roudy-icon-v4-192.png", "192x192", "any"],
@@ -57,10 +57,18 @@ assert.match(serviceWorker, /js\/demo-library\.js\?v=5/);
 assert.doesNotMatch(serviceWorker, /js\/(?:app-assistant|assistant-[\w-]+)\.js/);
 assert.match(serviceWorker, /js\/song-repository\.js\?v=\d+/);
 assert.match(serviceWorker, /js\/library-sync\.js\?v=\d+/);
-assert.match(serviceWorker, /js\/import-library\.js\?v=3/);
+const backupEntry = fs.readFileSync(path.join(projectRoot, "js", "library-backup-data.js"), "utf8");
+for (const name of ["import-library", "export-library"]) {
+  const asset = backupEntry.match(new RegExp(`js/${name}\\.js\\?v=\\d+`))?.[0];
+  assert.ok(asset && serviceWorker.includes('"./' + asset + '"'), `${name} carrega do cache offline`);
+  assert.doesNotMatch(indexHtml, new RegExp(`<script[^>]+src="js/${name}\\.js`));
+}
 const apiConfigAsset = indexHtml.match(/js\/ai\/api-config\.js\?v=\d+/)?.[0];
 assert.ok(apiConfigAsset, 'configuração da API versionada');
 assert.ok(serviceWorker.includes('./' + apiConfigAsset), 'configuração atual da API incluída no cache');
+const tunerAsset = indexHtml.match(/script\.src='(js\/tuner\.js\?v=\d+)'/)?.[1];
+assert.ok(tunerAsset && serviceWorker.includes('"./' + tunerAsset + '"'), 'afinador sob demanda continua no cache offline');
+assert.doesNotMatch(indexHtml, /<script[^>]+src="js\/tuner\.js/);
 for (const script of ["youtube-api", "youtube-song-linker", "youtube-player", "youtube-player-ui", "youtube-ui"]) {
   const asset=indexHtml.match(new RegExp(`js/${script}\\.js\\?v=\\d+`))?.[0];
   assert.ok(asset,`${script}: recurso versionado`);

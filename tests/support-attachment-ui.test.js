@@ -6,6 +6,11 @@ const server=http.createServer((req,res)=>{const p=new URL(req.url,'http://local
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
   browser=await chromium.launch({headless:true,executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe'});
   const page=await browser.newPage({viewport:{width:390,height:844},serviceWorkers:'block'}),errors=[];
+  let processorRequests=0;
+  await page.route('**/js/support-attachment-processing.js?*',route=>{
+    processorRequests++;
+    return processorRequests===1?route.abort():route.continue();
+  });
   page.on('pageerror',error=>errors.push(error.message));
   await page.route('https://fonts.googleapis.com/**',route=>route.fulfill({contentType:'text/css',body:''}));
   await page.route('**/api/**',route=>route.fulfill({status:200,json:{}}));
@@ -19,6 +24,9 @@ const server=http.createServer((req,res)=>{const p=new URL(req.url,'http://local
   await page.getByRole('button',{name:/Relatar bugs/}).click();
 
   assert.equal(await page.locator('#bug-image').getAttribute('accept'),'image/png,image/jpeg');
+  assert.equal(processorRequests,0,'opening the form does not load the image processor');
+  await page.locator('#bug-image').setInputFiles({name:'first.png',mimeType:'image/png',buffer:Buffer.from('test')});
+  await page.locator('#bug-image-status').filter({hasText:'Você pode enviar somente o texto'}).waitFor();
   await page.locator('#bug-image').setInputFiles({name:'bad.svg',mimeType:'image/svg+xml',buffer:Buffer.from('<svg/>')});
   await page.locator('#bug-image-status').filter({hasText:'não são aceitos'}).waitFor();
   assert.equal(await page.locator('.support-attachment-preview').isVisible(),false);
@@ -81,6 +89,7 @@ const server=http.createServer((req,res)=>{const p=new URL(req.url,'http://local
   await page.locator('#bug-report-status').filter({hasText:'Não foi possível confirmar'}).waitFor();
   assert.doesNotMatch(await page.locator('#bug-report-status').textContent(),/Unexpected|JSON|SyntaxError/);
   assert.equal(await page.locator('#bug-description').isDisabled(),true);
+  assert.equal(processorRequests,2,'a failed download can retry, then the processor is reused');
   assert.deepEqual(errors,[]);
   console.log('support-attachment-ui.test.js: OK');
 }finally{await browser?.close();await new Promise(resolve=>server.close(resolve));}})().catch(error=>{console.error(error);process.exitCode=1;});

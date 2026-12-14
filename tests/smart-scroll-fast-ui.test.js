@@ -2,6 +2,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs');const {chromium
 (async()=>{let browser;try{
   browser=await chromium.launch({headless:true,executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe'});
   const page=await(await browser.newContext({serviceWorkers:'block'})).newPage();
+  await page.addInitScript(()=>Object.defineProperty(navigator,'mediaDevices',{value:{getUserMedia:async()=>({getTracks:()=>[]})}}));
   await page.route('**/api/**',r=>r.fulfill({json:{enabled:false,songs:[],events:[],bands:[]}}));await page.route('https://fonts.googleapis.com/**',r=>r.fulfill({body:'',contentType:'text/css'}));
   await page.route('**/js/tuner.js*',r=>r.fulfill({contentType:'application/javascript',body:fs.readFileSync('js/tuner.js','utf8')+'\nwindow.appTuner={...window.appTuner,create:()=>({start:async callback=>{window.__audioSample=callback;return true;},stop(){},isRunning:()=>false})};'}));
   await page.goto('http://127.0.0.1:4173/?teste-resposta-rapida=1',{waitUntil:'domcontentloaded'});await page.waitForFunction(()=>loginGateAuthReady&&window.smartScroll);

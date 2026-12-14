@@ -1,7 +1,8 @@
 (function(global){
   "use strict";
 
-  const FORMAT="simplificando-cifras-exportacao",MAX_BACKUP_BYTES=25*1024*1024;
+  const FORMAT="simplificando-cifras-exportacao";
+  const {sanitize,maxBackupBytes:MAX_BACKUP_BYTES}=global.libraryBackupData;
   const clone=value=>global.structuredClone?global.structuredClone(value):JSON.parse(JSON.stringify(value));
   function parseStored(value){
     if(Array.isArray(value))return value;
@@ -41,7 +42,7 @@
         if(!rawSong||typeof rawSong!=="object"||Array.isArray(rawSong))throw new Error("Música inválida");
         const id=identity(rawSong);if(!id.clientId&&!id.localId)throw new Error("Identificador ausente");
         const stableRestoreTime=rawSong.updatedAt||rawSong.createdAt||"1970-01-01T00:00:00.000Z";
-        const song=global.songModel.create(global.libraryExporter.sanitize(rawSong),{now:stableRestoreTime});
+        const song=global.songModel.create(sanitize(rawSong),{now:stableRestoreTime});
         const duplicateInBackup=matchingIndexes(seen,song);
         if(duplicateInBackup.length){
           const prior=seen[duplicateInBackup[0]];

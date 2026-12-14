@@ -193,9 +193,8 @@
     return id === undefined || id === null || String(id).trim() === "" ? null : `id:${String(id)}`;
   }
 
-  function mergeLegacyWithOwnerCache(legacyCollection, cachedCollection) {
-    const legacySongs = normalized(legacyCollection);
-    const cachedSongs = normalized(cachedCollection);
+  // A entrada já saiu de filterDeleted, que normaliza antes de aplicar as exclusões.
+  function mergeLegacyWithOwnerCache(legacySongs, cachedSongs) {
     const cachedByIdentity = new Map();
     cachedSongs.forEach((song) => {
       const identity = stableSongIdentity(song);
@@ -216,9 +215,9 @@
     return merged;
   }
 
-  function hasSongsMissingFromCache(legacyCollection, cachedCollection) {
-    const cachedIdentities = new Set(normalized(cachedCollection).map(stableSongIdentity).filter(Boolean));
-    return normalized(legacyCollection).some((song) => {
+  function hasSongsMissingFromCache(legacySongs, cachedSongs) {
+    const cachedIdentities = new Set(cachedSongs.map(stableSongIdentity).filter(Boolean));
+    return legacySongs.some((song) => {
       const identity = stableSongIdentity(song);
       return !identity || !cachedIdentities.has(identity);
     });
@@ -231,17 +230,19 @@
     if (activeOwnerId && activeOwnerId !== nextOwner && activeOwnerId !== legacyCandidateOwnerId) {
       saveOwnerCache(activeOwnerId, currentSongs);
     }
+    if (activeOwnerId !== nextOwner) global.tablature?.clearPresentationCache?.();
     activeOwnerId = nextOwner;
     lastSaved = null;
     const caches = ownerCaches();
     const reservedOwner = String(global.storage.get(LEGACY_OWNER_KEY, "") || "").trim();
-    const stored = global.storage.get(CURRENT_STORAGE_KEY, null);
-    const legacy = global.storage.get(LEGACY_STORAGE_KEY, null);
-    const candidate = filterDeleted(nextOwner, Array.isArray(stored) ? stored : Array.isArray(legacy) ? legacy : []);
-    const seedOnlyCandidate = Boolean(global.storage.get(SEED_ONLY_KEY, false)) && candidate.length > 0 &&
+    const seedOnly = Boolean(global.storage.get(SEED_ONLY_KEY, false));
+    const canCheckLegacy = (!reservedOwner || reservedOwner === nextOwner) && storedLibraryExistedAtBoot;
+    const stored = seedOnly || canCheckLegacy ? global.storage.get(CURRENT_STORAGE_KEY, null) : null;
+    const legacy = (seedOnly || canCheckLegacy) && !Array.isArray(stored) ? global.storage.get(LEGACY_STORAGE_KEY, null) : null;
+    const candidate = Array.isArray(stored) || Array.isArray(legacy) ? filterDeleted(nextOwner, Array.isArray(stored) ? stored : legacy) : [];
+    const seedOnlyCandidate = seedOnly && candidate.length > 0 &&
       global.demoLibrary && candidate.every((song) => global.demoLibrary.isDemoSong(song));
-    const hasPersonalCandidate = candidate.length > 0 && storedLibraryExistedAtBoot;
-    const canUseLegacyCandidate = (!reservedOwner || reservedOwner === nextOwner) && hasPersonalCandidate;
+    const canUseLegacyCandidate = canCheckLegacy && candidate.length > 0;
     if (seedOnlyCandidate && (!Array.isArray(caches[nextOwner]) || caches[nextOwner].every((song) => global.demoLibrary.isDemoSong(song)))) {
       legacyCandidateOwnerId = null;
       return { songs: [], migrationCandidate: false, ownerId: nextOwner, awaitingRemoteOnboarding: true };
@@ -261,7 +262,7 @@
       }
       legacyCandidateOwnerId = null;
       return {
-        songs: normalized(caches[nextOwner]),
+        songs: caches[nextOwner],
         migrationCandidate: false,
         ownerId: nextOwner,
         awaitingRemoteOnboarding: true
@@ -270,7 +271,7 @@
     if (canUseLegacyCandidate) {
       if (!reservedOwner) global.storage.set(LEGACY_OWNER_KEY, nextOwner);
       legacyCandidateOwnerId = nextOwner;
-      return { songs: normalized(candidate), migrationCandidate: true, ownerId: nextOwner };
+      return { songs: candidate, migrationCandidate: true, ownerId: nextOwner };
     }
     legacyCandidateOwnerId = null;
     return { songs: [], migrationCandidate: false, ownerId: nextOwner, awaitingRemoteOnboarding: true };
@@ -290,6 +291,7 @@
     if (activeOwnerId && Array.isArray(currentSongs) && activeOwnerId !== legacyCandidateOwnerId) {
       saveOwnerCache(activeOwnerId, currentSongs);
     }
+    if (activeOwnerId) global.tablature?.clearPresentationCache?.();
     activeOwnerId = null;
     legacyCandidateOwnerId = null;
     lastSaved = null;

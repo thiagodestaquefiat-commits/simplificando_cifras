@@ -127,6 +127,7 @@ def adapt_event(event, item_ids=None, now=None):
     today = now.astimezone(LOCAL_ZONE).date()
     instant = _instant(event)
     people = vocalist_ids(event)
+    # Um evento passado alimenta a memória, mas não é transposto retroativamente.
     memories = refresh_history(people, now)
     if event.event_date and (instant is None or instant.astimezone(LOCAL_ZONE).date() < today):
         return []

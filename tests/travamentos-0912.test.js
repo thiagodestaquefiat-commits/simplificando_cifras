@@ -32,8 +32,9 @@ const read = file => fs.readFileSync(file, 'utf8');
 // 2) Cópia de segurança antes de salvar: mesmo resultado, sem cópia profunda e sem busca quadrática.
 {
   const ctx = { console, crypto: globalThis.crypto, Blob, storage: { data: new Map(), get(k, f) { return this.data.has(k) ? this.data.get(k) : f; }, set(k, v) { this.data.set(k, v); return true; } },
-    libraryExporter: { sanitize: s => JSON.parse(JSON.stringify(s)) }, songModel: { create: s => s } };
+    songModel: { create: s => s } };
   ctx.window = ctx;
+  vm.runInNewContext(read('js/library-backup-data.js'), ctx);
   vm.runInNewContext(read('js/library-recovery.js'), ctx);
   const a = { id: 1, title: 'A', key: 'G', librarySync: { v: 1 }, updatedAt: '1' }, b = { id: 2, title: 'B' };
   assert.ok(ctx.libraryRecovery.beforeSave('u', [a, b], [{ ...a, librarySync: { v: 2 }, updatedAt: '2' }, b]));
@@ -68,7 +69,7 @@ console.log('travamentos-0912.test.js: OK');
   const ctx = { console, crypto: globalThis.crypto, Blob, structuredClone,
     storage: { get(k, f) { return data.has(k) ? JSON.parse(data.get(k)) : f; }, set(k, v) { data.set(k, JSON.stringify(v)); return true; }, remove(k) { data.delete(k); return true; } } };
   ctx.window = ctx;
-  for (const file of ['js/tablature.js', 'js/song-metadata.js', 'js/song-model.js', 'js/demo-library.js', 'js/export-library.js', 'js/library-recovery.js', 'js/song-repository.js']) vm.runInNewContext(read(file), ctx);
+  for (const file of ['js/tablature.js', 'js/song-metadata.js', 'js/song-model.js', 'js/demo-library.js', 'js/library-backup-data.js', 'js/library-recovery.js', 'js/song-repository.js']) vm.runInNewContext(read(file), ctx);
   const repo = ctx.songRepository, model = ctx.songModel;
   let songs = [model.create({ id: 'a', title: 'A', key: 'G' }), model.create({ id: 'b', title: 'B', key: 'C' })];
   assert.ok(repo.save(songs));
@@ -158,7 +159,7 @@ console.log('travamentos-0912.test.js: OK');
   const ctx = { console, crypto: globalThis.crypto, Blob, structuredClone,
     storage: { get(k, f) { return data.has(k) ? JSON.parse(data.get(k)) : f; }, set(k, v) { data.set(k, JSON.stringify(v)); return true; }, remove(k) { data.delete(k); return true; } } };
   ctx.window = ctx;
-  for (const file of ['js/tablature.js', 'js/song-metadata.js', 'js/song-model.js', 'js/demo-library.js', 'js/export-library.js', 'js/library-recovery.js', 'js/song-repository.js']) vm.runInNewContext(read(file), ctx);
+  for (const file of ['js/tablature.js', 'js/song-metadata.js', 'js/song-model.js', 'js/demo-library.js', 'js/library-backup-data.js', 'js/library-recovery.js', 'js/song-repository.js']) vm.runInNewContext(read(file), ctx);
   const repo = ctx.songRepository;
   const account = [{ id: 'a1', title: 'Da conta', blocos: [], librarySync: { clientId: 'c1', serverVersion: 2, contentHash: 'h' } },
     { id: 'a2', title: 'Editada offline', blocos: [], librarySync: { clientId: 'c2', serverVersion: 1, contentHash: 'h' } }];

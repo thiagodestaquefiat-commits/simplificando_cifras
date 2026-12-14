@@ -129,19 +129,22 @@
       previousFrequency = null;
     }
 
-    async function start(onSample) {
+    async function start(onSample, preopenedStream) {
       stop();
       const ownGeneration = generation;
       const devices = options.mediaDevices || global.navigator?.mediaDevices;
       const AudioContextClass = options.AudioContext || global.AudioContext || global.webkitAudioContext;
-      if (!devices?.getUserMedia || !AudioContextClass) throw new Error('microphone_unavailable');
-      const pendingStream = await devices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }, video: false });
+      if ((!preopenedStream && !devices?.getUserMedia) || !AudioContextClass) {
+        preopenedStream?.getTracks().forEach(track => track.stop());
+        throw new Error('microphone_unavailable');
+      }
+      const pendingStream = preopenedStream || await devices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }, video: false });
       if (ownGeneration !== generation) { pendingStream.getTracks().forEach(track => track.stop()); return false; }
       try {
         stream = pendingStream;
         audioContext = new AudioContextClass();
         await audioContext.resume();
-        if (ownGeneration !== generation) { stop(); return false; }
+        if (ownGeneration !== generation) return false;
         source = audioContext.createMediaStreamSource(stream);
         analyser = audioContext.createAnalyser();
         analyser.fftSize = options.fftSize === 4096 ? 4096 : 8192;
@@ -170,7 +173,7 @@
         frameId = global.requestAnimationFrame(tick);
         return true;
       } catch (error) {
-        stop();
+        if (ownGeneration === generation) stop();
         throw error;
       }
     }

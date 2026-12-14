@@ -41,9 +41,10 @@ const server = http.createServer((request, response) => {
   await button.click();await page.waitForFunction(()=>document.querySelector('.roudy-search-save').dataset.state==='saved');
   // 14/12: com o tique azul, os três pontos já aparecem, sem precisar buscar de novo.
   assert.equal(await more.isVisible(),true,'três pontos aparecem junto com o tique azul');
-  await more.click();await page.waitForFunction(()=>document.querySelector('.song-options-sheet')&&getComputedStyle(document.querySelector('.song-options-sheet')).display!=='none');
-  for(const label of ['Adicionar ao repertório','Adicionar à playlist','Compartilhar'])assert.ok(await page.locator('.song-options-sheet').getByText(label).first().isVisible(),label);
-  await page.evaluate(()=>closeSongOptions({restoreFocus:false}));await page.waitForTimeout(400);
+  const sheet=page.locator('.song-options-sheet.is-open');
+  await more.click();await sheet.waitFor();
+  for(const label of ['Adicionar ao repertório','Adicionar à playlist','Compartilhar'])assert.ok(await sheet.getByText(label).first().isVisible(),label);
+  await page.evaluate(()=>closeSongOptions({restoreFocus:false}));await sheet.waitFor({state:'detached'});
   assert.equal(await page.evaluate(()=>window.__opens),0,'adding does not open');assert.equal(await page.evaluate(()=>window.__saves),1);
   await page.locator('.roudy-search-song-open').click();assert.equal(await page.evaluate(()=>window.__opens),1);
   const metrics=await page.locator('#roudy-search').evaluate(root=>({width:root.clientWidth,scroll:root.scrollWidth,touch:[...root.querySelectorAll('.roudy-search-save,.roudy-search-song-open,.roudy-search-clear,.roudy-search-cancel')].filter(e=>e.getBoundingClientRect().height).map(e=>e.getBoundingClientRect().height)}));
@@ -64,6 +65,15 @@ const server = http.createServer((request, response) => {
   assert.equal(await page.evaluate(()=>musicas.length),0);
   assert.equal(await more.isVisible(),false,'ao remover da biblioteca, os três pontos somem');
   assert.equal(await page.evaluate(()=>window.__opens),1,'removing does not open the song');
+  await page.evaluate(()=>{searchLibraryBridge.sync=async()=>{};});
+  await button.click();
+  await page.waitForFunction(()=>document.querySelector('.roudy-search-save')?.dataset.state==='pending');
+  assert.equal(await more.isVisible(),true,'música já salva neste aparelho mantém as opções sem confirmação na nuvem');
+  await more.click();
+  await sheet.getByText('Adicionar à playlist').first().waitFor({state:'visible'});
+  await page.evaluate(()=>closeSongOptions({restoreFocus:false}));
+  await sheet.waitFor({state:'detached'});
+  await page.evaluate(()=>{musicas=[];});
   await page.locator('#roudy-search-clear').click();assert.equal(await input.inputValue(),'');
   await input.fill('Nenhum');
   await page.evaluate(()=>{window.harmonicSummaryClient.catalogVersions=async()=>[];window.harmonicSummaryClient.searchSources=async()=>[];roudySearchMenu.input();});

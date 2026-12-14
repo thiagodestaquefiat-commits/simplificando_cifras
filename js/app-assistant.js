@@ -409,7 +409,7 @@
       invitePerson:(eventId,user,guard)=>global.eventUserInvites.inviteFromVoice(eventId,user,guard),
       sync:()=>librarySync.syncNow(),syncPhase:()=>librarySync.getStatus().phase,
       backupWorkflow:async operation=>{
-        if(operation==='export'){const file=global.exportarBiblioteca({quiet:true});return {ok:Boolean(file),message:'Backup do perfil gerado. Guarde o arquivo em um local seguro.'};}
+        if(operation==='export'){const file=await global.exportarBiblioteca({quiet:true});return {ok:Boolean(file),message:'Backup do perfil gerado. Guarde o arquivo em um local seguro.'};}
         if(operation==='import'){await global.openLibrarySync();return {ok:modalVisible()&&present('button[onclick="selectLibraryBackup()"]'),status:'opened',message:'Backup e dados aberto. Em Opções avançadas, toque em Importar Backup para escolher o arquivo; a recuperação preservará suas músicas atuais.'};}
         const file=await global.downloadSyncDiagnostics();return {ok:Boolean(file?.ok),message:'Diagnóstico para suporte gerado.'};
       },copyPix:()=>global.copyRoudyPixCode()

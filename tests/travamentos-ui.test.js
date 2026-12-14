@@ -4,7 +4,7 @@
 // quanto tempo a tela fica travada (tarefas longas do navegador, acima de 50 ms).
 //
 // Roda com: node scripts/test-ui.js travamentos   (não gasta crédito da Netlify)
-// Variáveis: ROUDY_CPU=4 (lentidão do processador), ROUDY_SONGS=300, BROWSER_EXECUTABLE=caminho do Chrome.
+// Variáveis: ROUDY_CPU=4, ROUDY_SONGS=300, BROWSER_EXECUTABLE e ROUDY_PERF_REPORT (caminho do relatório).
 // Resultado: tabela no terminal + tests/output/travamentos.json para comparar antes/depois.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -142,8 +142,9 @@ async function measure(page, name, action) {
 
     const dom = await page.evaluate(() => ({ nodes: document.getElementsByTagName('*').length, heapMb: performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : null }));
     const report = { cpu: CPU, songs: SONGS, date: new Date().toISOString(), dom, results };
-    fs.mkdirSync(path.join(root, 'tests', 'output'), { recursive: true });
-    fs.writeFileSync(path.join(root, 'tests', 'output', 'travamentos.json'), JSON.stringify(report, null, 2));
+    const reportFile = process.env.ROUDY_PERF_REPORT || path.join(root, 'tests', 'output', 'travamentos.json');
+    fs.mkdirSync(path.dirname(reportFile), { recursive: true });
+    fs.writeFileSync(reportFile, JSON.stringify(report, null, 2));
 
     console.log(`\nTravamentos — celular simulado (CPU ${CPU}x mais lenta), ${SONGS} músicas, 12 escalas`);
     console.log('Caminho'.padEnd(31) + 'Tempo'.padStart(8) + 'Maior travada'.padStart(15) + 'Bloqueio total'.padStart(16) + '  Orçamento');

@@ -80,9 +80,9 @@
       const song=item.kind==='local'?deps.songs().find(value=>String(value.id)===String(item.id)):find(item);
       return Boolean(song&&deps.remove(song));
     }
-    // Música da biblioteca ligada ao resultado (se já foi salva), para o menu de três pontos.
-    function song(item){return find(item)||null;}
-    return Object.freeze({search,add,remove,open,state,suggestions,song});
+    // Música da biblioteca que corresponde a este resultado (para o menu de 3 pontinhos depois de salvar).
+    function songFor(item){return find(item)||null;}
+    return Object.freeze({search,add,remove,open,state,suggestions,songFor});
   }
   global.songSearch=Object.freeze({create,same,unique,normalize});
 })(window);

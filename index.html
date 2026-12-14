@@ -5,7 +5,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="roudy-build" content="2026-12-09-h">
+<meta name="roudy-build" content="2026-12-12-c">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>ROUDY</title>
@@ -33,15 +33,15 @@
 <link rel="stylesheet" href="js/account-tools.css?v=4">
 <link rel="stylesheet" href="js/account-profile.css?v=5">
 <link rel="stylesheet" href="js/event-member-profile.css?v=2">
-  <link rel="stylesheet" href="js/event-detail-refactor.css?v=154">
+  <link rel="stylesheet" href="js/event-detail-refactor.css?v=157">
 <link rel="stylesheet" href="css/qr-stage-light.css?v=3">
 <link rel="stylesheet" href="js/event-chat-song.css?v=8">
-<link rel="stylesheet" href="js/account-contribution.css?v=14">
+<link rel="stylesheet" href="js/account-contribution.css?v=15">
 <link rel="stylesheet" href="js/account-settings-ui.css?v=2">
 <link rel="stylesheet" href="js/song-lyrics-typography.css?v=5">
 
 <link rel="stylesheet" href="css/song-reading.css?v=ambient3">
-<link rel="stylesheet" href="css/topbar-labels.css?v=17">
+<link rel="stylesheet" href="css/topbar-labels.css?v=18">
 <link rel="stylesheet" href="css/light-theme.css?v=1">
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Manrope:wght@600;700;800&display=swap');
@@ -768,6 +768,12 @@ button.song-control-cell{cursor:pointer}.song-control-cell+.song-control-cell{bo
 .song-page-indicator{display:flex;min-height:28px;margin:2px 0 0;align-items:center;justify-content:center;gap:2px;background:#030405}.song-page-indicator[hidden]{display:none}.song-page-dot{position:relative;display:grid;width:28px;height:28px;padding:0;place-items:center;border:0;background:transparent;color:#59616c;cursor:pointer;-webkit-tap-highlight-color:transparent}.song-page-dot::after{width:5px;height:5px;content:"";border-radius:50%;background:currentColor;transition:width .16s,height .16s,color .16s,opacity .16s;opacity:.68}.song-page-dot[aria-current="page"]{color:#e9edf2}.song-page-dot[aria-current="page"]::after{width:7px;height:7px;opacity:1}.song-page-dot:focus-visible{outline:1px solid rgba(233,237,242,.7);outline-offset:-5px;border-radius:50%}.song-page-status{position:absolute!important;width:1px!important;height:1px!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important}
 #detail-content{width:100%;min-width:0;overflow:hidden;flex:0 0 auto}.song-page-track{display:flex;width:100%;min-width:0;max-width:100%;align-items:flex-start;will-change:transform;transform:translate3d(calc(var(--song-page-index,1) * -100%),0,0)}.song-page-track.is-settling{transition:transform 220ms cubic-bezier(.22,.61,.36,1)}.song-page-track.is-dragging{transition:none}.song-page{width:100%;min-width:100%;max-width:100%;padding:0;overflow:hidden;flex:0 0 100%}.song-page[aria-hidden="true"]{visibility:hidden;pointer-events:none}.song-page-track.is-dragging .song-page,.song-page-track.is-settling .song-page{visibility:visible}.song-page-summary .stage-structure-card{border-left-color:var(--detail-accent);background:rgba(255,255,255,.025)}.stage-mode #song-page-indicator{display:none!important}.stage-mode #detail-content{flex:1 0 auto}
 #detail-content{overflow:clip;contain:layout paint}
+/* A página ativa dá a altura da faixa. As vizinhas conservam largura e prévia de deslize,
+   sem impor a altura das suas cifras à página atual. */
+@supports (contain:size){
+  .song-page-track>.song-page[aria-hidden="true"]{contain:size}
+  .song-page-track:is(.is-dragging,.is-settling)>.song-page[aria-hidden="true"]{display:flow-root;overflow:visible}
+}
 @media(min-width:900px){.detail-view:not(.stage-mode)>#song-page-indicator{align-self:stretch}}
 @media(prefers-reduced-motion:reduce){.song-page-track.is-settling,.song-page-dot::after{transition:none}}
 #view-detail:not(.stage-mode) #detail-content .letra-linha{font-size:calc(18px * var(--song-text-scale));line-height:1.48}#view-detail:not(.stage-mode) #detail-content .chord-line{font-size:calc(18px * var(--song-text-scale));line-height:1.42;font-weight:650}#view-detail:not(.stage-mode) #detail-content .full-chord-line{font-size:calc(18px * var(--song-text-scale));line-height:1.48}#view-detail:not(.stage-mode) #detail-content .full-chord-line.is-chord{font-size:calc(18px * var(--song-text-scale));line-height:1.42;font-weight:650}#view-detail:not(.stage-mode) #detail-content .full-chord-line.is-section{font-size:calc(15px * var(--song-text-scale));line-height:1.5}
@@ -1049,7 +1055,7 @@ html.a11y-high-contrast #primary-tabs::before{display:none}
 /* Playlist hero — o asset fornecido pelo produto é a única fonte visual do fundo. */
 #view-main{--playlist-collapse:0;--playlist-header-height:100px;--playlist-header-alpha:0;--playlist-header-blur:0px;--playlist-count-opacity:1;--playlist-backdrop-opacity:1;--playlist-backdrop-y:0px;--playlist-dim-alpha:.08;--playlist-card-bg:rgba(203,211,218,.25);--playlist-card-border:rgba(255,255,255,.42);--playlist-card-text:#fff;--playlist-card-muted:rgba(255,255,255,.66);--playlist-photo-bg:rgba(218,228,232,.9);--playlist-photo-color:#50616a;--playlist-search-bg:rgba(224,228,232,.92);--playlist-search-color:#555c63;position:relative;background:#000}
 .playlist-hero-backdrop{position:absolute;z-index:0;top:0;right:0;left:0;height:270px;overflow:hidden;pointer-events:none;opacity:var(--playlist-backdrop-opacity);mask-image:linear-gradient(to bottom,#000 0%,#000 44%,rgba(0,0,0,.94) 52%,rgba(0,0,0,.62) 66%,rgba(0,0,0,.2) 78%,transparent 88%);-webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 44%,rgba(0,0,0,.94) 52%,rgba(0,0,0,.62) 66%,rgba(0,0,0,.2) 78%,transparent 88%)}
-.playlist-hero-backdrop::before{position:absolute;inset:-18px 0 0;content:"";background:#050608 var(--playlist-cover-image,url("assets/playlist-hero-background.png")) center top/cover no-repeat;transform:translate3d(0,var(--playlist-backdrop-y),0);will-change:transform}.playlist-hero-backdrop.has-custom-cover::before{background-position:var(--playlist-cover-x,50%) var(--playlist-cover-y,38%);filter:saturate(.92) contrast(.92)}
+.playlist-hero-backdrop::before{position:absolute;inset:-18px 0 0;content:"";background:#050608 var(--playlist-cover-image,url("assets/playlist-hero-background.webp")) center top/cover no-repeat;transform:translate3d(0,var(--playlist-backdrop-y),0);will-change:transform}.playlist-hero-backdrop.has-custom-cover::before{background-position:var(--playlist-cover-x,50%) var(--playlist-cover-y,38%);filter:saturate(.92) contrast(.92)}
 .playlist-hero-backdrop::after{position:absolute;inset:0;content:"";background:rgba(0,0,0,var(--playlist-dim-alpha))}
 #view-main>.topbar{position:relative;z-index:12}
 #view-main[data-active-tab="musicas"]>.topbar{position:sticky;z-index:12;top:0;min-height:var(--playlist-header-height);overflow:visible;border-bottom:0;background:transparent;box-shadow:none;isolation:isolate;backdrop-filter:none;-webkit-backdrop-filter:none;transition:none}
@@ -1057,6 +1063,8 @@ html.a11y-high-contrast #primary-tabs::before{display:none}
    Escalas fica presa no alto, como já é na Home. */
 #view-main[data-active-tab="setlists"]>.topbar{position:sticky!important;top:0;z-index:12;background:#030405}
 #view-main[data-active-tab="musicas"]>.topbar::before{position:absolute;z-index:-1;inset:0 -12px -18px;content:"";pointer-events:none;background:rgb(12 12 13 / var(--playlist-header-alpha));backdrop-filter:blur(var(--playlist-header-blur)) saturate(145%);-webkit-backdrop-filter:blur(var(--playlist-header-blur)) saturate(145%);mask-image:linear-gradient(to bottom,#000 0%,#000 68%,transparent 100%);-webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 68%,transparent 100%)}
+/* Na biblioteca, o fundo pode avançar só até a margem disponível, sem alargar a página. */
+#view-main[data-active-tab="musicas"]:has(>#pane-musicas[data-home-view="library"])>.topbar::before{inset-inline:max(-12px,calc((100% - 100vw) / 2))}
 #view-main[data-active-tab="musicas"] .topbar-sub{max-height:18px;opacity:var(--playlist-count-opacity);transform:translateY(calc(var(--playlist-collapse) * -3px));overflow:hidden;will-change:opacity,transform}
 #count-label{display:none!important}
 .playlist-count{color:var(--text-tertiary,#8b93a1);font-weight:500;font-variant-numeric:tabular-nums}
@@ -1176,7 +1184,7 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}html{overscroll
 <link rel="stylesheet" href="css/responsive.css?v=1">
 <link rel="stylesheet" href="css/home-playlists.css?v=62">
 <link rel="stylesheet" href="css/login-gate.css?v=23">
-<link rel="stylesheet" href="css/search-menu.css?v=99">
+<link rel="stylesheet" href="css/search-menu.css?v=100">
 <link rel="stylesheet" href="css/stage-mode-reference.css?v=20">
 <link rel="stylesheet" href="css/song-section-heading.css?v=1">
 <link rel="stylesheet" href="css/study-song-navigation.css?v=10">
@@ -1361,7 +1369,7 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}html{overscroll
         <h2 class="roudy-search-section-title">Explorar no ROUDY</h2>
         <div class="roudy-search-explore">
           <button data-keep-colors class="roudy-search-shortcut roudy-search-shortcut--music" type="button" onclick="roudySearchMenu.shortcut('music')" aria-label="Explorar músicas" aria-describedby="roudy-search-music-meta">
-            <img class="roudy-search-shortcut-graphic" src="assets/search/musicas-editorial-20261202.webp" onerror="this.onerror=null;this.src='assets/search/musicas-editorial-20261202.jpg'" alt=""><span class="editorial-progressive-blur editorial-progressive-blur--soft" aria-hidden="true"><img src="assets/search/musicas-editorial-20261202.webp" onerror="this.onerror=null;this.src='assets/search/musicas-editorial-20261202.jpg'" alt=""></span><span class="editorial-progressive-blur editorial-progressive-blur--deep" aria-hidden="true"><img src="assets/search/musicas-editorial-20261202.webp" onerror="this.onerror=null;this.src='assets/search/musicas-editorial-20261202.jpg'" alt=""></span><span class="roudy-search-shortcut-art"><strong class="roudy-search-shortcut-signature"><span class="roudy-search-shortcut-rd" aria-hidden="true"></span><span>ROUDY</span></strong></span>
+            <img class="roudy-search-shortcut-graphic" src="assets/search/musicas-editorial-20261202.webp" onerror="this.onerror=null;this.src='assets/search/musicas-editorial-20261202.jpg'" alt="" loading="lazy" decoding="async"><span class="editorial-progressive-blur editorial-progressive-blur--soft" aria-hidden="true"><img src="assets/search/musicas-editorial-20261202.webp" onerror="this.onerror=null;this.src='assets/search/musicas-editorial-20261202.jpg'" alt="" loading="lazy" decoding="async"></span><span class="editorial-progressive-blur editorial-progressive-blur--deep" aria-hidden="true"><img src="assets/search/musicas-editorial-20261202.webp" onerror="this.onerror=null;this.src='assets/search/musicas-editorial-20261202.jpg'" alt="" loading="lazy" decoding="async"></span><span class="roudy-search-shortcut-art"><strong class="roudy-search-shortcut-signature"><span class="roudy-search-shortcut-rd" aria-hidden="true"></span><span>ROUDY</span></strong></span>
             <span class="roudy-search-shortcut-copy">
               <small><svg viewBox="26 27 42 64" aria-hidden="true"><path style="fill:currentColor;stroke:none" d="M 47 34 L 61 31 C 62.5 30.7 63.5 31.4 63.5 33 L 63.5 43 C 63.5 44.5 62.5 45 61 45.4 L 49 48 C 47.7 48.3 47.5 49 47.5 50.5 L 47.5 74 C 47.5 82 42.2 86.2 36.5 86.2 C 31.3 86.2 28.8 82.4 29.9 77.3 C 31 72.6 36.3 70.5 42.3 68.5 C 43.5 68.1 44 67.2 44 65.6 L 44 38 C 44 35.5 44.9 34.5 47 34 Z"/></svg><span>Músicas</span><span class="roudy-editorial-count" id="roudy-search-music-meta">Carregando…</span></small>
               <span class="roudy-search-shortcut-hint">Explore e pratique suas músicas</span>
@@ -1369,7 +1377,7 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}html{overscroll
             </span>
           </button>
           <button data-keep-colors class="roudy-search-shortcut roudy-search-shortcut--playlists" type="button" onclick="roudySearchMenu.shortcut('playlist')" aria-label="Abrir playlists" aria-describedby="roudy-search-playlists-meta">
-            <img class="roudy-search-shortcut-graphic" src="assets/search/playlists-editorial-20261202.webp" onerror="this.onerror=null;this.src='assets/search/playlists-editorial-20261202.jpg'" alt=""><span class="editorial-progressive-blur editorial-progressive-blur--soft" aria-hidden="true"><img src="assets/search/playlists-editorial-20261202.webp" onerror="this.onerror=null;this.src='assets/search/playlists-editorial-20261202.jpg'" alt=""></span><span class="editorial-progressive-blur editorial-progressive-blur--deep" aria-hidden="true"><img src="assets/search/playlists-editorial-20261202.webp" onerror="this.onerror=null;this.src='assets/search/playlists-editorial-20261202.jpg'" alt=""></span><span class="roudy-search-shortcut-art"><strong class="roudy-search-shortcut-signature"><span class="roudy-search-shortcut-rd" aria-hidden="true"></span><span>ROUDY</span></strong></span>
+            <img class="roudy-search-shortcut-graphic" src="assets/search/playlists-editorial-20261202.webp" onerror="this.onerror=null;this.src='assets/search/playlists-editorial-20261202.jpg'" alt="" loading="lazy" decoding="async"><span class="editorial-progressive-blur editorial-progressive-blur--soft" aria-hidden="true"><img src="assets/search/playlists-editorial-20261202.webp" onerror="this.onerror=null;this.src='assets/search/playlists-editorial-20261202.jpg'" alt="" loading="lazy" decoding="async"></span><span class="editorial-progressive-blur editorial-progressive-blur--deep" aria-hidden="true"><img src="assets/search/playlists-editorial-20261202.webp" onerror="this.onerror=null;this.src='assets/search/playlists-editorial-20261202.jpg'" alt="" loading="lazy" decoding="async"></span><span class="roudy-search-shortcut-art"><strong class="roudy-search-shortcut-signature"><span class="roudy-search-shortcut-rd" aria-hidden="true"></span><span>ROUDY</span></strong></span>
             <span class="roudy-search-shortcut-copy">
               <small><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6h10M2 10h10M2 14h7"/><path style="fill:currentColor;stroke:none" d="M16 4.5 23 3v6l-5 1.1v7.4c0 2.3-1.5 3.8-3.5 3.8-1.6 0-2.6-1-2.3-2.5.3-1.4 1.9-2.2 3.8-2.7Z"/></svg><span>Playlists</span><span class="roudy-editorial-count" id="roudy-search-playlists-meta">Carregando…</span></small>
               <span class="roudy-search-shortcut-hint">Organize suas músicas</span>
@@ -1377,7 +1385,7 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}html{overscroll
             </span>
           </button>
           <button data-keep-colors class="roudy-search-shortcut roudy-search-shortcut--medley" type="button" onclick="roudySearchMenu.shortcut('medley')" aria-label="Abrir Medley" aria-describedby="roudy-search-medley-meta">
-            <img class="roudy-search-shortcut-graphic" src="assets/search/medley-editorial-20261202.webp" onerror="this.onerror=null;this.src='assets/search/medley-editorial-20261202.jpg'" alt=""><span class="editorial-progressive-blur editorial-progressive-blur--soft" aria-hidden="true"><img src="assets/search/medley-editorial-20261202.webp" onerror="this.onerror=null;this.src='assets/search/medley-editorial-20261202.jpg'" alt=""></span><span class="editorial-progressive-blur editorial-progressive-blur--deep" aria-hidden="true"><img src="assets/search/medley-editorial-20261202.webp" onerror="this.onerror=null;this.src='assets/search/medley-editorial-20261202.jpg'" alt=""></span><span class="roudy-search-shortcut-art"><strong class="roudy-search-shortcut-signature"><span class="roudy-search-shortcut-rd" aria-hidden="true"></span><span>ROUDY</span></strong></span>
+            <img class="roudy-search-shortcut-graphic" src="assets/search/medley-editorial-20261202.webp" onerror="this.onerror=null;this.src='assets/search/medley-editorial-20261202.jpg'" alt="" loading="lazy" decoding="async"><span class="editorial-progressive-blur editorial-progressive-blur--soft" aria-hidden="true"><img src="assets/search/medley-editorial-20261202.webp" onerror="this.onerror=null;this.src='assets/search/medley-editorial-20261202.jpg'" alt="" loading="lazy" decoding="async"></span><span class="editorial-progressive-blur editorial-progressive-blur--deep" aria-hidden="true"><img src="assets/search/medley-editorial-20261202.webp" onerror="this.onerror=null;this.src='assets/search/medley-editorial-20261202.jpg'" alt="" loading="lazy" decoding="async"></span><span class="roudy-search-shortcut-art"><strong class="roudy-search-shortcut-signature"><span class="roudy-search-shortcut-rd" aria-hidden="true"></span><span>ROUDY</span></strong></span>
             <span class="roudy-search-shortcut-copy">
               <small><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/><path d="M6.5 12a5.5 5.5 0 0 1 5.5-5.5M17.5 12a5.5 5.5 0 0 1-5.5 5.5"/></svg><span>Medleys</span><span class="roudy-editorial-count" id="roudy-search-medley-meta">Carregando…</span></small>
               <span id="roudy-search-medley-hint" class="roudy-search-shortcut-hint">Explore seus medleys</span>
@@ -1385,7 +1393,7 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}html{overscroll
             </span>
           </button>
           <button data-keep-colors class="roudy-search-shortcut roudy-search-shortcut--events" type="button" onclick="roudySearchMenu.shortcut('events')" aria-label="Abrir escalas" aria-describedby="roudy-search-events-meta">
-            <img class="roudy-search-shortcut-graphic" src="assets/search/eventos-editorial-20261202.webp" onerror="this.onerror=null;this.src='assets/search/eventos-editorial-20261202.jpg'" alt=""><span class="editorial-progressive-blur editorial-progressive-blur--soft" aria-hidden="true"><img src="assets/search/eventos-editorial-20261202.webp" onerror="this.onerror=null;this.src='assets/search/eventos-editorial-20261202.jpg'" alt=""></span><span class="editorial-progressive-blur editorial-progressive-blur--deep" aria-hidden="true"><img src="assets/search/eventos-editorial-20261202.webp" onerror="this.onerror=null;this.src='assets/search/eventos-editorial-20261202.jpg'" alt=""></span><span class="roudy-search-shortcut-art"><strong class="roudy-search-shortcut-signature"><span class="roudy-search-shortcut-rd" aria-hidden="true"></span><span>ROUDY</span></strong></span>
+            <img class="roudy-search-shortcut-graphic" src="assets/search/eventos-editorial-20261202.webp" onerror="this.onerror=null;this.src='assets/search/eventos-editorial-20261202.jpg'" alt="" loading="lazy" decoding="async"><span class="editorial-progressive-blur editorial-progressive-blur--soft" aria-hidden="true"><img src="assets/search/eventos-editorial-20261202.webp" onerror="this.onerror=null;this.src='assets/search/eventos-editorial-20261202.jpg'" alt="" loading="lazy" decoding="async"></span><span class="editorial-progressive-blur editorial-progressive-blur--deep" aria-hidden="true"><img src="assets/search/eventos-editorial-20261202.webp" onerror="this.onerror=null;this.src='assets/search/eventos-editorial-20261202.jpg'" alt="" loading="lazy" decoding="async"></span><span class="roudy-search-shortcut-art"><strong class="roudy-search-shortcut-signature"><span class="roudy-search-shortcut-rd" aria-hidden="true"></span><span>ROUDY</span></strong></span>
             <span class="roudy-search-shortcut-copy">
               <small><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v15H3z M3 10h18 M7 3v5 M17 3v5 M8 14h1m6 0h1m-8 3h1m6 0h1"/></svg><span>Escalas</span><span class="roudy-editorial-count" id="roudy-search-events-meta">Carregando…</span></small>
               <span class="roudy-search-shortcut-hint">Gerencie repertórios, ensaios e escalas</span>
@@ -1565,36 +1573,45 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}html{overscroll
   </section>
 </div>
 
-<script src="js/freeze-recorder.js?v=6"></script>
+<script>
+// The opt-in recorder must run before startup requests, not after the Home opens.
+(function(){
+  const mode=new URLSearchParams(location.search).get("diagnostico");
+  let enabled=mode==="1";
+  try{
+    if(mode==="0"){localStorage.removeItem("roudy_diagnostico");localStorage.removeItem("roudy_diagnostico_log");}
+    else if(!enabled)enabled=localStorage.getItem("roudy_diagnostico")==="1";
+  }catch(_){}
+  if(enabled)document.write('<script src="js/freeze-recorder.js?v=6"><'+'/script>');
+})();
+</script>
 <script src="js/storage.js?v=7"></script>
-<script src="js/tablature.js?v=3"></script>
-<script src="js/song-metadata.js?v=3"></script>
+<script src="js/tablature.js?v=4"></script>
+<script src="js/song-metadata.js?v=4"></script>
 <script src="js/song-model.js?v=9"></script>
 <script src="js/song-artwork.js?v=2"></script>
 <script src="js/list-loading.js?v=10"></script>
 <script src="js/progressive-list.js?v=1"></script>
-<script src="js/sheet-music.js?v=2"></script>
+<script src="js/sheet-music-entry.js?v=1"></script>
 <script src="js/demo-library.js?v=5"></script>
 <script src="js/medley-repository.js?v=2"></script>
-<script src="js/song-repository.js?v=22"></script>
+<script src="js/song-repository.js?v=23"></script>
 <script src="js/library-sync-policy.js?v=1"></script>
 <script src="js/library-sync.js?v=31"></script>
-<script src="js/event-model.js?v=12"></script>
+<script src="js/event-model.js?v=14"></script>
 <script src="js/study-evidence.js?v=2"></script>
 <script src="js/context-intelligence.js?v=7"></script>
 <script src="js/event-repository.js?v=11"></script>
 <script src="js/closing-suggestions.js?v=6"></script>
-<script src="js/event-chat-audio.js?v=7"></script>
-<script src="js/event-chat.js?v=11"></script>
-<script src="js/support-attachment.js?v=2"></script>
+<script src="js/event-chat.js?v=12"></script>
+<script src="js/support-attachment.js?v=3"></script>
 <script src="js/youtube-api.js?v=8"></script>
 <script src="js/youtube-song-linker.js?v=2"></script>
 <script src="js/youtube-player.js?v=10"></script>
-<script src="js/youtube-player-ui.js?v=27"></script>
+<script src="js/youtube-player-ui.js?v=28"></script>
 <script src="js/youtube-ui.js?v=3"></script>
-<script src="js/export-library.js?v=4"></script>
-<script src="js/library-recovery.js?v=4"></script>
-<script src="js/import-library.js?v=3"></script>
+<script src="js/library-backup-data.js?v=1"></script>
+<script src="js/library-recovery.js?v=5"></script>
 <script src="js/chord-library.js?v=2"></script>
 <script src="js/instruments/instrument-definitions.js"></script>
 <script src="js/instruments/multi-instrument-chord-library.js?v=2"></script>
@@ -1612,24 +1629,23 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}html{overscroll
 <script src="js/editor/song-editor-renderer.js"></script>
 <script src="js/editor/song-editor.js"></script>
 <script src="js/ai/api-config.js?v=10"></script>
-<script src="js/song-reports.js?v=1"></script>
+<script src="js/location-autocomplete.js?v=1"></script>
 <script src="js/app-auth.js?v=24"></script>
 <script src="js/profile-cover.js?v=3"></script>
 <script src="js/ui-i18n.js?v=17"></script>
-<script src="js/tuner.js?v=5"></script>
 <script src="js/chord-audio.js?v=2"></script>
 <script src="js/chord-preview.js?v=2"></script>
 <script src="js/smart-scroll.js?v=9"></script>
 <script src="js/scroll-diagnostics.js?v=1"></script>
 <script src="js/sync-realtime.js?v=2"></script>
-<script src="js/event-collaboration-client.js?v=26"></script>
+<script src="js/event-collaboration-client.js?v=27"></script>
 <script src="js/push-notifications.js?v=1"></script>
 <script src="js/event-share.js?v=7"></script>
 <script src="js/preparation-receipts.js?v=2"></script>
 <script src="js/contextual-copy.js?v=10"></script>
 <script src="js/context-card-presentation.js?v=1"></script>
 <script src="js/context-card-reveal.js?v=1"></script>
-<script src="js/song-title-marquee.js?v=1"></script>
+<script src="js/song-title-marquee.js?v=2"></script>
 <script src="js/context-delivery.js?v=2"></script>
 <script src="js/context-acknowledgements.js?v=3"></script>
 <script src="js/context-history.js?v=3"></script>
@@ -1637,16 +1653,16 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}html{overscroll
 <script src="js/ai/harmonic-summary-client.js?v=21"></script>
 <script src="js/summary-organizer.js?v=6"></script>
 <script src="js/ai/ai-harmonic-summary.js?v=21"></script>
-<script src="js/ai/camera-capture.js?v=6"></script>
+<script src="js/ai/camera-entry.js?v=1"></script>
  <script src="js/event-user-invites.js?v=16"></script>
 <script>
 // Biblioteca de QR Code do PIX (Contribua) carrega sob demanda. O leitor de QR foi removido (18/11).
-window.roudyLoadScript=(function(){const pending={};return function(src){if(!pending[src])pending[src]=new Promise((resolve,reject)=>{const tag=document.createElement("script");tag.src=src;tag.onload=resolve;tag.onerror=()=>{delete pending[src];reject(new Error("Não foi possível carregar o leitor de QR Code."));};document.head.appendChild(tag);});return pending[src];};})();
-window.roudyQrLibs={code:()=>window.QRCode?Promise.resolve():window.roudyLoadScript("js/vendor/qrcode.min.js?v=1")};
+window.roudyLoadScript=(function(){const pending=new Map();return function(src,errorMessage="Não foi possível carregar este recurso."){if(!pending.has(src))pending.set(src,new Promise((resolve,reject)=>{const tag=document.createElement("script");tag.src=src;tag.onload=resolve;tag.onerror=()=>{tag.remove();pending.delete(src);reject(new Error(errorMessage));};document.head.appendChild(tag); }));return pending.get(src);};})();
+window.roudyQrLibs={code:()=>window.QRCode?Promise.resolve():window.roudyLoadScript("js/vendor/qrcode.min.js?v=1","Não foi possível carregar o leitor de QR Code.")};
 </script>
  <script src="js/notification-center.js?v=10"></script>
 <script src="js/user-playlists.js?v=12"></script>
-<script src="js/song-share.js?v=3"></script>
+<script src="js/song-share.js?v=5"></script>
  <script src="js/home-playlists.js?v=61"></script>
 <script src="js/playlist-collaboration.js?v=7"></script>
 <script src="js/personal-playlist-sync.js?v=8"></script>
@@ -1684,12 +1700,8 @@ function shiftToken(tok,s){
 }
 function shiftText(text,s){
   if(!s&&!/[DG]b/.test(String(text||''))) return text;
-  return text.split('\n').map(line=>
-    line.replace(/[A-G][#b]?[a-z0-9#()\/]*/g,tok=>{
-      for(const cn of ALL_CHORDS){if(tok.startsWith(cn)) return shiftToken(tok,s);}
-      return tok;
-    })
-  ).join('\n');
+  // O token já resolve a raiz; a expressão não atravessa quebras de linha.
+  return text.replace(/[A-G][#b]?[a-z0-9#()\/]*/g,tok=>shiftToken(tok,s));
 }
 
 // ── SAVE / LOAD ───────────────────────────────────────────────────────
@@ -1697,25 +1709,41 @@ function shiftText(text,s){
 // MANUTENÇÃO: Atualize o estado em memória só depois da persistência local; não anuncie sucesso se faltar espaço.
 const localCommits=new Map();
 async function commitLocalCollection(kind,next,{quiet=false,sync=true}={}){
-  const owner=appCurrentUser.id,key=JSON.stringify([kind,owner]),songs=kind==='songs';
+  const owner=appCurrentUser.id,
+    key=JSON.stringify([kind,owner]),
+    songs=kind==='songs';
   // Impede que dois cliques gravem snapshots diferentes da mesma coleção durante a transação.
   if(localCommits.has(key))return false;
   const errorMessage=songs?'Não foi possível salvar a biblioteca neste dispositivo.':'Não foi possível guardar a escala neste dispositivo.';
   const confirm=(async()=>{
     try{
       const result=(songs?songRepository:eventRepository).save(next,{confirmed:true});
-      if(!(typeof result==='boolean'?result:await result)){if(!quiet)showToast('⚠️ '+errorMessage);return false;}
+      if(!(typeof result==='boolean'?result:await result)){
+        if(!quiet)showToast('⚠️ '+errorMessage);
+        return false;
+      }
+      // Uma gravação da conta anterior não deve trocar a coleção exibida após o login.
       if(owner!==appCurrentUser.id)return false;
-      if(songs){musicas=next;if(sync)librarySync.schedule();}
-      else{
+      if(songs){
+        musicas=next;
+        if(sync)librarySync.schedule();
+      }else{
         setlists=next;
         if(sync&&next.some(event=>pendingSharedEvent(event,owner)))scheduleEventUpload();
       }
       return true;
-    }catch(error){console.warn(errorMessage,error);if(!quiet)showToast('⚠️ '+errorMessage);return false;}
+    }catch(error){
+      console.warn(errorMessage,error);
+      if(!quiet)showToast('⚠️ '+errorMessage);
+      return false;
+    }
   })();
   localCommits.set(key,confirm);
-  try{return await confirm;}finally{if(localCommits.get(key)===confirm)localCommits.delete(key);}
+  try{
+    return await confirm;
+  }finally{
+    if(localCommits.get(key)===confirm)localCommits.delete(key);
+  }
 }
 function commitSongs(next,options){return commitLocalCollection('songs',next,options);}
 function commitEvents(next,options){return commitLocalCollection('events',next,options);}
@@ -1730,6 +1758,7 @@ function showToast(msg){
 }
 // ── STATE ─────────────────────────────────────────────────────────────
 let currentDetailId=null, currentDetailSongOverride=null, currentSemitones=0, currentTab='musicas', editingId=null, currentSdId=null, simpleReviewDraft=null, eventSongEditDraft=null, currentSongView='summary', currentSongPage=0, tablatureFontSize=13;
+let eventChatOpenTurn=0,eventChatAudioReady=false;
 let detailEditBaseline=null,detailEditOwner=null,detailStageFont=28;
 let detailEventContext=null;
 const studyMetronome=window.studyMetronome.create(document.getElementById('study-metronome'),storage,showToast,{shouldPersist:()=>!detailEditBaseline,onChange:()=>updateDetailSaveButton()});
@@ -1816,7 +1845,7 @@ function songTextScaleStorageKey(){return `sc_song_text_scale_v1:${appCurrentUse
 function normalizeSongTextScale(value){return Math.max(SONG_TEXT_SCALE_MIN,Math.min(SONG_TEXT_SCALE_MAX,Math.round((Number(value)||1)*100)/100))}
 function loadSongTextScale(){songTextScale=normalizeSongTextScale(storage.get(songTextScaleStorageKey(),1));applySongTextScale(songTextScale,{persist:false,announce:false})}
 function applySongTextScale(value,{persist=true,announce=true,anchor=null}={}){
-  const view=document.getElementById('view-detail'),content=document.getElementById('detail-content'),oldHeight=content.scrollHeight,oldScroll=view.scrollTop;
+  const view=document.getElementById('view-detail'),content=document.getElementById('detail-content'),oldHeight=anchor?content.scrollHeight:0,oldScroll=anchor?view.scrollTop:0;
   songTextScale=normalizeSongTextScale(value);view.style.setProperty('--song-text-scale',songTextScale);
   syncSongPageHeight();
   if(anchor&&oldHeight>0){const nextHeight=content.scrollHeight,ratio=nextHeight/oldHeight;view.scrollTop=Math.max(0,(oldScroll+anchor.offset)*ratio-anchor.offset)}
@@ -2587,8 +2616,8 @@ function renderLyricsReadingRows(content){
 }
 
 function stageSentenceCase(value){
-  const text=String(value||''),letters=text.match(/\p{L}/gu)||[];
-  if(!letters.length||text!==text.toLocaleUpperCase('pt-BR')||text===text.toLocaleLowerCase('pt-BR'))return text;
+  const text=String(value||'');
+  if(!/\p{L}/u.test(text)||text!==text.toLocaleUpperCase('pt-BR')||text===text.toLocaleLowerCase('pt-BR'))return text;
   const lowered=text.toLocaleLowerCase('pt-BR');
   return lowered.replace(/\p{L}/u,letter=>letter.toLocaleUpperCase('pt-BR'));
 }
@@ -2596,7 +2625,8 @@ function stageSentenceCase(value){
 function normalizeStageLyricCase(root){
   if(!stageMode||!root)return;
   root.querySelectorAll('.letra-linha,.full-chord-line:not(.is-chord)').forEach(line=>{
-    line.textContent=stageSentenceCase(line.textContent);
+    const text=line.textContent,normalized=stageSentenceCase(text);
+    if(normalized!==text||line.childElementCount)line.textContent=normalized;
   });
 }
 
@@ -2952,7 +2982,7 @@ function saveInlineCombinedSectionEdit(songId,index,button){
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible')cancel(false)});
   document.addEventListener('songpinchstart',()=>{activePointers.clear();cancel(false)});
   document.addEventListener('songpinchend',()=>{activePointers.clear();cancel(false)});
-  window.addEventListener('resize',()=>requestAnimationFrame(syncSongPageHeight),{passive:true});
+  window.addEventListener('resize',scheduleSongPageHeightFallback,{passive:true});
 })();
 
 function renderSmartChordTokens(chordLine){
@@ -3084,7 +3114,7 @@ function renderSheetMusicPage(sheet){
 }
 function paintSheetMusic(sheet){
   const paper=document.getElementById('sheet-music-paper');if(!paper||!window.sheetMusic)return;
-  sheetMusic.render(paper,sheet,{semitones:currentSemitones,zoom:sheetMusicZoom,onRendered:()=>requestAnimationFrame(syncSongPageHeight)});
+  sheetMusic.render(paper,sheet,{semitones:currentSemitones,zoom:sheetMusicZoom,onRendered:scheduleSongPageHeightFallback});
 }
 function adjustSheetMusicZoom(delta){
   sheetMusicZoom=Math.max(.6,Math.min(1.8,Math.round((sheetMusicZoom+(delta<0?-.1:.1))*10)/10));
@@ -3192,12 +3222,19 @@ function warmNeighborSongPages(){
   };
   schedule();
 }
-const songPageResizeObserver=new ResizeObserver(()=>syncSongPageHeight());
-let observedSongPage=null;
+// A altura nativa evita medir a cifra ao abrir; observe a página só no modo de compatibilidade.
+const nativeSongPageHeight=window.CSS?.supports?.('contain','size')===true;
+const songPageResizeObserver=!nativeSongPageHeight&&typeof ResizeObserver==='function'?new ResizeObserver(()=>syncSongPageHeight()):null;
+let observedSongPage=null,songPageHeightFrame=0;
+function scheduleSongPageHeightFallback(){
+  if(nativeSongPageHeight||songPageHeightFrame)return;
+  songPageHeightFrame=requestAnimationFrame(()=>{songPageHeightFrame=0;syncSongPageHeight();});
+}
 function syncSongPageHeight(){
+  if(nativeSongPageHeight)return;
   const track=document.querySelector('#detail-content .song-page-track'),page=currentSongPageElement();
   if(track&&page){
-    if(observedSongPage!==page){songPageResizeObserver.disconnect();songPageResizeObserver.observe(page);observedSongPage=page;}
+    if(observedSongPage!==page){songPageResizeObserver?.disconnect();songPageResizeObserver?.observe(page);observedSongPage=page;}
     const height=`${page.scrollHeight}px`;if(track.style.height!==height)track.style.height=height;
   }
 }
@@ -3267,7 +3304,7 @@ function renderStageStructure(summary,totalShift){
   }).join('')}</section>`;
 }
 
-function renderDetail(preparedSong=null,preparedSummary=null){
+function renderDetail(preparedSong=null,preparedSummary=null,options={}){
   const source=currentDetailSongOverride||musicas.find(x=>x.id===currentDetailId);if(!source)return;
   const m=preparedSong||tablature.prepareSong(source),visibleTablature=tablature.compatible(m.tablature,currentInstrument);
   const sheet=currentSheetMusic(source);
@@ -3306,7 +3343,7 @@ function renderDetail(preparedSong=null,preparedSummary=null){
   // "Completar cifra": só para músicas sem Letra + Cifras (provisório, até o acervo estar completo).
   const renderCombined=()=>{
     if(!hasFull)return `<div class="complete-sheet-notice"><p>Esta música só tem o resumo harmônico.</p><button class="btn btn-primary" id="complete-sheet-button" type="button" onclick="completeSongSheet(${attrJs(m.id)})"><span aria-hidden="true">📄</span> Completar cifra</button></div>`+renderSummary();
-    const sheetKeyShift=!stageMode&&detectSheetShiftToSummary(m.fullChordSheet.content,m);
+    const sheetKeyShift=!stageMode&&detectSheetShiftToSummary(m.fullChordSheet.content,m,summary);
     const notice=sheetKeyShift?`<div class="complete-sheet-notice"><p>A Letra + Cifras está em outro tom que o resumo harmônico.</p><button class="btn btn-primary" type="button" onclick="fixSheetKey(${attrJs(m.id)})">Ajustar cifra para o tom ${eventEsc(m.key||summary.currentKey||'')}</button></div>`:'';
     return notice+renderFullChordSheet(m.fullChordSheet,totalShift,m.id,m.view==='chords'?'chords':'combined');
   };
@@ -3315,7 +3352,14 @@ function renderDetail(preparedSong=null,preparedSummary=null){
     :SONG_EXTRA_VIEWS[index-3]==='sheet'?renderSheetMusicPage(sheet):renderTablature(visibleTablature);
   const detailContent=document.getElementById('detail-content');
   cancelSongPageWarmup();songPageWork=null;
+  if(options.resetScroll){
+    // Reinicie entre as duas cifras, no mesmo quadro, sem forçar layout de nenhuma delas.
+    detailContent.replaceChildren();
+    document.getElementById('view-detail').scrollTop=0;
+  }
   const ownStage=stageUsesOwnContent();
+  // Release the old score before queuing a new MusicXML render with the deferred reader.
+  if(sheet?.format!=='pdf')sheetMusic.releasePdf();
   if(ownStage){
     detailContent.innerHTML=stageMode&&activeStagePreferences?.contentMode==='structure'?renderStageStructure(summary,totalShift)
       :currentSongView==='tablature'&&visibleTablature?renderTablature(visibleTablature):currentSongView==='sheet'?renderSheetMusicPage(sheet):currentSongPage===2?renderLyrics():currentSongView==='full'?renderCombined():`<div class="stage-harmonic-summary">${renderSummary()}</div>`;
@@ -3328,10 +3372,10 @@ function renderDetail(preparedSong=null,preparedSummary=null){
     showSongPageScore(mountSongPage(currentSongPage));
     warmNeighborSongPages();
   }
-  if(sheet?.format!=='pdf'||!detailContent.querySelector('#sheet-music-paper'))sheetMusic.releasePdf();
+  if(sheet?.format==='pdf'&&!detailContent.querySelector('#sheet-music-paper'))sheetMusic.releasePdf();
   detailContent.insertAdjacentHTML('beforeend','<button id="detail-save-changes" class="btn btn-primary" style="width:100%;margin-top:12px" hidden onclick="saveDetailChanges()">Salvar alterações</button>');updateDetailSaveButton();
   updateSongPageIndicator({announce:false});
-  if(!stageUsesOwnContent())requestAnimationFrame(syncSongPageHeight);
+  if(!ownStage)scheduleSongPageHeightFallback();
   if(smartScrollController.isActive())smartScrollController.sync();
   updateSongControls(summary);
   updateDetailSaveButton();
@@ -3436,12 +3480,12 @@ function openDetail(id,options={}){
   if(lbl) lbl.innerHTML=instrumentIconMarkup(INSTRUMENTS.find(item=>item.id===instrumentInfo.id)||INSTRUMENTS[0])+'<span>'+eventEsc(instrumentInfo.shortName)+'</span>';
   const capoSelector=document.getElementById('capo-selector-group');
   if(capoSelector) capoSelector.style.display='grid';
-  renderDetail(preparedSong,summary);
+  renderDetail(preparedSong,summary,{resetScroll:options.resetScroll});
   renderChordStrip(preparedSong,summary);
   updatePlaylistNavigation();
   document.getElementById('event-chat-fab').hidden=true;
   vd.style.display='flex'; vd.style.zIndex='20';
-  if(stageMode)youtubePlayerUI.hide();else youtubePlayerUI.showSong(m);
+  if(stageMode)youtubePlayerUI.hide();else{youtubePlayerUI.showSong(m,{autoplay:youtubeContinuePlayback});}youtubeContinuePlayback=false;
   toggleSongControls(false);closeSongQuickPicker();setSongScrolling(false);renderSongReviewControl();if(!maybeShowSongScaleHint())maybeShowChordAudioHint();
   window.studyPreparation?.beginCurrent();
   if(stageMode)warmNextStageSong();
@@ -3451,7 +3495,7 @@ function openDetail(id,options={}){
 function openDetailFromPlaylist(playlistId,index,options={}){
   const playlist=setlists.find(item=>String(item.id)===String(playlistId));
   if(!playlist) return;
-  const availableItems=options.items||playlist.repertoire.filter(item=>eventSongSource(playlist,item));
+  const availableItems=options.items||playlist.repertoire.filter(item=>item.shared?.songData||eventSongSource(playlist,item));
   const orderedIds=availableItems.map(item=>item.songId),item=availableItems[index];
   const songId=item&&item.songId;
   if(songId===undefined) return;
@@ -3484,12 +3528,12 @@ async function confirmCurrentSongPreparation(){
 }
 function openDetailFromEventItem(eventId,itemId,options={}){
   const event=findEvent(eventId);if(!event)return;
-  const availableItems=event.repertoire.filter(item=>Boolean(eventSongSource(event,item))),index=availableItems.findIndex(item=>String(item.id)===String(itemId));
+  const availableItems=event.repertoire.filter(item=>item.shared?.songData||eventSongSource(event,item)),index=availableItems.findIndex(item=>String(item.id)===String(itemId));
   if(index<0){showToast('Esta música não está disponível neste dispositivo.');return;}
   return openDetailFromPlaylist(event.id,index,{...options,items:availableItems});
 }
 function openStageFromEvent(eventId){
-  const event=findEvent(eventId),hasSongs=event&&event.repertoire.some(item=>eventSongSource(event,item));
+  const event=findEvent(eventId),hasSongs=event&&event.repertoire.some(item=>item.shared?.songData||eventSongSource(event,item));
   if(!event||!hasSongs){showToast('Adicione uma música ao repertório antes de abrir o Ao Vivo');return;}
   if(openDetailFromPlaylist(event.id,0))enterStageMode();
 }
@@ -3525,16 +3569,17 @@ function warmNextStageSong(){
 function stageContextData(){
   const context=navigationContext.get(),event=context?.itemIds&&findEvent(context.playlistId);
   if(!context)return {context:null,event:null,songs:[currentDetailSongOverride||musicas.find(song=>String(song.id)===String(currentDetailId))].filter(Boolean),contextId:`song:${currentDetailId}`};
-  const songs=context.songIds.map((songId,index)=>{
-    const item=eventNavigationEntry(context,index)?.item;
-    return context.itemIds?(item&&eventSongVariant(event,item,appCurrentUser.id)):musicas.find(song=>String(song.id)===String(songId));
-  }).filter(Boolean);
+  // Escalas já usam o cache próprio; o pacote abaixo é só para músicas fora dele.
+  const songs=context.itemIds?[]:context.songIds.map(songId=>musicas.find(song=>String(song.id)===String(songId))).filter(Boolean);
   return {context,event,songs,contextId:String(context.playlistId)};
 }
 
-function measureStageHeader(){
+function measureStageHeader([entry]){
   const view=document.getElementById('view-detail');
-  if(view.classList.contains('stage-mode'))view.style.setProperty('--stage-header-height',Math.ceil(document.getElementById('stage-performance-header').getBoundingClientRect().height)+'px');
+  if(!view.classList.contains('stage-mode'))return;
+  // O navegador já calculou a altura: não force o layout da cifra no toque de troca.
+  const height=Math.ceil(entry.borderBoxSize?.[0]?.blockSize??entry.target.getBoundingClientRect().height)+'px';
+  if(view.style.getPropertyValue('--stage-header-height')!==height)view.style.setProperty('--stage-header-height',height);
 }
 new ResizeObserver(measureStageHeader).observe(document.getElementById('stage-performance-header'));
 async function enterStageMode(){
@@ -3564,7 +3609,7 @@ async function enterStageMode(){
   vd.style.setProperty('--stage-lyric-size',Math.max(18,activeStagePreferences.fontSize-2)+'px');
   const btn=document.getElementById('btn-palco');if(btn){btn.classList.add('active');btn.setAttribute('aria-label','Sair do Ao Vivo');}
   youtubePlayerUI.hide();
-  renderDetail();vd.querySelectorAll('details').forEach(block=>block.open=true);updatePlaylistNavigation();updateStagePresentation();updateStageScrollState();
+  renderDetail();vd.querySelectorAll('details').forEach(block=>block.open=true);updatePlaylistNavigation();updateStageScrollState();
   warmNextStageSong();
   vd.addEventListener('pointerdown',revealStageControls,{passive:true});
   if(activeStagePreferences.fullscreen&&vd.requestFullscreen){try{await vd.requestFullscreen({navigationUI:'hide'});}catch(error){}}
@@ -3618,8 +3663,9 @@ function toggleStageModeBtn(){if(stageMode){exitStageMode();window.studyPreparat
 
 function closeDetail(){
   chordPreview.stop();
-  cancelSongPageWarmup();songPageWork=null;
-  songPageResizeObserver.disconnect();observedSongPage=null;
+  cancelSongPageWarmup();songPageWork=null;lastSheetPitchClasses=null;
+  songPageResizeObserver?.disconnect();observedSongPage=null;
+  if(songPageHeightFrame)cancelAnimationFrame(songPageHeightFrame);songPageHeightFrame=0;
   closeInstModal();
   flushDetailAutoSave();
   stopSmartScroll();window.studyPreparation?.end();closeSongQuickPicker();flushDetailAutoSave();
@@ -3655,8 +3701,8 @@ function revealStageControls(){
   stageControlsTimer=setTimeout(()=>{if(stageMode&&document.getElementById('stage-quick-panel').hidden)vd.classList.add('stage-controls-hidden');},3600);
 }
 
-function currentStageSongAt(index){
-  const context=navigationContext.get();if(!context)return null;
+function currentStageSongAt(index,context=navigationContext.get()){
+  if(!context||index<0||index>=context.songIds.length)return null;
   const entry=eventNavigationEntry(context,index),songId=context.songIds[index];
   return context.itemIds?(entry&&eventSongVariant(entry.event,entry.item,appCurrentUser.id)):musicas.find(song=>String(song.id)===String(songId));
 }
@@ -3667,24 +3713,25 @@ function updateStagePresentation(){
   document.getElementById('stage-song-title').textContent=m?.title||'Música';document.getElementById('stage-song-artist').textContent=m?.artist||'';
   const position=document.getElementById('stage-position');position.hidden=prefs.showPosition===false;position.textContent=context?`${String(context.currentIndex+1).padStart(2,'0')} / ${String(context.songIds.length).padStart(2,'0')}`:'Música avulsa';
   const key=document.getElementById('stage-key');key.textContent=shiftText(m?.key||'—',currentSemitones);
-  const previous=context?currentStageSongAt(context.currentIndex-1):null,next=context?currentStageSongAt(context.currentIndex+1):null;
+  const previous=context?currentStageSongAt(context.currentIndex-1,context):null,next=context?currentStageSongAt(context.currentIndex+1,context):null;
   document.getElementById('stage-prev-preview').hidden=!previous||prefs.showPrevious===false;
   document.getElementById('stage-prev-title').textContent=previous?.title||'';
   document.getElementById('stage-upcoming-preview').hidden=!next||prefs.showNextPreview===false;
   document.getElementById('stage-next-title').textContent=next?.title||'';
   const listButton=document.querySelector('.stage-floating-controls [onclick="openStageQuickPanel()"]');if(listButton)listButton.style.display=prefs.showSetlist===false?'none':'';
-  updateStageQuickList();
+  // A lista fechada não precisa materializar todas as variantes do repertório.
+  if(!document.getElementById('stage-quick-panel').hidden)updateStageQuickList();
 }
 
 function updateStageQuickList(){
   const list=document.getElementById('stage-quick-list'),context=navigationContext.get();if(!list)return;
   if(!context){list.innerHTML='<div class="empty-state"><p>Música avulsa</p></div>';return;}
-  list.innerHTML=context.songIds.map((id,index)=>{const song=currentStageSongAt(index);return `<button type="button" class="stage-quick-row ${index===context.currentIndex?'current':''}" onclick="navigateStageTo(${index})"><span>${String(index+1).padStart(2,'0')}</span><span><strong>${eventEsc(song?.title||'Música')}</strong><small>${eventEsc(song?.artist||'')}</small></span><span>${eventEsc(song?.key||'')}</span></button>`;}).join('');
+  list.innerHTML=context.songIds.map((id,index)=>{const song=currentStageSongAt(index,context);return `<button type="button" class="stage-quick-row ${index===context.currentIndex?'current':''}" onclick="navigateStageTo(${index})"><span>${String(index+1).padStart(2,'0')}</span><span><strong>${eventEsc(song?.title||'Música')}</strong><small>${eventEsc(song?.artist||'')}</small></span><span>${eventEsc(song?.key||'')}</span></button>`;}).join('');
 }
 function openStageQuickPanel(){if(!activeStagePreferences?.showSetlist)return;document.getElementById('stage-quick-panel').hidden=false;document.getElementById('view-detail').classList.remove('stage-controls-hidden');updateStageQuickList();}
 function closeStageQuickPanel(event){if(event&&event.target!==event.currentTarget)return;document.getElementById('stage-quick-panel').hidden=true;revealStageControls();}
-function openNavigationTarget(target,previousIndex){
-  if(openDetail(target.songId,{preserveNavigation:true}))return true;
+function openNavigationTarget(target,previousIndex,options={}){
+  if(openDetail(target.songId,{...options,preserveNavigation:true}))return true;
   navigationContext.select(previousIndex);updatePlaylistNavigation();
   showToast('Esta música não está disponível neste dispositivo.');
   return false;
@@ -3695,7 +3742,46 @@ function navigateStageTo(index){
 }
 
 // ── AUTO-SCROLL ───────────────────────────────────────────────────────
-const smartScrollController=window.smartScroll.create({stableMs:120,cooldownMs:80,dropoutMs:40,rearmSilenceMs:100,getPitchShift:()=>selectedCapo,ignoreAudio:()=>chordPreview.isSuppressing()});
+// O PWA já guarda o script do afinador. Adiar sua execução não exige rede no primeiro uso offline.
+let tunerEngineLoad=null;
+function loadTunerEngine(){
+  if(window.appTuner)return Promise.resolve(window.appTuner);
+  if(!tunerEngineLoad)tunerEngineLoad=new Promise((resolve,reject)=>{
+    const script=document.createElement('script');script.src='js/tuner.js?v=6';
+    const failed=()=>{script.remove();reject(new Error('tuner_engine_unavailable'));};
+    script.onload=()=>window.appTuner?resolve(window.appTuner):failed();script.onerror=failed;
+    document.head.appendChild(script);
+  }).catch(error=>{tunerEngineLoad=null;throw error;});
+  return tunerEngineLoad;
+}
+// Afinador e Rolagem inteligente compartilham o código, não a sessão de microfone.
+function createDeferredTuner(options){
+  let controller=null,pending=null;
+  const release=stream=>stream?.getTracks().forEach(track=>track.stop());
+  function stop(){const previous=pending;pending=null;release(previous?.stream);controller?.stop();}
+  async function start(onSample){
+    stop();
+    if(window.appTuner){controller||=window.appTuner.create(options);return controller.start(onSample);}
+    const devices=navigator.mediaDevices;
+    if(!devices?.getUserMedia||!(window.AudioContext||window.webkitAudioContext))throw new Error('microphone_unavailable');
+    const attempt={stream:null};pending=attempt;
+    let engine,stream;
+    try{
+      // Inicia o pedido de permissão ainda no toque original, sem esperar o script.
+      const capture=Promise.resolve(devices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false},video:false})).then(value=>{
+        if(pending!==attempt){release(value);return null;}
+        attempt.stream=value;return value;
+      });
+      [engine,stream]=await Promise.all([loadTunerEngine(),capture]);
+    }catch(error){if(pending!==attempt)return false;stop();throw error;}
+    if(pending!==attempt||!stream)return false;
+    pending=null;
+    controller||=engine.create(options);
+    return controller.start(onSample,stream);
+  }
+  return {start,stop,isRunning:()=>Boolean(controller?.isRunning()),isPending:()=>pending!==null};
+}
+const smartScrollController=window.smartScroll.create({tuner:createDeferredTuner({spectrum:true,pitch:false,fftSize:4096,intervalMs:20}),stableMs:120,cooldownMs:80,dropoutMs:40,rearmSilenceMs:100,getPitchShift:()=>selectedCapo,ignoreAudio:()=>chordPreview.isSuppressing()});
 function updateSmartScrollUI(state={active:false}){
   const button=document.getElementById('btn-smart-scroll'),status=document.getElementById('smart-scroll-status');
   if(button){button.classList.toggle('active',Boolean(state.active));button.setAttribute('aria-pressed',String(Boolean(state.active)));button.setAttribute('aria-label',state.active?'Parar rolagem inteligente (Beta)':'Iniciar rolagem inteligente (Beta)');}
@@ -3730,7 +3816,6 @@ function updateStageScrollState(){
   const startButton=document.getElementById('stage-scroll-toggle'),pauseButton=document.getElementById('stage-scroll-pause');
   if(startButton){startButton.classList.toggle('active',running);startButton.setAttribute('aria-label','Iniciar rolagem automática');}
   if(pauseButton){const paused=stageMode&&stageExecutionStarted&&!running,showPlay=!running;pauseButton.classList.toggle('is-paused',paused);pauseButton.classList.toggle('is-initial',showPlay);pauseButton.setAttribute('aria-label',showPlay?(stageExecutionStarted?'Retomar rolagem automática':'Iniciar rolagem automática'):'Pausar rolagem automática');pauseButton.innerHTML=showPlay?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 9 6-9 6V6Z"/></svg>':'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="4" width="4.5" height="16" rx="1"/><rect x="13.5" y="4" width="4.5" height="16" rx="1"/></svg>';}
-  measureStageHeader();
 }
 function toggleAutoScroll(){if(scrollTimer!==null){if(stageMode)pauseAutoScroll();else stopAutoScroll(true);}else startAutoScroll();revealStageControls();}
 function startAutoScroll(){
@@ -3794,12 +3879,36 @@ function adjustStageScrollSpeed(delta){
   updateScrollSpeedControls();showStageScrollSpeedFeedback();revealStageControls();
   updateDetailSaveButton();
 }
+let youtubeContinuePlayback=false;
+// Pedaleira Bluetooth no Ao Vivo (Thiago, 12/12/2026). A maioria das pedaleiras de virar página se conecta
+// como teclado e manda setas, Page Up/Down ou espaço. Pedal da frente: desce a cifra uma tela; no fim da cifra,
+// vai para a próxima música da escala/playlist. Pedal de trás: sobe; no começo, volta para a música anterior.
+const STAGE_PEDAL_NEXT=new Set(['ArrowRight','ArrowDown','PageDown',' ','Spacebar','Enter','MediaTrackNext']);
+const STAGE_PEDAL_PREVIOUS=new Set(['ArrowLeft','ArrowUp','PageUp','Backspace','MediaTrackPrevious']);
+let stagePedalLastAt=0;
+function stagePedalTargetIsTyping(target){return Boolean(target&&(target.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName||'')));}
+function handleStagePedal(event){
+  if(!stageMode||event.defaultPrevented||event.altKey||event.ctrlKey||event.metaKey||stagePedalTargetIsTyping(event.target))return;
+  const forward=STAGE_PEDAL_NEXT.has(event.key),backward=STAGE_PEDAL_PREVIOUS.has(event.key);if(!forward&&!backward)return;
+  // Enter/espaço num botão focado continuam acionando o botão (teclado e leitor de tela).
+  if((event.key===' '||event.key==='Spacebar'||event.key==='Enter'||event.key==='Backspace')&&event.target?.closest?.('button,a,[role="button"],[role="menuitem"]'))return;
+  if(document.getElementById('modal-overlay')?.style.display==='flex'||!document.getElementById('stage-quick-panel')?.hidden)return;
+  event.preventDefault();
+  const now=Date.now();if(event.repeat||now-stagePedalLastAt<250)return;stagePedalLastAt=now;
+  const view=document.getElementById('view-detail');if(!view)return;
+  const step=Math.max(120,Math.round(view.clientHeight*0.8)),atEnd=view.scrollTop+view.clientHeight>=view.scrollHeight-8,atStart=view.scrollTop<=8;
+  const navigation=navigationContext.availability();
+  if(forward){if(!atEnd)view.scrollBy({top:step,behavior:'smooth'});else if(navigation.canNext)navigateSong(1);}
+  else{if(!atStart)view.scrollBy({top:-step,behavior:'smooth'});else if(navigation.canPrevious)navigateSong(-1);}
+  revealStageControls?.();
+}
+document.addEventListener('keydown',handleStagePedal);
 function navigateSong(direction){
   const previous=navigationContext.get(),target=navigationContext.move(direction);
   if(!target){updatePlaylistNavigation();return;}
-  const view=document.getElementById('view-detail'),wasExecution=stageMode&&stageExecutionStarted,wasRunning=scrollTimer!==null;
-  if(!openNavigationTarget(target,previous.currentIndex))return;
-  stopAutoScroll(true);view.scrollTop=0;
+  const wasExecution=stageMode&&stageExecutionStarted,wasRunning=scrollTimer!==null;
+  if(!openNavigationTarget(target,previous.currentIndex,{resetScroll:true}))return;
+  stopAutoScroll(true);
   if(stageMode&&wasExecution){stageExecutionStarted=true;if(wasRunning)startAutoScroll();else updateStageScrollState();}
   else if(stageMode&&activeStagePreferences?.autoScroll)startAutoScroll();
 }
@@ -4245,24 +4354,40 @@ let completingSongId=null;
 // Tom da Letra + Cifras x resumo (Thiago, 23/10): os dois precisam ficar no mesmo tom.
 // A cifra completa é levada para o tom do resumo (o tom salvo da música); o resumo não muda.
 const SHEET_KEY_NOTES={C:0,'C#':1,Db:1,D:2,'D#':3,Eb:3,E:4,F:5,'F#':6,Gb:6,G:7,'G#':8,Ab:8,A:9,'A#':10,Bb:10,B:11};
-function chordClassSet(chords,shift=0){
+let lastSheetPitchClasses=null;
+function chordClassSet(chords){
   const out=new Set();
-  chords.forEach(chord=>{const m=String(chord||'').trim().replace(/♯/g,'#').replace(/♭/g,'b').match(/^([A-G][#b]?)(m(?!aj))?/);if(!m||SHEET_KEY_NOTES[m[1]]==null)return;out.add(((SHEET_KEY_NOTES[m[1]]+shift)%12+12)%12+(m[2]?'m':''));});
+  chords.forEach(chord=>{const m=String(chord||'').trim().replace(/♯/g,'#').replace(/♭/g,'b').match(/^([A-G][#b]?)(m(?!aj))?/);if(!m||SHEET_KEY_NOTES[m[1]]==null)return;out.add(SHEET_KEY_NOTES[m[1]]+(m[2]?12:0));});
   return out;
 }
-function summaryChordList(song){
-  try{return(songFormat.harmonicSummary(song).sections||[]).flatMap(section=>(section.lines||[]).flatMap(line=>(line.chords||[]).map(item=>item.chord)));}catch(_){return[];}
+function summaryChordList(song,summary){
+  try{return((summary||songFormat.harmonicSummary(song)).sections||[]).flatMap(section=>(section.lines||[]).flatMap(line=>(line.chords||[]).map(item=>item.chord)));}catch(_){return[];}
 }
 function sheetChordList(content){
   const parse=window.multiInstrumentChordLibrary?.parseChord;
-  return String(content||'').split('\n').filter(line=>songFormat.chordLine(line)).flatMap(line=>line.replace(/\(\d+x\)/gi,' ').split(/[\s|]+/).filter(token=>token&&(!parse||parse(token))));
+  const tokens=new Set();
+  for(const line of new Set(String(content||'').split('\n'))){
+    if(songFormat.chordLine(line))for(const token of line.replace(/\(\d+x\)/gi,' ').split(/[\s|]+/))if(token)tokens.add(token);
+  }
+  return [...tokens].filter(token=>!parse||parse(token));
+}
+function getSheetPitchClasses(content){
+  // A cifra base é a mesma ao trocar o tom de exibição. O texto exato invalida
+  // o resultado ao editar ou trocar de versão; não memorize análises na biblioteca.
+  if(lastSheetPitchClasses&&lastSheetPitchClasses.content===content)return lastSheetPitchClasses.classes;
+  const classes=chordClassSet(sheetChordList(content));
+  lastSheetPitchClasses=typeof content==='string'&&content.length<=64000?{content,classes}:null;
+  return classes;
 }
 // Quantos semitons a cifra completa precisa andar para bater com os acordes do resumo.
 // null = não dá para afirmar (resumo com poucos acordes ou empate entre tons).
-function detectSheetShiftToSummary(content,song){
-  const summary=chordClassSet(summaryChordList(song)),sheetChords=sheetChordList(content);
-  if(summary.size<2||!sheetChords.length)return null;
-  const scores=Array.from({length:12},(_,shift)=>{const shifted=chordClassSet(sheetChords,shift);let hit=0;summary.forEach(item=>{if(shifted.has(item))hit++;});return hit;});
+function detectSheetShiftToSummary(content,song,preparedSummary){
+  const summary=chordClassSet(summaryChordList(song,preparedSummary));
+  if(summary.size<2)return null;
+  const sheet=getSheetPitchClasses(content);
+  if(!sheet.size)return null;
+  // Compare as mesmas 12 hipóteses só nas classes já lidas (0–11 maiores, 12–23 menores).
+  const scores=Array.from({length:12},(_,shift)=>{let hit=0;summary.forEach(item=>{if(sheet.has((item%12-shift+12)%12+(item>=12?12:0)))hit++;});return hit;});
   const best=Math.max(...scores);
   if(best<2||best/summary.size<0.6||scores.filter(score=>score===best).length>1)return null;
   return scores.indexOf(best);
@@ -4444,7 +4569,21 @@ function setSimpleEditorView(view){
 function openAiDraft(model,sourceSong){const context=sourceSong?._eventEditContext,playlistContext=sourceSong?._playlistEditContext;if((context&&context.ownerId!==appCurrentUser.id)||(playlistContext&&playlistContext.ownerId!==appCurrentUser.id)){showToast('⚠️ A conta mudou. Reabra a música.');return;}openSimpleSongEditor(model,sourceSong,{isAi:true,eventContext:context||null,playlistContext:playlistContext||null});}
 // Restaurado do main (perdido na integração): música encontrada pela busca abre para o usuário
 // ver e confirmar. Nada entra na playlist até Salvar.
-function reviewSearchedSong(model){try{closePlaylistSearch();}catch(_){}try{aiHarmonicSummary.close();}catch(_){}openAiDraft(model,null);}
+// Música achada na busca entra direto na biblioteca, como no Spotify (Thiago, 12/12/2026): sem a tela
+// "Confira a música". Quem quiser corrigir algo usa Editar na própria música. Só abre o editor quando a busca
+// não trouxe título ou nenhum acorde aproveitável (não há o que salvar).
+function reviewSearchedSong(model){try{closePlaylistSearch();}catch(_){}try{aiHarmonicSummary.close();}catch(_){}return saveSearchedSongDirect(model);}
+async function saveSearchedSongDirect(model){
+  const draft=songFormat.normalize({...model,instrument:model.instrument||currentInstrument,status:'draft',source:'ai',aiGenerated:true,reviewedByUser:false});
+  const hasChords=(draft.sections||[]).some(section=>(section.lines||[]).some(line=>(line.chords||[]).length))||Boolean(draft.fullChordSheet?.content?.trim());
+  if(!String(draft.title||'').trim()||!hasChords){openAiDraft(model,null);return null;}
+  const saved=songFormat.normalize({...draft,status:'published',reviewedByUser:true});
+  const candidate=songFormat.toLegacy(saved,null),owner=appCurrentUser.id;
+  const result=songRepository.addOrReuse(musicas,candidate);
+  if(!await commitSongs(result.songs)||owner!==appCurrentUser.id)return null;
+  renderMusicas();showToast(result.created?'Música adicionada à sua biblioteca.':'Esta música já estava na sua biblioteca.');
+  openDetail(result.song.id);return result.song;
+}
 // Search saves to the personal library; playlist snapshots do not determine membership.
 window.searchLibraryBridge={
   songs:()=>musicas,
@@ -4799,6 +4938,7 @@ async function addMusica(){
 }
 
 function closeSD(){
+  ++eventChatOpenTurn;
   cleanupEventParticipantsMorph();
   cleanupEventDetailHeaderMotion();
   document.getElementById('view-sd').style.display='none';
@@ -5247,7 +5387,7 @@ function resolveSyncConflict(clientId,choice){
     if(result.remaining)openConflictResolver();else openLibrarySync();
   }catch(error){showToast('⚠️ '+(error.message||'Não foi possível resolver o conflito.'));}
 }
-function downloadMigrationBackup(){try{exportarBiblioteca();if(!librarySync.markBackupReady())throw new Error('Não foi possível registrar o backup neste dispositivo.');renderLibrarySyncPanel(librarySync.getStatus());}catch(error){showToast('⚠️ '+error.message);}}
+async function downloadMigrationBackup(){try{const backup=await exportarBiblioteca();if(!backup)return;if(backup.payload.escopo.ownerId!==requireBackupIdentity())throw new Error('A conta mudou. Gere o backup novamente.');if(!librarySync.markBackupReady())throw new Error('Não foi possível registrar o backup neste dispositivo.');renderLibrarySyncPanel(librarySync.getStatus());}catch(error){showToast('⚠️ '+error.message);}}
 async function downloadSyncDiagnostics(){
   const button=document.querySelector('#modal-body button[onclick="downloadSyncDiagnostics()"]');if(button)button.disabled=true;
 try{await librarySync.review().catch(()=>null);await librarySync.refreshServerAudit();await refreshEventSyncDiagnostics();const authState=appAuth.getState(),user=authState.user||{},report={format:'roudy-sync-diagnostics',version:5,generatedAt:new Date().toISOString(),runtime:{frontendOrigin:location.origin,backendBaseUrl:apiConfig.API_BASE_URL,serviceWorkerCache:'simplificando-cifras-v126-sync-button',librarySyncVersion:12,frontendBuild:'auto-sync-account-v2'},auth:{authenticated:Boolean(authState.authenticated),supabaseUserHash:await syncDiagnosticHash(user.id),emailMasked:syncDiagnosticMaskEmail(user.email)},library:safeLibraryDiagnostics(),events:{device:Number(eventSyncDiagnostics.device)||0,cloud:Number(eventSyncDiagnostics.cloud)||0,deviceOnly:Number(eventSyncDiagnostics.deviceOnly)||0,cloudOnly:Number(eventSyncDiagnostics.cloudOnly)||0},storage:{sc_songs_v1:Array.isArray(storage.get('sc_songs_v1',null)),cifras_musicas_v1:Array.isArray(storage.get('cifras_musicas_v1',null)),sc_musicas_v2:Array.isArray(storage.get('sc_musicas_v2',null)),sc_song_editor_drafts_v1:Array.isArray(storage.get('sc_song_editor_drafts_v1',null)),sc_events_v1:Array.isArray(storage.get('sc_events_v1',null)),cifras_setlists_v1:Array.isArray(storage.get('cifras_setlists_v1',null))}};const blob=new Blob([JSON.stringify(report,null,2)],{type:'application/json'}),link=document.createElement('a');link.href=URL.createObjectURL(blob);link.download=`roudy-diagnostico-${new Date().toISOString().slice(0,10)}.json`;document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(link.href),0);showToast('✅ Diagnóstico gerado sem alterar seus dados.');}
@@ -5266,12 +5406,15 @@ function requireBackupIdentity(){
 }
 function selectLibraryBackup(){
   const input=document.createElement('input');input.type='file';input.accept='application/json,.json';input.hidden=true;
-  input.addEventListener('change',async()=>{const file=input.files&&input.files[0];input.remove();if(!file)return;try{const ownerId=requireBackupIdentity();if(file.size>libraryImporter.maxBackupBytes)throw new Error('O backup excede o limite de 25 MB.');const text=await file.text();if(ownerId!==requireBackupIdentity())throw new Error('A conta mudou. Selecione o backup novamente.');importProfileBackup(text,ownerId);}catch(error){showToast('⚠️ '+error.message);}});
+  input.addEventListener('cancel',()=>input.remove(),{once:true});
+  input.addEventListener('change',async()=>{const file=input.files&&input.files[0];input.remove();if(!file)return;try{const ownerId=requireBackupIdentity();if(file.size>libraryBackupData.maxBackupBytes)throw new Error('O backup excede o limite de 25 MB.');const [text]=await Promise.all([file.text(),libraryBackupData.loadImporter()]);await importProfileBackup(text,ownerId);}catch(error){showToast('⚠️ '+error.message);}});
   document.body.appendChild(input);input.click();
 }
-function importProfileBackup(text,ownerId=requireBackupIdentity()){
+async function importProfileBackup(text,ownerId=requireBackupIdentity()){
+  const importer=window.libraryImporter||await libraryBackupData.loadImporter();
+  // O arquivo ou módulo pode terminar de carregar depois de trocar de conta.
   if(ownerId!==requireBackupIdentity())throw new Error('A conta mudou. Selecione o backup novamente.');
-  const plan=libraryImporter.parse(text,musicas,{ownerId}),session=libraryExporter.sanitize(JSON.parse(text).origens?.sessaoAtual||{}),result=libraryImporter.apply(plan,musicas,{ownerId,automatic:true});
+  const plan=importer.parse(text,musicas,{ownerId}),session=libraryBackupData.sanitize(JSON.parse(text).origens?.sessaoAtual||{}),result=importer.apply(plan,musicas,{ownerId,automatic:true});
   const current=accountProfile(),profiles=accountProfiles(),profile={...(profiles[String(appCurrentUser.id)]||{})};
   if((!current.name||(!currentAuthState.authenticated&&current.name==='Você'))&&typeof session.perfil?.name==='string')profile.name=session.perfil.name.trim().slice(0,120);
   if(!current.avatarUrl&&typeof session.perfil?.avatarUrl==='string'&&/^(https:\/\/|data:image\/(png|jpeg|webp);base64,)/.test(session.perfil.avatarUrl))profile.avatarUrl=session.perfil.avatarUrl;
@@ -5577,9 +5720,10 @@ function openToolsMetronome(){
   setAccountBackChevron();renderToolsMetronomeBeats();document.getElementById('modal-overlay').style.display='flex';
 }
 function toggleToolsMetronomeEditor(){const editor=document.getElementById('tools-metronome-editor');if(editor)editor.hidden=!editor.hidden;}
-const tunerController=window.appTuner.create();
-let tunerSelectedIndex=null,tunerLastFrequency=null,tunerInstrument='guitar';
-function tunerStrings(){return window.appTuner.instruments[tunerInstrument];}
+const tunerController=createDeferredTuner();
+const TUNER_INSTRUMENTS=[['guitar','tunerInstrument'],['ukulele','tunerUkulele'],['bass','tunerBass'],['bass5','tunerBass5'],['bass6','tunerBass6'],['violin','tunerViolin']];
+let tunerSelectedIndex=null,tunerLastFrequency=null,tunerInstrument='guitar',tunerMicIntent=0;
+function tunerStrings(){return window.appTuner?.instruments[tunerInstrument]||[];}
 function renderTunerStrings(){
   const holder=document.getElementById('tuner-strings');if(!holder)return;
   const language=document.documentElement.lang,strings=tunerStrings();
@@ -5587,13 +5731,13 @@ function renderTunerStrings(){
   holder.innerHTML=strings.map((string,index)=>`<button class="tuner-string" type="button" data-tuner-string="${index}" onclick="selectTunerString(${index})" aria-label="${eventEsc(string.note)}"><strong>${eventEsc(string.note)}</strong><small>${eventEsc(language==='en'?string.note.replace(/[0-9]/g,''):string.label)}</small></button>`).join('');
 }
 function selectTunerInstrument(value){
-  if(!Object.hasOwn(window.appTuner.instruments,value))return;
+  if(!TUNER_INSTRUMENTS.some(([id])=>id===value))return;
   tunerInstrument=value;tunerSelectedIndex=null;renderTunerStrings();
   document.getElementById('tuner-auto')?.classList.add('is-selected');
   updateTunerDisplay(tunerLastFrequency);
 }
 function stopTuner(){
-  tunerController.stop();tunerLastFrequency=null;
+  ++tunerMicIntent;tunerController.stop();tunerLastFrequency=null;
   const panel=document.getElementById('tuner-panel');if(!panel)return;
   panel.classList.remove('is-listening','is-in-tune');
   const action=document.getElementById('tuner-microphone');if(action){action.textContent=appText('tunerStart');action.classList.remove('is-active');action.disabled=false;}
@@ -5602,7 +5746,7 @@ function stopTuner(){
 }
 function openTuner(){
   stopTuner();tunerSelectedIndex=null;
-  const instrumentOptions=[['guitar','tunerInstrument'],['ukulele','tunerUkulele'],['bass','tunerBass'],['bass5','tunerBass5'],['bass6','tunerBass6'],['violin','tunerViolin']].map(([value,key])=>`<option value="${value}" ${tunerInstrument===value?'selected':''}>${eventEsc(appText(key))}</option>`).join('');
+  const instrumentOptions=TUNER_INSTRUMENTS.map(([value,key])=>`<option value="${value}" ${tunerInstrument===value?'selected':''}>${eventEsc(appText(key))}</option>`).join('');
   document.getElementById('modal-body').innerHTML=`${accountSubpageHeader(appText('tuner'))}<section class="tuner-panel" id="tuner-panel"><div class="tuner-topline"><select class="tuner-instrument-select" id="tuner-instrument" aria-label="${eventEsc(appText('tuner'))}" onchange="selectTunerInstrument(this.value)">${instrumentOptions}</select><button class="tuner-auto is-selected" type="button" id="tuner-auto" onclick="selectTunerString(null)">${eventEsc(appText('tunerAuto'))}</button></div><div class="tuner-note" id="tuner-note" aria-live="off">—</div><div class="tuner-frequency" id="tuner-frequency">— Hz</div><div class="tuner-target" id="tuner-target"></div><div class="tuner-gauge" role="img" aria-label="${eventEsc(appText('tuner'))}"><span class="tuner-gauge-label tuner-gauge-label--flat">♭</span><span class="tuner-tick tuner-tick--left" style="--tuner-tick-angle:-20deg"></span><span class="tuner-tick tuner-tick--middle-left" style="--tuner-tick-angle:-10deg"></span><span class="tuner-tick tuner-tick--center" style="--tuner-tick-angle:0deg"></span><span class="tuner-tick tuner-tick--middle-right" style="--tuner-tick-angle:10deg"></span><span class="tuner-tick tuner-tick--right" style="--tuner-tick-angle:20deg"></span><span class="tuner-gauge-label tuner-gauge-label--sharp">♯</span><span class="tuner-needle" id="tuner-needle"></span></div><div class="tuner-status" id="tuner-status" role="status">${eventEsc(appText('tunerChooseString'))}</div><div class="tuner-strings-title">${eventEsc(appText('tunerString'))}</div><div class="tuner-strings" id="tuner-strings"></div><div class="tuner-actions"><button type="button" id="tuner-microphone" onclick="toggleTunerMicrophone()">${eventEsc(appText('tunerStart'))}</button></div><p class="tuner-footnote">${eventEsc(appText('tunerPrivacy'))}</p></section>`;
   const tunerBack=document.querySelector('#modal-body .profile-back-button');if(tunerBack){tunerBack.setAttribute('onclick','openAccountModal()');setAccountBackChevron();}
   renderTunerStrings();
@@ -5635,25 +5779,31 @@ function updateTunerDisplay(frequency){
 }
 async function toggleTunerMicrophone(){
   if(tunerController.isRunning()){stopTuner();return;}
-  const action=document.getElementById('tuner-microphone');if(action)action.disabled=true;
+  const panel=document.getElementById('tuner-panel'),action=document.getElementById('tuner-microphone');
+  if(!panel||!action||action.disabled)return;
+  const intent=++tunerMicIntent,stillOpen=()=>intent===tunerMicIntent&&panel.isConnected;
+  action.disabled=true;
+  if(!window.appTuner)loadTunerEngine().then(()=>{if(panel.isConnected)renderTunerStrings();}).catch(()=>{});
   try{
     const started=await tunerController.start(updateTunerDisplay);
-    const panel=document.getElementById('tuner-panel');if(!started||!panel){tunerController.stop();return;}
+    if(!stillOpen()){if(intent===tunerMicIntent)tunerController.stop();return;}
+    if(!started)return;
     panel.classList.add('is-listening');
     action.textContent=appText('tunerStop');action.classList.add('is-active');
     updateTunerDisplay(null);
   }catch(error){
+    if(!stillOpen())return;
     stopTuner();
     const status=document.getElementById('tuner-status');
     if(status)status.textContent=appText(error?.name==='NotAllowedError'||error?.name==='SecurityError'?'tunerPermission':error?.name==='NotFoundError'?'tunerNoMic':error?.message==='microphone_unavailable'?'tunerUnavailable':'tunerError');
-  }finally{if(action?.isConnected)action.disabled=false;}
+  }finally{if(stillOpen())action.disabled=false;}
 }
 let tunerPausedByBackground=false;
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&tunerController.isRunning()){stopTuner();tunerPausedByBackground=true;}else if(!document.hidden&&tunerPausedByBackground){tunerPausedByBackground=false;if(document.getElementById('tuner-panel')?.isConnected&&!tunerController.isRunning())toggleTunerMicrophone();}});
-window.addEventListener('pagehide',()=>tunerController.stop());
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&(tunerController.isRunning()||tunerController.isPending())){stopTuner();tunerPausedByBackground=true;}else if(!document.hidden&&tunerPausedByBackground){tunerPausedByBackground=false;if(document.getElementById('tuner-panel')?.isConnected&&!tunerController.isRunning())toggleTunerMicrophone();}});
+window.addEventListener('pagehide',()=>{tunerController.stop();stopSmartScroll();});
 let profileCoverDrag=null;
 function profileCoverEditorMarkup(){
-  const cover=playlistCoverImage(),position=playlistCoverPosition(),image=cover||'assets/playlist-hero-background.png';
+  const cover=playlistCoverImage(),position=playlistCoverPosition(),image=cover||'assets/playlist-hero-background.webp';
   return `<section class="profile-cover-section" aria-labelledby="profile-cover-title"><div class="profile-cover-heading"><div><h2 id="profile-cover-title">Foto do cabeçalho</h2><p>${cover?'Arraste a foto com o dedo para ajustar.':'Adicione uma foto para personalizar o primeiro menu.'}</p></div><label for="playlist-cover-input">${cover?'Alterar':'Adicionar'}</label></div><div class="profile-cover-preview${cover?' has-custom-cover':''}" id="profile-cover-preview" role="application" tabindex="0" aria-label="Prévia da foto do cabeçalho. Arraste para ajustar o enquadramento." style="--profile-cover-image:url('${String(image).replace(/'/g,'%27')}');--profile-cover-x:${position.x}%;--profile-cover-y:${position.y}%" onpointerdown="startProfileCoverDrag(event)" onpointermove="moveProfileCoverDrag(event)" onpointerup="endProfileCoverDrag(event)" onpointercancel="endProfileCoverDrag(event)" onkeydown="handleProfileCoverPositionKey(event)"><span>ROUDY</span>${cover?'<small>Arraste para reposicionar</small>':''}</div>${cover?'<button class="profile-cover-remove" type="button" onclick="clearPlaylistCover()">Remover foto do cabeçalho</button>':''}<p data-cover-sync-status role="status" style="color:var(--text2);font-size:13px;line-height:1.4" ${profileCover.get().pending?'':'hidden'}>${profileCover.get().conflict?'A capa mudou em outro aparelho. Selecione a foto novamente para confirmar.':profileCover.get().pending?'Capa salva neste aparelho. Envio para a conta pendente.':''}</p></section>`;
 }
 function updateProfileCoverSyncStatus(){const section=document.querySelector('.profile-cover-section');if(!section)return;let status=section.querySelector('[data-cover-sync-status]');if(!status){status=document.createElement('p');status.dataset.coverSyncStatus='';status.setAttribute('role','status');status.style.cssText='color:var(--text2);font:inherit;font-size:13px;line-height:1.4;margin:12px 0 0';section.append(status);}const cover=profileCover.get();status.textContent=cover.conflict?'A capa mudou em outro aparelho. Sua foto local foi preservada. Selecione a foto novamente para confirmar.':cover.pending?'Capa salva neste aparelho. Envio para a conta pendente.':'';status.hidden=!status.textContent;}
@@ -5887,10 +6037,15 @@ function eventShiftSections(sections,shift){
   if(!shift)return sections;
   return sections.map(section=>({...section,lines:section.lines.map(line=>{let cursor=-1;return {...line,chords:line.chords.map(c=>{const chord=shiftText(c.chord,shift),position=Math.max(c.position,cursor+1);cursor=position+chord.length;return {...c,chord,position};})};})}));
 }
-function eventSongModel(song,edit,fallbackEdit){
-  const base=songFormat.fromLegacy(edit?.songData||fallbackEdit?.songData||song),primary=edit||{},fallback=fallbackEdit||{},complete=Boolean(primary.title||primary.chordSheet);
+function eventSongFields(base,primary,fallback){
+  const complete=Boolean(primary.title||primary.chordSheet);
   const title=primary.title||fallback.title||base.title,key=primary.key||fallback.key||base.originalKey;
   const artist=complete?primary.artist:(primary.artist||fallback.artist||base.artist),capoValue=complete?primary.capo:(primary.capo||fallback.capo||String(base.capo||''));
+  return {title,key,artist,capoValue};
+}
+function eventSongModel(song,edit,fallbackEdit){
+  const base=songFormat.fromLegacy(edit?.songData||fallbackEdit?.songData||song),primary=edit||{},fallback=fallbackEdit||{};
+  const {title,key,artist,capoValue}=eventSongFields(base,primary,fallback);
   const sourceKey=primary.chordSheet?(primary.chordSheetKey||primary.key):fallback.chordSheet?(fallback.chordSheetKey||fallback.key):base.originalKey;
   const chordSheet=transposeEventChordText(primary.chordSheet||fallback.chordSheet||songFormat.simpleText(base),eventKeyShift(sourceKey,key));
   // O texto guarda a letra antes dos acordes; remontar os blocos por ele grudava a letra no acorde
@@ -5900,6 +6055,27 @@ function eventSongModel(song,edit,fallbackEdit){
   const fullShift=eventKeyShift(base.originalKey,key),sections=structured?eventShiftSections(base.sections,eventKeyShift(sourceKey,key)):songFormat.sectionsFromSimpleText(chordSheet,base),baseFullChordSheet=base.fullChordSheet?.content?{...base.fullChordSheet,content:transposeEventChordText(base.fullChordSheet.content,fullShift),sections:fullShift?[]:base.fullChordSheet.sections}:base.fullChordSheet;
   const fullChordSheet=primary.chordSheet&&primary.view&&primary.view!=='summary'?{...(baseFullChordSheet||{}),content:chordSheet,sections:[]}:baseFullChordSheet;
   return songFormat.normalize({...base,title,artist,originalKey:key,currentKey:key,capo:songFormat.parseCapo(capoValue),sections,fullChordSheet});
+}
+function eventSongListFields(song,edit={},fallback={}){
+  const data=edit.songData||fallback.songData||song;
+  const editor=Array.isArray(data.editorData?.sections)?data.editorData:null;
+  const base={title:songFormat.cleanText(data.title,160),artist:songFormat.cleanText(data.artist,160),originalKey:songFormat.cleanText((editor?(editor.originalKey||editor.key):data.key)||'C',12),capo:songFormat.parseCapo(editor?editor.capo:data.capo)};
+  const {title,key,capoValue}=eventSongFields(base,edit,fallback),capo=songFormat.parseCapo(capoValue);
+  return {title:songFormat.cleanText(title,160),key:songFormat.cleanText(key||'C',12)||'C',capo:capo?`Capotraste casa ${capo}`:''};
+}
+function eventRepertoireRows(event,userId){
+  const sources=new Map();
+  for(const item of event.repertoire){
+    // Preserva o preenchimento e salvamento das cópias legadas. Os itens atuais já têm fonte própria.
+    const song=item.shared?.songData||eventSongSource(event,item);
+    if(song)sources.set(String(item.id),song);
+  }
+  return eventModel.effectiveRepertoireItems(event,userId).flatMap(item=>{
+    const song=sources.get(String(item.id));if(!song)return [];
+    const edit=item.effective,fields=eventSongListFields(song,edit,edit.scope==='personal'?item.shared:{});
+    return [{item,title:fields.title,key:edit.key||fields.key||'—',capo:edit.capo||fields.capo||'—',notes:edit.notes||'',
+      sharedKey:item.shared.key||eventSongListFields(song,item.shared).key}];
+  });
 }
 // A cópia da música no evento é uma foto do momento em que entrou no repertório.
 // Se a música foi completada depois (Letra + Cifras) na biblioteca, a cópia do evento
@@ -5915,7 +6091,7 @@ function eventFillFullSheetFromLibrary(variant,item){
 }
 function eventSongVariant(event,item,userId){
   const song=eventSongSource(event,item);if(!song)return null;
-  const effective=eventModel.effectiveRepertoireItem(event,item.id,userId),personal=effective&&effective.effective.scope==='personal';
+  const effective=eventModel.effectiveResolvedItem(event,item,userId),personal=effective.effective.scope==='personal';
   const variant=songFormat.toLegacy(eventSongModel(song,effective&&effective.effective,personal?item.shared:null),effective?.effective.songData||song);
   eventFillFullSheetFromLibrary(variant,item);
   return {...variant,view:effective?.effective?.view||'summary',personalNotes:personal?(effective.effective.notes||''):'',sharedNotes:item.shared?.notes||''};
@@ -5964,12 +6140,28 @@ async function saveContextEventSong(context,data,options={}){
   return {ok:true,scope:'event-personal',pendingSync};
 }
 
-let pendingNewEventSongId=null,pendingNewEventSong=null;
+let pendingNewEventSongId=null,pendingNewEventSong=null,disposeEventLocationSearch=null;
 function openNewEventCreateSheet(songId=null,song=null){
   pendingNewEventSong=song?JSON.parse(JSON.stringify(song)):null;
   pendingNewEventSongId=songId==null?null:String(songId);
   eventAdminSheetState={type:'create'};
-  showEventAdminSheet(`${eventAdminHeader('Nova escala')}<form class="event-create-sheet" onsubmit="event.preventDefault();createNewEventFromSheet()"><label for="event-create-title"><span>Nome da escala</span><input id="event-create-title" maxlength="160" autocomplete="off" placeholder="Ex.: Culto de Jovens"></label><div class="event-create-grid"><label for="event-create-date"><span>Data</span><input id="event-create-date" type="date"></label><label for="event-create-time"><span>Horário</span><input id="event-create-time" type="time"></label></div><label for="event-create-location"><span>Local</span><input id="event-create-location" maxlength="120" autocomplete="off" placeholder="Adicionar local"></label><label for="event-create-description"><span>Informações</span><textarea id="event-create-description" maxlength="500" rows="5" placeholder="Adicionar informações"></textarea></label><button class="event-create-submit" type="submit">Criar escala</button><p class="event-create-error" id="event-create-error" role="alert" aria-live="polite"></p></form>`,'Criar nova escala');
+  showEventAdminSheet(`${eventAdminHeader('Nova escala')}
+    <form class="event-create-sheet" onsubmit="event.preventDefault();createNewEventFromSheet()">
+      <label for="event-create-title"><span>Nome da escala</span><input id="event-create-title" maxlength="160" autocomplete="off" placeholder="Ex.: Culto de Jovens"></label>
+      <div class="event-create-grid"><label for="event-create-date"><span>Data</span><input id="event-create-date" type="date"></label><label for="event-create-time"><span>Horário</span><input id="event-create-time" type="time"></label></div>
+      <div class="location-combobox">
+        <label for="event-create-location"><span>Local</span><input id="event-create-location" maxlength="240" autocomplete="off" placeholder="Adicionar local" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="event-create-location-results"></label>
+        <div class="location-results" id="event-create-location-results" role="listbox" aria-label="Sugestões de endereços" hidden></div>
+        <div class="location-status" id="event-create-location-status" role="status"></div>
+      </div>
+      <label for="event-create-description"><span>Informações</span><textarea id="event-create-description" maxlength="500" rows="5" placeholder="Adicionar informações"></textarea></label>
+      <button class="event-create-submit" type="submit">Criar escala</button><p class="event-create-error" id="event-create-error" role="alert" aria-live="polite"></p>
+    </form>`,'Criar nova escala');
+  disposeEventLocationSearch=window.eventLocationAutocomplete?.bind(
+    document.getElementById('event-create-location'),
+    document.getElementById('event-create-location-results'),
+    document.getElementById('event-create-location-status')
+  );
   requestAnimationFrame(()=>document.getElementById('event-create-title')?.focus({preventScroll:true}));
 }
 async function createNewEventFromSheet(){
@@ -5977,7 +6169,7 @@ async function createNewEventFromSheet(){
   if(!title){if(errorTarget)errorTarget.textContent='Informe o nome da escala.';input?.focus();return;}
   if(button)button.disabled=true;if(errorTarget)errorTarget.textContent='';
   const member={...appCurrentUser,role:'Liderança',isCurrentUser:true,isLeader:true};
-  const date=document.getElementById('event-create-date')?.value||'',time=document.getElementById('event-create-time')?.value||'',location=document.getElementById('event-create-location')?.value.trim().slice(0,120)||'',description=document.getElementById('event-create-description')?.value.trim().slice(0,500)||'';
+  const date=document.getElementById('event-create-date')?.value||'',time=document.getElementById('event-create-time')?.value||'',location=document.getElementById('event-create-location')?.value.trim().slice(0,240)||'',description=document.getElementById('event-create-description')?.value.trim().slice(0,500)||'';
   const pendingSong=pendingNewEventSong||musicas.find(song=>String(song.id)===String(pendingNewEventSongId));
   const initialRepertoire=pendingSong?[{id:'rep_'+Date.now(),songId:pendingSong.id,order:0,shared:eventEditFromSong(eventSongCopy(pendingSong)),personalEdits:{}}]:[];
   let candidate=eventModel.create({id:'event_'+Date.now(),title:title.slice(0,160),date,time,location,description,bandId:null,repertoire:initialRepertoire,members:[member],leaderId:appCurrentUser.id,syncState:'pending',pendingShared:true});
@@ -6449,7 +6641,7 @@ let eventInviteSelection=null;
 function eventInviteOwner(){return String(currentAuthState.user?.id||appCurrentUser.id);}
 function eventInviteRoles(){
   const tools=(window.instrumentDefinitions?.all||[]).filter(item=>item.id!=='guitar').map(item=>item.name);
-  if(window.appTuner?.instruments?.violin)tools.push('Violino');
+  tools.push('Violino'); // A função não depende de o motor do afinador já ter sido carregado.
   // Restringe apenas as opções de novos convites; mantém funções históricas no modelo.
   const excluded=new Set(['Liderança','Outra','Percussão','Outros','Áudio','Viola Caipira','Cavaco']);
   return [...new Set([...PROFILE_MUSICAL_ROLES,...eventModel.ROLES,...tools])].filter(role=>!excluded.has(role));
@@ -6691,10 +6883,12 @@ function ensureEventAdminSheet(){
 }
 function closeEventAdminSheet(){
   const layer=document.getElementById('event-admin-sheet-layer');if(!layer)return;
+  disposeEventLocationSearch?.();disposeEventLocationSearch=null;
   if(eventAdminDrag?.timer)clearTimeout(eventAdminDrag.timer);eventAdminDrag=null;document.body.classList.remove('is-event-admin-reordering');
   layer.classList.remove('is-open');layer.setAttribute('aria-hidden','true');layer.querySelector('.event-admin-sheet')?.style.removeProperty('--event-sheet-drag-y');eventAdminSheetState=null;
 }
 function showEventAdminSheet(markup,label){
+  disposeEventLocationSearch?.();disposeEventLocationSearch=null;
   const layer=ensureEventAdminSheet(),sheet=layer.querySelector('.event-admin-sheet');sheet.classList.toggle('is-create-flow',eventAdminSheetState?.type==='create');sheet.classList.toggle('is-field-flow',eventAdminSheetState?.type==='field');sheet.classList.toggle('is-add-flow',['add','chat-song','chat-playlist','chat-event'].includes(eventAdminSheetState?.type));sheet.style.removeProperty('--event-sheet-drag-y');sheet.setAttribute('aria-label',label);sheet.innerHTML=`<div class="event-admin-sheet-handle" aria-hidden="true"></div>${markup}`;
   layer.setAttribute('aria-hidden','false');requestAnimationFrame(()=>{layer.classList.add('is-open');sheet.querySelector('input,button')?.focus({preventScroll:true})});
 }
@@ -6810,7 +7004,7 @@ function eventClosingResults(event,items,state){
   const signature=[musicas.length,musicas.reduce((max,song)=>String(song.updatedAt||'')>max?String(song.updatedAt):max,''),event.repertoire.map(item=>item.songId).join(','),(state.words||[]).join(' '),(state.themes||[]).join(' ')].join('|');
   if(state.cache?.signature===signature)return state.cache.results;
   const results=closingSuggestions.searchByWord({query:state.query,words:state.words||[],themes:state.themes||[],candidates:musicas,
-    excludeIds:event.repertoire.map(item=>item.songId),excludeTitles:items.map(item=>eventSongVariant(event,item,appCurrentUser.id)?.title).filter(Boolean),limit:5});
+    excludeIds:event.repertoire.map(item=>item.songId),excludeTitles:items.map(item=>item.title).filter(Boolean),limit:5});
   state.cache={signature,results};
   return results;
 }
@@ -6848,7 +7042,7 @@ async function searchEventClosing(eventId,form){
   if(!query){eventClosingState.delete(id);rerenderEventClosing(eventId);return;}
   const state={query,draft:query,words:[],themes:[],status:'',message:''};eventClosingState.set(id,state);
   await closingSuggestions.warm(musicas);if(eventClosingState.get(id)!==state)return;
-  const items=event.repertoire.filter(item=>Boolean(eventSongSource(event,item))),local=eventClosingResults(event,items,state);
+  const items=eventRepertoireRows(event,appCurrentUser.id),local=eventClosingResults(event,items,state);
   // Palavra que já acha 3 ou mais louvores não precisa de IA; versículo ou frase sem resultado bom, sim (se houver internet).
   const askAi=(closingSuggestions.looksLikeReference(query)||local.length<3)&&navigator.onLine!==false&&Boolean(window.appAuth?.getAccessToken?.());
   if(askAi)state.status='loading';
@@ -6892,25 +7086,99 @@ async function saveEventOrderSheet(){
   const state=eventAdminSheetState,event=state&&findEvent(state.eventId);if(!event)return;const byId=new Map(event.repertoire.map(item=>[String(item.id),item])),repertoire=state.ids.map((id,order)=>({...byId.get(id),order})).filter(item=>item.id!=null);let updated=eventModel.create({...event,repertoire,syncState:'pending',pendingShared:true});updated=eventModel.withSharedChange(updated,eventPermissionActor(event),'repertoire.order.updated','alterou a ordem do repertório oficial');
   if(await commitEvents(eventRepository.upsert(setlists,updated).events)&&eventAdminSheetState===state){closeEventAdminSheet();openSD(event.id);}
 }
+function eventInfoMemberRoles(event,roles){
+  const members=[...event.members].sort((a,b)=>Number(b.isLeader)-Number(a.isLeader));
+  if(!members.length)return '';
+  const label=role=>role==='Outra'||/^(lider|líder|liderança|lideranca)$/i.test(role)
+    ?'Sem função musical':/^vocalista$/i.test(role)?'Vocalista':eventInviteRoleDisplayName(role);
+  const rows=members.map(member=>{
+    const current=member.role,rolesForMember=roles.includes(current)?roles:[current,...roles.filter(role=>label(role)!==label(current))];
+    const options=rolesForMember.map(role=>`<option value="${eventEsc(role)}"${role===current?' selected':''}>${eventEsc(label(role))}</option>`).join('');
+    return `<label><span>${eventEsc(member.name)}${member.isLeader?' · Líder':''}</span><select data-event-member-role="${eventEsc(member.id)}" aria-label="Função musical de ${eventEsc(member.name)}">${options}</select></label>`;
+  }).join('');
+  return `<section aria-labelledby="event-info-members"><h3 id="event-info-members" class="event-info-members-title">Funções dos integrantes</h3>${rows}</section>`;
+}
 function openEventInfoSheet(eventId){
-  const event=findEvent(eventId),actor=event&&eventPermissionActor(event);if(!event||!eventModel.canEditShared(event,actor.id)){showToast('Somente o líder pode editar a escala.');return;}eventAdminSheetState={type:'info',eventId:String(event.id)};
-  showEventAdminSheet(`${eventAdminHeader('Editar escala','saveEventInfoSheet()')}<form class="event-admin-info" onsubmit="event.preventDefault();saveEventInfoSheet()"><label><span>Nome da escala</span><input id="event-admin-title" maxlength="160" autocomplete="off" value="${eventEsc(event.title||'')}" placeholder="Nome da escala"></label><div class="event-admin-info-grid"><label><span>Data</span><input id="event-admin-date" type="date" value="${eventEsc(eventDateISO(event.date))}"></label><label><span>Horário</span><input id="event-admin-time" type="time" value="${eventEsc(event.time||'')}"></label></div><label><span>Local</span><input id="event-admin-location" maxlength="120" value="${eventEsc(event.location||'')}" placeholder="Adicionar local"></label><label><span>Informações</span><textarea id="event-admin-description" maxlength="500" rows="5" placeholder="Adicionar informações">${eventEsc(event.description||'')}</textarea></label><p class="event-create-error" id="event-info-error" role="alert" aria-live="polite"></p></form>`,'Editar nome, data, horário, local e informações da escala');
+  const event=findEvent(eventId),actor=event&&eventPermissionActor(event);if(!event||!eventModel.canEditShared(event,actor.id)){showToast('Somente o líder pode editar a escala.');return;}
+  const roles=['Outra',...eventInviteRoles()];
+  eventAdminSheetState={type:'info',eventId:String(event.id),owner:eventInviteOwner(),initialRoles:new Map(event.members.map(member=>[String(member.id),member.role])),roles};
+  showEventAdminSheet(`${eventAdminHeader('Editar escala','saveEventInfoSheet()')}
+    <form class="event-admin-info" onsubmit="event.preventDefault();saveEventInfoSheet()">
+      <label><span>Nome da escala</span><input id="event-admin-title" maxlength="160" autocomplete="off" value="${eventEsc(event.title||'')}" placeholder="Nome da escala"></label>
+      <div class="event-admin-info-grid">
+        <label><span>Data</span><input id="event-admin-date" type="date" value="${eventEsc(eventDateISO(event.date))}"></label>
+        <label><span>Horário</span><input id="event-admin-time" type="time" value="${eventEsc(event.time||'')}"></label>
+      </div>
+      <label><span>Local</span><input id="event-admin-location" maxlength="240" value="${eventEsc(event.location||'')}" placeholder="Adicionar local"></label>
+      <label><span>Informações</span><textarea id="event-admin-description" maxlength="500" rows="5" placeholder="Adicionar informações">${eventEsc(event.description||'')}</textarea></label>
+      ${eventInfoMemberRoles(event,roles)}
+      <p class="event-create-error" id="event-info-error" role="alert" aria-live="polite"></p>
+    </form>`,'Editar escala e funções dos integrantes');
 }
 async function saveEventInfoSheet(){
   const state=eventAdminSheetState,event=state&&findEvent(state.eventId),actor=event&&eventPermissionActor(event),errorTarget=document.getElementById('event-info-error');
   const owner=appCurrentUser.id;
-  if(!event||!eventModel.canEditShared(event,actor.id)){showToast('Somente o líder pode editar a escala.');return;}
+  if(state?.type!=='info'||state.saving||state.owner!==eventInviteOwner()||!errorTarget)return;
+  if(!event||!eventModel.canEditShared(event,actor.id)){
+    showToast('Somente o líder pode editar a escala.');
+    return;
+  }
   const title=document.getElementById('event-admin-title')?.value.trim().slice(0,160)||'';
-  if(!title){if(errorTarget)errorTarget.textContent='Informe o nome da escala.';document.getElementById('event-admin-title')?.focus();return;}
-  let updated=eventModel.create({...event,title,date:document.getElementById('event-admin-date')?.value||'',time:document.getElementById('event-admin-time')?.value||'',location:document.getElementById('event-admin-location')?.value.trim().slice(0,120)||'',description:document.getElementById('event-admin-description')?.value.trim().slice(0,500)||'',syncState:'pending',pendingShared:true});
-  updated=eventModel.withSharedChange(updated,actor,'event.updated','atualizou nome, data, horário, local e informações da escala');
+  if(!title){
+    if(errorTarget)errorTarget.textContent='Informe o nome da escala.';
+    document.getElementById('event-admin-title')?.focus();
+    return;
+  }
+  // Aplique só os campos de função realmente editados ao evento mais recente.
+  const form=errorTarget.closest('form'),selectors=[...form.querySelectorAll('[data-event-member-role]')];
+  const edits=new Map(selectors.filter(select=>state.roles.includes(select.value)&&state.initialRoles.get(select.dataset.eventMemberRole)!==select.value)
+    .map(select=>[select.dataset.eventMemberRole,select.value]));
+  // Preserve as escolhas já salvas offline até o servidor confirmar o envio.
+  const pending=new Map(Object.entries(event.pendingMemberRoles||{}));
+  const members=event.members.map(member=>{
+    const role=edits.get(String(member.id));
+    if(!role||role===member.role)return member;
+    pending.set(String(member.id),role);
+    return {...member,role};
+  });
+  let updated=eventModel.create({
+    ...event,
+    members,
+    pendingMemberRoles:Object.fromEntries(pending),
+    title,
+    date:document.getElementById('event-admin-date')?.value||'',
+    time:document.getElementById('event-admin-time')?.value||'',
+    location:document.getElementById('event-admin-location')?.value.trim().slice(0,240)||'',
+    description:document.getElementById('event-admin-description')?.value.trim().slice(0,500)||'',
+    syncState:'pending',
+    pendingShared:true
+  });
+  updated=eventModel.withSharedChange(updated,actor,'event.updated',edits.size?'atualizou as funções musicais da escala':'atualizou nome, data, horário, local e informações da escala');
+  const controls=[form.parentElement.querySelector('.event-admin-save'),...form.querySelectorAll('input,select,textarea')].filter(Boolean);
+  state.saving=true;
+  controls.forEach(control=>{control.disabled=true});
+  errorTarget.textContent='';
   try{
     eventModel.requireLeader(event,actor.id);
-    try{if(updated.remoteVersion!=null)updated=await eventCollaboration.saveSharedEvent(updated,appCurrentUser);}catch(error){if(!collaborationAllowsOffline(error))throw error}
-    if(owner!==appCurrentUser.id)return;
+    // Só as falhas aceitas pelo fluxo offline permitem guardar sem resposta do servidor.
+    try{
+      if(updated.remoteVersion!=null)updated=await eventCollaboration.saveSharedEvent(updated,appCurrentUser);
+    }catch(error){
+      if(!collaborationAllowsOffline(error))throw error
+    }
+    if(owner!==appCurrentUser.id||state.owner!==eventInviteOwner())return;
     if(!await commitEvents(eventRepository.upsert(setlists,updated).events,{quiet:true}))throw new Error('Não foi possível guardar a escala neste dispositivo.');
-    renderSetlists();if(eventAdminSheetState===state){closeEventAdminSheet();openSD(event.id);}
-  }catch(error){if(errorTarget)errorTarget.textContent=error.message||'Não foi possível atualizar a escala.';}
+    renderSetlists();
+    if(eventAdminSheetState===state){
+      closeEventAdminSheet();
+      openSD(event.id);
+    }
+  }catch(error){
+    if(errorTarget)errorTarget.textContent=error.message||'Não foi possível atualizar a escala.';
+  }finally{
+    state.saving=false;
+    controls.forEach(control=>{control.disabled=false});
+  }
 }
 
 function openEventFieldSheet(eventId,field){
@@ -6966,20 +7234,14 @@ function openSD(id,options={}){
   requestAnimationFrame(()=>{
     condensedEventTitle.classList.toggle('is-truncated',condensedEventTitle.scrollWidth>condensedEventTitle.clientWidth+1);
   });
-  const availableItems=event.repertoire.filter(item=>Boolean(eventSongSource(event,item)));
-  const rows=availableItems.map((item,index)=>{
-    // Membro que não tem a música na biblioteca usa a cópia que veio com o evento (songData).
-    const song=musicas.find(value=>String(value.id)===String(item.songId))||eventSongSource(event,item);if(!song)return'';
-    const effective=eventModel.effectiveRepertoireItem(event,item.id,appCurrentUser.id),variant=eventSongVariant(event,item,appCurrentUser.id);
-    const notes=effective.effective.notes||'';
+  const availableItems=eventRepertoireRows(event,appCurrentUser.id);
+  const rows=availableItems.map(({item,title,key:officialKey,capo:officialCapo,notes,sharedKey})=>{
     // Menu da música para todos: membros salvam na biblioteca/playlist; mover e remover só o líder.
-    const editControl=`<button type="button" class="event-song-edit" onclick="event.stopPropagation();openEventSongMenu('${eventEsc(event.id)}','${eventEsc(item.id)}',this)" aria-label="Abrir opções de ${eventEsc(variant.title)}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"></circle><circle cx="12" cy="12" r="1.6"></circle><circle cx="19" cy="12" r="1.6"></circle></svg></button>`;
-    const officialKey=effective.effective.key||variant.originalKey||variant.key||'—',officialCapo=effective.effective.capo||variant.capo||'—';
-    const sharedKey=eventSharedKey(item,song);
-    const keyControl=canShared?`<div class="event-official-key-control" data-item-id="${eventEsc(item.id)}" role="group" aria-label="Tom oficial de ${eventEsc(variant.title)}" onclick="event.stopPropagation()"><button type="button" onclick="event.stopPropagation();changeEventOfficialKey('${eventEsc(event.id)}','${eventEsc(item.id)}',-1)" aria-label="Descer tom oficial de ${eventEsc(variant.title)}" ${sharedKey?'':'disabled'}>−</button><output aria-live="polite" title="Tom oficial">${eventEsc(sharedKey||'—')}</output><button type="button" onclick="event.stopPropagation();changeEventOfficialKey('${eventEsc(event.id)}','${eventEsc(item.id)}',1)" aria-label="Subir tom oficial de ${eventEsc(variant.title)}" ${sharedKey?'':'disabled'}>+</button></div>`:'';
+    const editControl=`<button type="button" class="event-song-edit" onclick="event.stopPropagation();openEventSongMenu('${eventEsc(event.id)}','${eventEsc(item.id)}',this)" aria-label="Abrir opções de ${eventEsc(title)}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"></circle><circle cx="12" cy="12" r="1.6"></circle><circle cx="19" cy="12" r="1.6"></circle></svg></button>`;
+    const keyControl=canShared?`<div class="event-official-key-control" data-item-id="${eventEsc(item.id)}" role="group" aria-label="Tom oficial de ${eventEsc(title)}" onclick="event.stopPropagation()"><button type="button" onclick="event.stopPropagation();changeEventOfficialKey('${eventEsc(event.id)}','${eventEsc(item.id)}',-1)" aria-label="Descer tom oficial de ${eventEsc(title)}" ${sharedKey?'':'disabled'}>−</button><output aria-live="polite" title="Tom oficial">${eventEsc(sharedKey||'—')}</output><button type="button" onclick="event.stopPropagation();changeEventOfficialKey('${eventEsc(event.id)}','${eventEsc(item.id)}',1)" aria-label="Subir tom oficial de ${eventEsc(title)}" ${sharedKey?'':'disabled'}>+</button></div>`:'';
     const meta=canShared?(officialCapo&&officialCapo!=='—'&&officialCapo!=='0'?`Capo ${eventEsc(officialCapo)}`:''):`Tom ${eventEsc(officialKey)} · Capo ${eventEsc(officialCapo)}`;
     const actions=`<div class="event-repertoire-actions">${canShared?keyControl:''}${editControl}</div>`;
-    return `<div class="sd-row event-repertoire-row" data-repertoire-item-id="${eventEsc(item.id)}" style="cursor:pointer;" onclick="openDetailFromEventItem(${attrJs(event.id)},${attrJs(item.id)})"><div class="event-repertoire-copy"><div class="event-repertoire-title">${eventEsc(variant.title)}</div>${meta?`<div class="event-repertoire-meta">${meta}</div>`:''}${notes?`<div class="event-song-note">${eventEsc(notes)}</div>`:''}</div>${actions}</div>`;
+    return `<div class="sd-row event-repertoire-row" data-repertoire-item-id="${eventEsc(item.id)}" style="cursor:pointer;" onclick="openDetailFromEventItem(${attrJs(event.id)},${attrJs(item.id)})"><div class="event-repertoire-copy"><div class="event-repertoire-title">${eventEsc(title)}</div>${meta?`<div class="event-repertoire-meta">${meta}</div>`:''}${notes?`<div class="event-song-note">${eventEsc(notes)}</div>`:''}</div>${actions}</div>`;
   }).join('');
   const eventIso=eventDateISO(event.date),eventWeekday=eventIso?new Intl.DateTimeFormat('pt-BR',{weekday:'long'}).format(new Date(`${eventIso}T12:00:00`)):'';
   const metaIcons={date:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M7 3v4M17 3v4M3 10h18"></path></svg>',time:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>',place:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"></path><circle cx="12" cy="10" r="2.5"></circle></svg>',info:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM14 3v5h5"></path><path d="M9 13h6M9 17h6"></path></svg>'};
@@ -7289,7 +7551,7 @@ const EVENT_CHAT_BUBBLE_COLORS=['#0789E7','#04488F','#1C8EC8','#0D5F89','#0F8285
 function eventChatBackground(eventId=currentSdId){const values=storage.get(EVENT_CHAT_BACKGROUND_KEY,{}),value=values&&values[String(eventId)];return EVENT_CHAT_BACKGROUNDS.includes(value)?value:'pattern';}
 function eventChatCustomBackground(eventId=currentSdId){const values=storage.get(EVENT_CHAT_CUSTOM_BACKGROUND_KEY,{});return values&&values[String(eventId)]||'';}
 function eventChatBubbleColor(eventId=currentSdId){const values=storage.get(EVENT_CHAT_BUBBLE_COLOR_KEY,{}),value=String(values?.[String(eventId)]||'').toUpperCase();return EVENT_CHAT_BUBBLE_COLORS.includes(value)?value:'#04488F';}
-function applyEventChatBackground(){const chat=document.getElementById('event-chat-view');if(!chat)return;let background=eventChatBackground(),image=eventChatCustomBackground();if(background==='custom'&&!image)background='pattern';chat.dataset.chatBackground=background;chat.style.setProperty('--event-chat-own-bubble',eventChatBubbleColor());chat.style.backgroundImage=background==='pattern'?"linear-gradient(rgba(0,0,0,.26),rgba(0,0,0,.26)),url('assets/chat-cables-background.png')":background==='custom'?`linear-gradient(rgba(0,0,0,.28),rgba(0,0,0,.28)),url(${JSON.stringify(image)})`:'';chat.style.backgroundPosition=['pattern','custom'].includes(background)?'center':'';chat.style.backgroundSize=['pattern','custom'].includes(background)?'cover':'';}
+function applyEventChatBackground(){const chat=document.getElementById('event-chat-view');if(!chat)return;let background=eventChatBackground(),image=eventChatCustomBackground();if(background==='custom'&&!image)background='pattern';chat.dataset.chatBackground=background;chat.style.setProperty('--event-chat-own-bubble',eventChatBubbleColor());chat.style.backgroundImage=background==='pattern'?"linear-gradient(rgba(0,0,0,.26),rgba(0,0,0,.26)),url('assets/chat-cables-background.webp')":background==='custom'?`linear-gradient(rgba(0,0,0,.28),rgba(0,0,0,.28)),url(${JSON.stringify(image)})`:'';chat.style.backgroundPosition=['pattern','custom'].includes(background)?'center':'';chat.style.backgroundSize=['pattern','custom'].includes(background)?'cover':'';}
 function selectEventChatBackground(value){if(!EVENT_CHAT_BACKGROUNDS.includes(value)||!currentSdId||value==='custom'&&!eventChatCustomBackground())return;const values=storage.get(EVENT_CHAT_BACKGROUND_KEY,{});storage.set(EVENT_CHAT_BACKGROUND_KEY,{...(values&&typeof values==='object'?values:{}),[String(currentSdId)]:value});applyEventChatBackground();document.querySelectorAll('[data-theme].chat-appearance-option').forEach(button=>{const selected=button.dataset.theme===value;button.classList.toggle('is-selected',selected);button.setAttribute('aria-checked',String(selected));});}
 function selectEventChatBubbleColor(color){const value=String(color||'').toUpperCase();if(!currentSdId||!EVENT_CHAT_BUBBLE_COLORS.includes(value))return;const values=storage.get(EVENT_CHAT_BUBBLE_COLOR_KEY,{});storage.set(EVENT_CHAT_BUBBLE_COLOR_KEY,{...(values&&typeof values==='object'?values:{}),[String(currentSdId)]:value});applyEventChatBackground();document.querySelectorAll('.chat-bubble-color').forEach(button=>button.setAttribute('aria-checked',String(button.dataset.color===value)));}
 function openEventChatBubbleColors(){const selected=eventChatBubbleColor(),swatches=EVENT_CHAT_BUBBLE_COLORS.map((color,index)=>`<button type="button" class="chat-bubble-color" style="--chat-bubble-color:${color}" data-color="${color}" role="radio" aria-checked="${color===selected}" aria-label="Cor ${index+1}" onclick="selectEventChatBubbleColor('${color}')"><em aria-hidden="true">✓</em></button>`).join('');document.getElementById('modal-body').innerHTML=`<section class="chat-appearance-page chat-bubble-colors-page" aria-label="Balões de chat"><header class="chat-appearance-header"><button type="button" onclick="openChatAppearance()" aria-label="Voltar">‹</button><h2>Balões de chat</h2><button type="button" onclick="openEventChatStyleMenu(this, 'bubbles')" aria-label="Mais opções dos balões" aria-haspopup="menu" aria-expanded="false">•••</button></header><p class="chat-bubble-colors-help">Escolha a cor das suas mensagens. Cada par combina uma versão viva e outra escura para leitura no modo noturno.</p><div class="chat-bubble-colors-grid" role="radiogroup" aria-label="Cores dos balões">${swatches}</div></section>`;document.getElementById('modal-overlay').style.display='flex';}
@@ -7313,8 +7575,22 @@ function eventChatSearchText(message){const attachment=eventChatAttachment(messa
 function openEventChatGroupStyle(){closeEventChatGroupMenu();openChatAppearance();}
 function toggleEventChatGroupMute(){if(!currentSdId)return;const values=storage.get(EVENT_CHAT_MUTE_KEY,{}),id=String(currentSdId),muted=!values[id];if(muted)values[id]=true;else delete values[id];storage.set(EVENT_CHAT_MUTE_KEY,values);document.getElementById('event-chat-group-mute-label').textContent=muted?'Ativar notificações':'Silenciar notificações';showToast(muted?'Notificações desta escala silenciadas.':'Notificações desta escala ativadas.');}
 function openEventChatGroupInfo(){closeEventChatGroupMenu();closeEventChat();}
-async function openEventChat(){const event=findEvent(currentSdId);if(!event)return;try{if(currentAuthState.authenticated)await eventChat.refresh(event.id);}catch(error){showToast('⚠️ '+error.message);}eventChat.markRead(event.id);renderEventChatButton(event);chatReplyTo=null;chatLimit=40;eventChatSearchQuery='';const search=document.getElementById('event-chat-search');if(search)search.hidden=true;document.getElementById('event-chat-title').textContent=event.title;document.getElementById('event-chat-subtitle').textContent=(event.members||[]).map(member=>member.name).filter(Boolean).join(', ')||'Sem participantes';renderEventChatEventAvatar(event);applyEventChatBackground();document.getElementById('event-chat-view').hidden=false;renderEventChatMessages(true);}
-function closeEventChat(){window.eventChatSelection?.cancel();eventChatAudio.cancel();closeEventChatContext();const search=document.getElementById('event-chat-search');if(search)search.hidden=true;eventChatSearchQuery='';document.getElementById('event-chat-view').hidden=true;chatReplyTo=null;if(currentSdId)openSD(currentSdId);}
+async function openEventChat(){const event=findEvent(currentSdId);if(!event)return;
+  const turn=++eventChatOpenTurn,owner=appCurrentUser.id;
+  // Load in parallel with chat history, and bind the mic before it is visible.
+  const audioPending=eventChatAudioReady||window.eventChatAudio?null:window.roudyLoadScript("js/event-chat-audio.js?v=7").catch(()=>null);
+  let historyError;
+  try{if(currentAuthState.authenticated)await eventChat.refresh(event.id);}catch(error){historyError=error;}
+  if(audioPending)await audioPending;
+  if(turn!==eventChatOpenTurn||String(currentSdId)!==String(event.id)||appCurrentUser.id!==owner)return;
+  if(!eventChatAudioReady&&window.eventChatAudio){
+    window.eventChatAudio.initialize({getEvent:()=>findEvent(currentSdId),onMessage:message=>eventChat.receiveAudio(message)});
+    eventChatAudioReady=true;
+  }
+  if(historyError)showToast('⚠️ '+historyError.message);
+  else if(!eventChatAudioReady)showToast('O áudio está indisponível. Você ainda pode conversar por texto.');
+  eventChat.markRead(event.id);renderEventChatButton(event);chatReplyTo=null;chatLimit=40;eventChatSearchQuery='';const search=document.getElementById('event-chat-search');if(search)search.hidden=true;document.getElementById('event-chat-title').textContent=event.title;document.getElementById('event-chat-subtitle').textContent=(event.members||[]).map(member=>member.name).filter(Boolean).join(', ')||'Sem participantes';renderEventChatEventAvatar(event);applyEventChatBackground();document.getElementById('event-chat-view').hidden=false;renderEventChatMessages(true);}
+function closeEventChat(){++eventChatOpenTurn;window.eventChatSelection?.cancel();window.eventChatAudio?.cancel();closeEventChatContext();const search=document.getElementById('event-chat-search');if(search)search.hidden=true;eventChatSearchQuery='';document.getElementById('event-chat-view').hidden=true;chatReplyTo=null;if(currentSdId)openSD(currentSdId);}
 let eventMemberProfileFromChat=false;
 function eventMemberProfileMonth(value){return new Intl.DateTimeFormat('pt-BR',{month:'long',year:'numeric'}).format(new Date(value));}
 function eventMemberCommonHistory(memberId){
@@ -7362,15 +7638,17 @@ function eventChatMessagesShareGroup(first,second){if(!first||!second||first.typ
 function eventChatNeedsTimeDivider(message,previous,index){if(index===0||!previous)return true;return new Date(message.createdAt).getTime()-new Date(previous.createdAt).getTime()>=900000;}
 let eventChatPlayingMessageId=null,eventChatPreviewSongs=[];
 function eventChatSharedSong(message){return message?.song&&typeof message.song==='object'?message.song:null;}
+// Mensagens novas trazem a música inteira em song.data; as antigas só têm o resumo.
+function eventChatFullSong(song){const data=song?.data&&typeof song.data==='object'?song.data:null;if(!data)return song;const {data:_ignored,...summary}=song;return {...summary,...data,title:data.title||summary.title,artist:data.artist||summary.artist};}
 function eventChatSongInLibrary(song){return Boolean(song&&songModel.findDuplicate(musicas,song));}
 async function addEventChatSongToPlaylist(message,button){
   const song=eventChatSharedSong(message);if(!song)return;
   eventChatPreviewSongs=eventChatPreviewSongs.filter(value=>!songModel.findDuplicate([value],song));
-  const result=songRepository.addOrReuse(musicas,{...song,id:'chat_'+Date.now()});if(!await commitSongs(result.songs))return;renderMusicas();
+  const result=songRepository.addOrReuse(musicas,{...eventChatFullSong(song),id:'chat_'+Date.now()});if(!await commitSongs(result.songs))return;renderMusicas();
   button?.classList.add('is-done');button?.setAttribute('aria-label',`“${song.title}” adicionada à playlist`);const label=button?.querySelector('.event-chat-song-action-label');if(label)label.textContent=result.created?'Adicionada':'Na playlist';
   showToast(result.created?'Música adicionada à sua playlist.':'Esta música já está na sua playlist.');return result.song;
 }
-function localEventChatSong(message){const shared=eventChatSharedSong(message);if(!shared)return null;const local=songModel.findDuplicate(musicas,shared);if(local)return local;let preview=songModel.findDuplicate(eventChatPreviewSongs,shared);if(!preview){preview=songModel.create({...shared,id:'chat_preview_'+String(message.id)});eventChatPreviewSongs.push(preview);}return preview;}
+function localEventChatSong(message){const shared=eventChatSharedSong(message);if(!shared)return null;const local=songModel.findDuplicate(musicas,shared);if(local)return local;let preview=songModel.findDuplicate(eventChatPreviewSongs,shared);if(!preview){preview=songModel.create({...eventChatFullSong(shared),id:'chat_preview_'+String(message.id)});eventChatPreviewSongs.push(preview);}return preview;}
 function addEventChatSongToEvent(message){const song=localEventChatSong(message);if(song)showAddSongEventSheet(song,document.activeElement,'repertoire');}
 function toggleEventChatSongPlayback(message,button){
   const song=localEventChatSong(message);if(!song)return;
@@ -7421,7 +7699,7 @@ function renderEventChatMessages(scrollEnd){
   renderPinnedEventMessage();
   let all=[];try{all=eventChat.list(event.id,10000);}catch(error){target.textContent=error.message;return;}const hiddenIds=eventChatHiddenIds(event.id),searchQuery=eventChatSearchQuery;all=all.filter(message=>!hiddenIds.has(String(message.id))&&(!searchQuery||eventChatSearchText(message).includes(searchQuery)));target.textContent='';
   if(all.length>chatLimit)target.appendChild(eventChatButton('Carregar mensagens anteriores',()=>{chatLimit+=40;renderEventChatMessages(false);},'event-chat-load'));
-  const visible=all.slice(-chatLimit),byId=new Map(all.map(message=>[String(message.id),message])),participantColors=eventChatParticipantColorMap(event,all);eventChatAudio.syncMessages(visible);if(searchQuery&&!visible.length){const empty=document.createElement('p');empty.className='event-chat-search-empty';empty.textContent='Nenhuma mensagem encontrada.';target.appendChild(empty);return;}
+  const visible=all.slice(-chatLimit),byId=new Map(all.map(message=>[String(message.id),message])),participantColors=eventChatParticipantColorMap(event,all);if(eventChatAudioReady)window.eventChatAudio.syncMessages(visible);if(searchQuery&&!visible.length){const empty=document.createElement('p');empty.className='event-chat-search-empty';empty.textContent='Nenhuma mensagem encontrada.';target.appendChild(empty);return;}
   visible.forEach((message,index)=>{
     const previous=visible[index-1],next=visible[index+1];
     if(eventChatNeedsTimeDivider(message,previous,index)){const divider=document.createElement('time');divider.className='event-chat-time-divider';divider.dateTime=message.createdAt;divider.textContent=new Date(message.createdAt).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});target.appendChild(divider);}
@@ -7434,7 +7712,7 @@ function renderEventChatMessages(scrollEnd){
       if(!message.deleted&&message.replyTo&&byId.has(String(message.replyTo))){const original=byId.get(String(message.replyTo)),context=document.createElement('div'),label=document.createElement('span'),quote=document.createElement('span'),replyMine=String(original.sender.id)===String(appCurrentUser.id),sourceColor=participantColors.get(String(original.sender.id))||(replyMine?'#0789E7':'#FF8A70');context.className='event-message-reply-context'+(replyMine?' is-own-source':'');context.style.setProperty('--event-reply-author-color',sourceColor);label.className='event-message-reply-label';label.textContent=replyMine?'Você':original.sender.name;quote.className='event-message-reply-quote';quote.textContent=original.content||original.poll&&original.poll.question||'Mensagem';context.append(label,quote);bubble.appendChild(context);}
       if(message.type==='poll'&&!message.deleted)renderPollMessage(bubble,event.id,message);
       else if(message.type==='song'&&!message.deleted)renderEventChatSong(bubble,message);
-      else if(message.type==='audio'&&!message.deleted)eventChatAudio.render(bubble,message);
+      else if(message.type==='audio'&&!message.deleted){if(eventChatAudioReady)window.eventChatAudio.render(bubble,message);else bubble.textContent='Mensagem de áudio indisponível.';}
       else if(['playlist','event','image'].includes(message.type)&&!message.deleted)renderEventChatAttachment(bubble,message);
       else{const content=document.createElement('div');content.className='event-message-content'+(message.deleted?' event-message-deleted':'');if(message.deleted){content.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m6 6 12 12"/></svg>';const label=document.createElement('span');label.textContent=mine?'Você apagou esta mensagem.':'Esta mensagem foi apagada.';content.appendChild(label);}else content.textContent=message.content+(message.editedAt?' (editada)':'');bubble.appendChild(content);}
       if(!message.deleted){const reactions=document.createElement('div');reactions.className='event-message-reactions';Object.entries(message.reactions||{}).forEach(([emoji,voters])=>{const count=(voters||[]).length;if(count){const chip=eventChatButton(emoji+(count>1?' '+count:''),()=>eventChat.react(event.id,message.id,emoji),'event-reaction');chip.setAttribute('aria-label',`${emoji}, ${count} ${count===1?'reação':'reações'}`);if((voters||[]).includes(appCurrentUser.id))chip.classList.add('active');reactions.appendChild(chip);}});stack.appendChild(bubble);stack.appendChild(reactions);installEventMessageContext(row,bubble,message);}
@@ -7525,7 +7803,7 @@ window.eventChatSelectionContext={
  hide:ids=>{const all=storage.get(EVENT_CHAT_HIDDEN_KEY,{}),key=String(currentSdId),hidden=new Set(all[key]||[]);ids.forEach(id=>hidden.add(String(id)));return storage.set(EVENT_CHAT_HIDDEN_KEY,{...all,[key]:[...hidden]});},
  restore:ids=>{const all=storage.get(EVENT_CHAT_HIDDEN_KEY,{}),key=String(currentSdId),restore=new Set(ids.map(String));return storage.set(EVENT_CHAT_HIDDEN_KEY,{...all,[key]:(all[key]||[]).filter(id=>!restore.has(String(id)))});},
  render:()=>renderEventChatMessages(false),
- prepare:()=>{eventChatAudio.cancel();closeEventChatAttachments({focus:false});closeEventChatGroupMenu();document.getElementById('event-chat-input')?.blur();},
+ prepare:()=>{window.eventChatAudio?.cancel();closeEventChatAttachments({focus:false});closeEventChatGroupMenu();document.getElementById('event-chat-input')?.blur();},
  notify:text=>showToast(text)
 };
 function deleteEventMessageForEveryone(){const message=eventChat.list(currentSdId,10000).find(value=>String(value.id)===String(eventChatContextMessageId));if(!message)return closeEventChatContext();eventChat.remove(currentSdId,message.id);closeEventChatContext();}
@@ -7555,20 +7833,24 @@ function closeModalOut(e){if(e.target===document.getElementById('modal-overlay')
 // MANUTENÇÃO: Fechar uma tela também libera áudio e invalida rascunhos/contextos; não remova a limpeza de recursos.
 function closeModal(){stopTuner();toolsMetronome.stop();closeProfilePhotoEditor();const modalOverlay=document.getElementById('modal-overlay');modalOverlay.style.display='none';modalOverlay.classList.remove('notification-center-overlay','event-poll-compose-overlay','event-poll-results-overlay');document.body.removeAttribute('data-account-menu-open');editingId=null;simpleReviewDraft=null;eventSongEditDraft=null;}
 
-function exportarBiblioteca(options={}){
-  const ownerId=requireBackupIdentity();
-  const result=libraryExporter.export({
-    ownerId,authenticated:currentAuthState.authenticated,
-    musicas,
-    perfil:accountProfile(),
-    medleys:medleyBlocos,
-    favoritos:storage.get('sc_favorites_v2',storage.get('cifras_favoritos_v1',[])),
-    configuracoes:{...loadAppSettings(),
-      instrumento:currentInstrument,
-      velocidadeAutoScroll:scrollSpeed,
-      tamanhoFontePalco:stageFontSizes[stageFontIndex]
-    }
-  });
+async function exportarBiblioteca(options={}){
+  let result;
+  try{
+    const ownerId=requireBackupIdentity(),exporter=window.libraryExporter||await libraryBackupData.loadExporter();
+    if(ownerId!==requireBackupIdentity())throw new Error('A conta mudou. Gere o backup novamente.');
+    result=exporter.export({
+      ownerId,authenticated:currentAuthState.authenticated,
+      musicas,
+      perfil:accountProfile(),
+      medleys:medleyBlocos,
+      favoritos:storage.get('sc_favorites_v2',storage.get('cifras_favoritos_v1',[])),
+      configuracoes:{...loadAppSettings(),
+        instrumento:currentInstrument,
+        velocidadeAutoScroll:scrollSpeed,
+        tamanhoFontePalco:stageFontSizes[stageFontIndex]
+      }
+    });
+  }catch(error){if(options.quiet)throw error;showToast('⚠️ '+error.message);return null;}
   const userMessage=`${result.storedCount} música(s) da identidade atual exportadas.`;
   if(!options.quiet){showToast('✅ '+userMessage);alert('Arquivo de backup gerado!\n\n'+userMessage+'\nInclui músicas, nome e foto do perfil, medley, favoritos e preferências. Não inclui escalas. Não inclui sessões, tokens ou caches de outras contas.\n\nA importação complementa os dados atuais sem substituir músicas. Guarde o arquivo em um local seguro.');}
   return result;
@@ -7627,7 +7909,6 @@ if(ambienteLocalTeste&&typeof demoLibrary.testSong==='function'){
 medleyBlocos=medleyRepository.load(null);
 setlists=eventRepository.load(setlists,appIdentity);
 eventChat.initialize({getEvent:findEvent,getCurrentUser:()=>appCurrentUser});
-eventChatAudio.initialize({getEvent:()=>findEvent(currentSdId),onMessage:message=>eventChat.receiveAudio(message)});
 eventChat.subscribe(eventId=>{
   const chat=document.getElementById('event-chat-view');
   if(!chat.hidden&&(!eventId||String(eventId)===String(currentSdId))){try{eventChat.markRead(currentSdId);}catch(error){}}
@@ -7715,7 +7996,7 @@ function cachedAccountOwner(){try{const cached=JSON.parse(localStorage.getItem(C
 function showCachedAccountPlaylists(){try{const cached=cachedAccountOwner(),loginUser=savedLoginUserId();if(cached?.ownerId&&loginUser&&cached.authUserId===loginUser&&!currentAuthState.authenticated)homePlaylists.setProvisionalOwner(cached.ownerId);}catch(_){}}
 showCachedAccountPlaylists();
 // Login só começa com o armazenamento grande pronto (eventos e biblioteca da conta já lidos do IndexedDB).
-(window.storage?.ready||Promise.resolve()).catch(()=>{}).then(()=>appAuth.initialize()).catch(()=>appAuth.getState()).then(state=>{loginGateAuthReady=true;renderLoginGate(state);homePlaylists.openPendingSharedPlaylist?.();automaticEventOffline.schedule();});
+window.roudyAuthReady=(window.storage?.ready||Promise.resolve()).catch(()=>{}).then(()=>appAuth.initialize()).catch(()=>appAuth.getState()).then(state=>{loginGateAuthReady=true;renderLoginGate(state);homePlaylists.openPendingSharedPlaylist?.();automaticEventOffline.schedule();return state;});
 window.addEventListener('online',()=>{if(pendingEventInvitation&&currentAuthState.authenticated)acceptPendingEventInvitation().then(joined=>{if(joined)syncEventsNow(true);});if(eventMigrationCandidate&&currentAuthState.authenticated)migrateLegacyEventsInBackground();else if(eventBackgroundSyncReady&&currentAuthState.authenticated)syncEventsNow(true);});
 window.addEventListener('online',()=>{if(!currentAuthState.authenticated)return;contextAcknowledgements.flush(appCurrentUser.id).then(()=>renderContextualHomeCard()).catch(()=>{});});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible'||!currentAuthState.authenticated)return;if(eventMigrationCandidate)migrateLegacyEventsInBackground();else if(eventBackgroundSyncReady)syncEventsNow(true);librarySync.pull().catch(()=>{});});
@@ -7736,7 +8017,9 @@ youtubePlayerUI.initialize({
   setSongs:stageDetailVideoSongs,
   persistSongs:(songs)=>detailEditBaseline?true:songRepository.save(songs),
   renderSongs:renderMusicas,
-  showToast
+  showToast,
+  // Ouvir em sequência: próximo/anterior seguem a ordem da playlist ou escala em que a música foi aberta.
+  queue:{availability:()=>navigationContext.availability(),move:direction=>{if(!navigationContext.availability()[direction>0?'canNext':'canPrevious'])return;youtubeContinuePlayback=true;navigateSong(direction);}}
 });
 
 // Fundos do chat: a escolha é local a cada conversa, como os demais ajustes de estilo.
@@ -7765,7 +8048,7 @@ const EVENT_CHAT_STYLE_PRESETS=Object.freeze([
 ].map(Object.freeze));
 function eventChatBackgroundImage(background,image=''){
   const wallpaper=eventChatWallpaperSrc(background);
-  if(background==='pattern')return "linear-gradient(rgba(0,0,0,.26),rgba(0,0,0,.26)),url('assets/chat-cables-background.png')";
+  if(background==='pattern')return "linear-gradient(rgba(0,0,0,.26),rgba(0,0,0,.26)),url('assets/chat-cables-background.webp')";
   if(background==='custom'&&image)return `linear-gradient(rgba(0,0,0,.3),rgba(0,0,0,.3)),url(${JSON.stringify(image)})`;
   if(wallpaper)return `linear-gradient(rgba(0,0,0,.24),rgba(0,0,0,.24)),url('${wallpaper}')`;
   return {blue:'linear-gradient(180deg,var(--roudy-navy,#052044),var(--ui-black,#000))',warm:'linear-gradient(180deg,var(--roudy-gold-shadow,#3C2C0A),var(--ui-black,#000))',graphite:'linear-gradient(180deg,var(--roudy-dark,#191A1C),var(--ui-black,#000))'}[background]||'none';
@@ -7864,7 +8147,7 @@ function openEventChatBackgrounds(){
   const historySection=historyCards?`<section class="chat-style-section"><h3>Destacados</h3><div class="chat-background-wallpaper-carousel" role="radiogroup" aria-label="Fundos usados por você">${historyCards}</div></section>`:'';
 document.getElementById('modal-body').innerHTML=`<section class="chat-appearance-page chat-background-picker-page" aria-label="Fundo do chat"><header class="chat-appearance-header"><button type="button" onclick="openChatAppearance()" aria-label="Voltar">‹</button><h2>Fundo</h2><button type="button" onclick="openEventChatStyleMenu(this, 'background')" aria-label="Mais opções do fundo" aria-haspopup="menu" aria-expanded="false">•••</button></header><div class="chat-style-quick-actions chat-background-actions"><label><span class="chat-style-quick-icon chat-style-quick-icon--gallery">${eventChatAttachmentIcon('image')}</span><span>Fotos</span><input type="file" accept="image/*" onchange="setEventChatCustomBackground(this.files[0])"></label><button type="button" onclick="openEventChatBackgroundColors()"><span class="chat-style-quick-icon chat-background-color-orb"></span><span>Cor</span></button></div>${historySection}<section class="chat-style-section"><h3>Sugestões do ROUDY</h3><div class="chat-background-wallpaper-grid" role="radiogroup" aria-label="Sugestões de fundos ROUDY">${EVENT_CHAT_WALLPAPERS.map(wallpaperCard).join('')}</div></section></section>`;document.getElementById('modal-overlay').style.display='flex';
 }
-function eventChatBackgroundPreviewMarkup(){const background=eventChatBackground(),customImage=eventChatCustomBackground(),wallpaper=eventChatWallpaperSrc(background),source=background==='custom'?customImage:background==='pattern'?'assets/chat-cables-background.png':wallpaper,style=source?` style="background-image:linear-gradient(rgba(0,0,0,.2),rgba(0,0,0,.2)),url('${eventEsc(source)}')"`:'';return `<span class="chat-style-quick-icon chat-style-quick-icon--background chat-style-quick-icon--background-${eventEsc(background)}"${style} aria-hidden="true"></span>`;}
+function eventChatBackgroundPreviewMarkup(){const background=eventChatBackground(),customImage=eventChatCustomBackground(),wallpaper=eventChatWallpaperSrc(background),source=background==='custom'?customImage:background==='pattern'?'assets/chat-cables-background.webp':wallpaper,style=source?` style="background-image:linear-gradient(rgba(0,0,0,.2),rgba(0,0,0,.2)),url('${eventEsc(source)}')"`:'';return `<span class="chat-style-quick-icon chat-style-quick-icon--background chat-style-quick-icon--background-${eventEsc(background)}"${style} aria-hidden="true"></span>`;}
 function openChatAppearance(){
 document.getElementById('modal-body').innerHTML=`<section class="chat-appearance-page" aria-label="Estilo do chat"><header class="chat-appearance-header"><button type="button" onclick="closeModal()" aria-label="Voltar">‹</button><h2>Estilo do chat</h2><button type="button" onclick="openEventChatStyleMenu(this)" aria-label="Mais opções do estilo" aria-haspopup="menu" aria-expanded="false">•••</button></header><div class="chat-style-quick-actions"><button type="button" onclick="openEventChatBubbleColors()"><span class="chat-style-quick-icon chat-style-quick-icon--bubble">●</span><span>Balões</span></button><button type="button" onclick="openEventChatBackgrounds()">${eventChatBackgroundPreviewMarkup()}<span>Fundo</span></button></div>${eventChatStylePresetsMarkup()}</section>`;document.getElementById('modal-overlay').style.display='flex';
 }
@@ -7894,8 +8177,8 @@ function openEventChatStyleMenu(trigger, scope='style'){
 }
 </script>
 <script src="js/event-chat-selection.js?v=4"></script>
-<script src="js/song-search.js?v=3"></script>
-<script src="js/search-menu.js?v=100"></script>
+<script src="js/song-search.js?v=4"></script>
+<script src="js/search-menu.js?v=101"></script>
 <script src="js/android-back.js?v=4"></script>
 <script src="js/pull-refresh.js?v=5"></script>
 <script>
@@ -8010,6 +8293,8 @@ if ('serviceWorker' in navigator) {
   overflow-y:auto;
 }
 #song-controls .song-control-strip{grid-template-columns:repeat(6,minmax(0,1fr)) 36px}
+/* Na leitura larga, reserve todo o espaço do botão de abrir o painel sem mudar a grade móvel. */
+@media(min-width:900px){#song-controls .song-control-strip{grid-template-columns:repeat(6,minmax(0,1fr)) 44px}}
 #song-controls .song-control-strip>.song-control-cell{grid-row:1}
 #song-controls button[aria-controls="song-control-panel"]{touch-action:manipulation}
 #song-controls .song-control-bpm{grid-column:5}

@@ -48,8 +48,8 @@ assert.match(eventDetailCss, /event-chat-poll-open\{[^}]*color:var\(--roudy-stag
 assert.match(html, /EVENT_CHAT_BACKGROUND_KEY/);
 assert.match(html, /EVENT_CHAT_BACKGROUNDS=\['pattern','black','blue','warm','graphite','custom'\]/);
 assert.match(html, /EVENT_CHAT_BACKGROUNDS\.includes\(value\)\?value:'pattern'/);
-assert.match(eventDetailCss, /chat-cables-background\.png/);
-assert.match(html, /background==='pattern'\?"linear-gradient\(rgba\(0,0,0,\.26\),rgba\(0,0,0,\.26\)\),url\('assets\/chat-cables-background\.png'\)"/);
+assert.match(eventDetailCss, /chat-cables-background\.webp/);
+assert.match(html, /background==='pattern'\?"linear-gradient\(rgba\(0,0,0,\.26\),rgba\(0,0,0,\.26\)\),url\('assets\/chat-cables-background\.webp'\)"/);
 assert.match(html, /function openChatAppearance/);
 assert.match(eventDetailCss, /#event-chat-view\.event-chat-view\{background:#000/);
 assert.match(eventDetailCss, /event-message\.mine \.event-message-bubble\{background:#2f80ed;color:var\(--text-primary\)\}/);

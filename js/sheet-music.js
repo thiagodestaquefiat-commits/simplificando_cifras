@@ -17,21 +17,7 @@
   const MAX_XML_STORED_CHARS = 450 * 1024; // a música inteira precisa caber no limite da sincronização
   const PDF_MAX_RENDERED_PAGES = 3;
   const PDF_MAX_PAGE_PIXELS = 3_000_000;
-  const FORMATS = ["musicxml", "pdf"];
-
-  function text(value) { return String(value == null ? "" : value).trim(); }
-
-  function normalize(value) {
-    if (!value || typeof value !== "object" || !FORMATS.includes(value.format)) return null;
-    const base = { format: value.format, name: text(value.name).slice(0, 160) || "Partitura", size: Math.max(0, Number(value.size) || 0), addedAt: text(value.addedAt) || null };
-    if (value.format === "musicxml") {
-      const encoding = value.encoding === "gzip-base64" ? "gzip-base64" : "text";
-      const data = typeof value.data === "string" ? value.data : "";
-      return data ? { ...base, encoding, data } : null;
-    }
-    const fileKey = text(value.fileKey);
-    return fileKey ? { ...base, fileKey } : null;
-  }
+  const { normalize } = global.sheetMusic;
 
   // ── Scripts externos (carregados uma vez, sob demanda) ──
   const loading = new Map();
@@ -412,5 +398,5 @@
     options.onRendered?.();
   }
 
-  global.sheetMusic = Object.freeze({ normalize, importFile, discard, render, releasePdf, formatLabel: (sheet) => sheet && sheet.format === "pdf" ? "PDF" : "MusicXML", accept: ".pdf,.musicxml,.xml,.mxl,application/pdf,application/vnd.recordare.musicxml+xml,application/vnd.recordare.musicxml" });
+  global.sheetMusicReader = Object.freeze({ importFile, discard, render, releasePdf });
 })(window);

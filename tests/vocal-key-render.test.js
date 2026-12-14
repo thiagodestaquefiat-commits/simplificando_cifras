@@ -26,17 +26,18 @@ const personal=context.eventModel.effectiveRepertoireItem(event,'item','vocal').
 assert.equal(personal.chordSheetKey,'C','ajuste pessoal não herda o tom-fonte da banda');
 assert.match(context.songFormat.simpleText(context.eventSongModel(song,personal,event.repertoire[0].shared)),/C F G/);
 const elements=new Map();
-function element(id){if(!elements.has(id))elements.set(id,{value:'',disabled:false,textContent:'',innerHTML:'',scrollTop:10,classList:{add(){},remove(){}},setAttribute(){},focus(){}});return elements.get(id);}
+function element(id){if(!elements.has(id))elements.set(id,{value:'',disabled:false,textContent:'',innerHTML:'',scrollTop:10,style:{},classList:{add(){},remove(){},contains(){return false;}},setAttribute(){},focus(){}});return elements.get(id);}
 const calls=[];let failOnce=false;
 Object.assign(context,{
   musicas:[song],setlists:[event],appCurrentUser:{id:'leader',name:'Líder'},eventSongEditCloseTimer:0,eventSongEditDraft:null,
   findEvent:()=>event,eventPermissionActor:()=>({id:'leader',name:'Líder'}),eventSongSource:()=>song,eventEsc:String,
   document:{querySelectorAll:()=>[],getElementById:element,activeElement:null},
   clearTimeout(){},setTimeout(fn){fn();return 0;},requestAnimationFrame(fn){fn();},
-  showToast(){},openSD(){},closeEventSongEditSheet(){},collaborationAllowsOffline:()=>false,
+  showToast(){},openSD(){},closeEventSongEditSheet(){},scheduleEventUpload(){},commitEvents:async events=>{context.setlists=events;return true;},collaborationAllowsOffline:()=>false,
   eventChat:{sendSystem(){}},eventRepository:{upsert:(_events,value)=>({events:[value]}),save(){}},
   eventCollaboration:{async saveSharedItem(value,id,changes){calls.push(changes);if(failOnce){failOnce=false;throw {status:409};}return context.eventModel.applySharedEdit(value,id,'leader',changes);},async getEvent(){return context.eventModel.create({...event,repertoire:[{...event.repertoire[0],shared:{...shared,key:'Bb'}}]});}}
 });
+load('function pendingSharedEvent(','function scheduleEventUpload(');
 load('function eventSharedKey(','let eventLiveRefreshRunning');
 load('function eventSongEditTextForView(','function stepEventSongEditKey(');
 load('async function saveEventSongEdit(','async function clearEventPersonalEdit(');
@@ -52,7 +53,7 @@ load('async function saveEventSongEdit(','async function clearEventPersonalEdit(
   assert.match(element('event-song-edit-text').value,/A D E/,'editor abre com resumo já adaptado');
   element('event-song-edit-key').value='B';
   calls.length=0;await context.saveEventSongEdit();
-  assert.equal(calls[0].key,'B');assert.equal(calls[0].chordSheetKey,'B');assert.match(calls[0].chordSheet,/B E Gb/,'edição manual materializa o novo tom uma vez');
+  assert.equal(calls[0].key,'B');assert.equal(calls[0].chordSheetKey,'B');assert.match(calls[0].chordSheet,/B E (?:F#|Gb)/,'edição manual materializa o novo tom uma vez');
   event=context.eventModel.applyPersonalEdit(event,'item','leader',{key:'C'});
   context.openEventSongEdit(event.id,'item',null,'personal');
   assert.match(element('event-song-edit-text').value,/C F G/,'override só de tom usa o texto da banda com sua fonte real');

@@ -69,5 +69,34 @@ require("../js/event-collaboration-client.js");
   const merged = window.eventRepository.reconcileRemote([local], [serverEvent()]);
   assert.equal(merged.find(e => e.id === "event-1").repertoire.length, 2, "repertório pendente do líder é preservado");
 
+  // Uma função musical escolhida offline é só uma edição de quem ainda está no evento.
+  const withRoles = window.eventModel.create({
+    ...saved,
+    remoteVersion: 1,
+    syncState: "pending",
+    pendingShared: true,
+    members: [{ ...saved.members[0], role: "Vocal" }, { id: "removed", name: "Saiu", role: "Bateria" }],
+    pendingMemberRoles: { [userId]: "Vocal", removed: "Bateria" }
+  });
+  assert.equal(window.eventRepository.save([withRoles]), true);
+  const restored = window.eventRepository.load();
+  assert.equal(restored.find(event => event.id === withRoles.id)?.pendingMemberRoles[userId], "Vocal", "a intenção de edição sobrevive ao cache local");
+  const vocal = await window.eventCollaboration.saveSharedEvent(withRoles, identity.user);
+  assert.equal(puts.length, 4);
+  assert.equal(puts.at(-1).pendingMemberRoles, undefined, "a fila local não vai no contrato da API");
+  assert.equal(vocal.leaderId, userId);
+  assert.equal(vocal.members.find(member => member.id === userId).role, "Vocal");
+  assert.equal(vocal.members.find(member => member.id === joined.id).role, "Baixo");
+  assert.ok(!vocal.members.some(member => member.id === "removed"), "a nova tentativa não reintegra quem saiu");
+  assert.equal(vocal.pendingMemberRoles, undefined, "a confirmação do servidor limpa a edição pendente");
+
+  const migrated = window.eventModel.migrateCurrentUser(
+    { members: [{ id: "local-user", name: "Você", role: "Vocal" }], leaderId: "local-user", pendingMemberRoles: { "local-user": "Vocal" } },
+    { id: userId, role: "Liderança" }, ["local-user"]
+  );
+  assert.equal(migrated.leaderId, userId);
+  assert.equal(migrated.members[0].role, "Vocal", "recuperar os dados da conta não troca o papel escolhido no evento");
+  assert.equal(migrated.pendingMemberRoles[userId], "Vocal");
+
   console.log("event-leader-version-conflict.test.js: OK");
 })().catch(error => { console.error(error); process.exit(1); });

@@ -36,15 +36,20 @@ const server = http.createServer((request, response) => {
       const controlFit = await controls.evaluate(element => ({
         clientWidth: element.clientWidth,
         scrollWidth: element.scrollWidth,
+        disclosure: (() => {
+          const bar = element.getBoundingClientRect(), button = element.querySelector('#song-controls-toggle').getBoundingClientRect();
+          return { width: button.width, overflow: button.right - bar.right };
+        })(),
         strip: (() => { const strip = element.querySelector('.song-control-strip'); return { clientWidth: strip.clientWidth, scrollWidth: strip.scrollWidth, columns: getComputedStyle(strip).gridTemplateColumns, children: [...strip.children].map(child => ({ id: child.id, width: child.getBoundingClientRect().width, minWidth: getComputedStyle(child).minWidth })) }; })()
       }));
       assert.ok(controlFit.scrollWidth <= controlFit.clientWidth, `control strip must fit ${width}px (${controlFit.scrollWidth}/${controlFit.clientWidth}): ${JSON.stringify(controlFit.strip)}`);
+      assert.ok(controlFit.disclosure.width >= 44 && controlFit.disclosure.overflow <= .5, `panel button keeps its 44px hitbox without clipping at ${width}px`);
       assert.ok(await page.locator('#detail-content .song-page[aria-hidden="false"]').evaluate(element => element.scrollWidth <= element.clientWidth), `song content must reflow at ${width}px`);
 
-      await page.evaluate(()=>toggleSongControls());
+      await page.locator('#song-controls-toggle').click();
       assert.equal(await page.locator('#song-control-panel').isVisible(), true);
       assert.equal(await page.getByText('Acessibilidade de leitura', { exact: true }).count(), 0, 'reading accessibility disclosure is not rendered');
-      await page.evaluate(()=>toggleSongControls());
+      await page.locator('#song-controls-toggle').click();
 
       if (width === 390) {
         const musicalText = page.locator('#detail-content .song-page[aria-hidden="false"] .letra-linha, #detail-content .song-page[aria-hidden="false"] .chord-line, #detail-content .song-page[aria-hidden="false"] .full-chord-line:not(.is-section)').first();

@@ -15,7 +15,7 @@ assert.match(html, /id="roudy-search-avatar"[^>]*onclick="openAccountModal\(\)"[
 assert.match(html, /id="tab-search"[\s\S]*?>Buscar<\/span>/, 'Buscar fica na navegação inferior ao lado de Home');
 assert.match(html, /O que vamos tocar hoje\?/);
 for (const label of ['Explorar músicas', 'Abrir Medley']) assert.ok(html.includes(`aria-label="${label}"`));
-assert.ok(html.includes('aria-label="Abrir eventos"'));
+assert.ok(html.includes('aria-label="Abrir escalas"'));
 assert.doesNotMatch(html, /data-search-filter=/, 'resultados não são fragmentados por origem');
 assert.match(html, /js\/song-search\.js/, 'busca usa o orquestrador de biblioteca');
 assert.match(js, /sc_home_last_opened_song_v1/, 'retomada usa histórico real já existente');
@@ -46,6 +46,8 @@ const searchStyles = html.match(/href="(css\/search-menu\.css\?v=\d+)"/)?.[1];
 assert.ok(searchStyles && sw.includes(`"./${searchStyles}"`), 'o cache usa o CSS atual da busca');
 const searchScript = html.match(/src="(js\/search-menu\.js\?v=\d+)"/)?.[1];
 assert.ok(searchScript && sw.includes(`"./${searchScript}"`), 'o cache deve usar a mesma versão da Busca que o HTML');
+const searchEngine = html.match(/src="(js\/song-search\.js\?v=\d+)"/)?.[1];
+assert.ok(searchEngine && sw.includes(`"./${searchEngine}"`), 'o cache deve manter o orquestrador compatível com a Busca');
 assert.match(sw, /js\/home-playlists\.js\?v=\d+/, 'o cache deve usar o placeholder de capa atual');
 assert.match(sw, /js\/list-loading\.js\?v=\d+/, 'o cache deve conter o módulo compartilhado de carregamento');
 

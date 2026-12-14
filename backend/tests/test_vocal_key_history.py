@@ -105,6 +105,24 @@ def test_without_history_leaves_current_key_unchanged(client, app):
     assert event["repertoire"][0]["shared"]["key"] == "Am"
 
 
+def test_leader_can_change_musical_roles_without_transferring_leadership(client, app):
+    prepare(client, app)
+    history(app, "leader-vocal-history", "G", vocalist=LEADER)
+    event = create(client, payload(members=[{"id": OTHER, "name": OTHER, "role": "Baixo"}]))
+    assert event["repertoire"][0]["shared"]["key"] == "C"
+    for member in event["members"]:
+        member["role"] = "Vocal" if member["id"] == LEADER else "Guitarra"
+    unauthorized = client.put(BASE + "/events/" + event["id"], headers=auth("signed-" + OTHER), json=event)
+    assert unauthorized.status_code == 403
+    saved = update(client, event)
+    assert saved["leaderId"] == LEADER
+    assert {m["id"]: m["role"] for m in saved["members"]} == {LEADER: "Vocal", OTHER: "Guitarra"}
+    assert saved["repertoire"][0]["shared"]["key"] == "G"
+    assert saved["repertoire"][0]["shared"]["chordSheet"] == "C F G"
+    saved["description"] = "Ensaio antes da escala"
+    assert update(client, saved)["leaderId"] == LEADER  # mantém a permissão de editar
+
+
 def test_enharmonic_keys_are_agreement_not_conflict(client, app):
     prepare(client, app)
     history(app, "vocal-flat", "Db")

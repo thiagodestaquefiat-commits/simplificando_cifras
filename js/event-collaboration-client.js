@@ -291,8 +291,12 @@
       // líder sobre a versão atual, mantendo os integrantes que estão no servidor.
       if (error.code !== "versao_desatualizada" || normalized.remoteVersion == null) throw error;
       const remote = fromRemote(await request("/events/" + encodeURIComponent(normalized.id), { method: "GET" }));
-      if (String(remote.leaderId) !== String(normalized.leaderId)) throw error;
-      normalized = global.eventModel.create({ ...normalized, members: remote.members, remoteVersion: remote.remoteVersion });
+      if (owner !== personalQueueOwner() || String(remote.leaderId) !== String(normalized.leaderId)) throw error;
+      // Aplique papéis editados só a quem ainda está no evento, sem desfazer entradas ou saídas.
+      const changes = normalized.pendingMemberRoles || {};
+      const members = remote.members.map(member => Object.prototype.hasOwnProperty.call(changes, member.id)
+        ? { ...member, role: changes[member.id] } : member);
+      normalized = global.eventModel.create({ ...normalized, members, remoteVersion: remote.remoteVersion });
       body = await send(normalized);
     }
     if (global.syncRealtime) global.syncRealtime.publishEvent(body.id || normalized.id);

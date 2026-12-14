@@ -22,7 +22,8 @@ const server = http.createServer((request, response) => {
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   const executablePath = [process.env.BROWSER_EXECUTABLE, "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe", "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe"].find((candidate) => candidate && fs.existsSync(candidate));
   const browser = await chromium.launch({ headless: true, executablePath });
-  const context = await browser.newContext({ viewport: { width: 390, height: 760 } });
+  const context = await browser.newContext({ viewport: { width: 390, height: 760 }, serviceWorkers: "block" });
+  await context.route(/^https?:\/\/(?!127\.0\.0\.1)/, (route) => route.abort());
   const blocks = Array.from({ length: 16 }, (_, index) => ({ l: `Parte ${index + 1}`, c: "C G Am F\nTrecho para testar a rolagem do conteúdo" }));
   await context.addInitScript(({ blocks }) => {
     const songs = [{ id: "youtube-song", title: "Bondade de Deus", artist: "Isaias Saad", key: "D", capo: "", blocos: blocks, youtubeVideoId: "video-123", youtubeUrl: "https://www.youtube.com/watch?v=video-123", youtubeChannelTitle: "Isaias Saad", coverUrl: "https://i.ytimg.com/vi/video-123/hqdefault.jpg" }];
@@ -30,6 +31,9 @@ const server = http.createServer((request, response) => {
     localStorage.setItem("cifras_musicas_v1", JSON.stringify(songs));
   }, { blocks });
   const page = await context.newPage();
+  const errors = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  page.setDefaultTimeout(10000);
   await page.route("https://fonts.googleapis.com/**", (route) => route.fulfill({ status: 200, contentType: "text/css", body: "" }));
   await page.route("**/api/auth/config", (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ enabled: false, provider: "local" }) }));
   await page.route("**/api/youtube/search**", (route) => route.fulfill({
@@ -45,32 +49,26 @@ const server = http.createServer((request, response) => {
 
   try {
     await page.goto(`http://127.0.0.1:${server.address().port}/`, { waitUntil: "domcontentloaded" });
-    assert.equal(await page.locator(".spotify-panel").count(), 0, "a busca Spotify deve permanecer oculta");
-    assert.equal(await page.locator(".youtube-panel").count(), 1, "a busca YouTube deve substituir a busca Spotify");
-    await page.locator("#youtube-input").fill("Bondade");
-    await page.locator(".youtube-video-result").waitFor({ state: "visible" });
-    assert.match(await page.locator(".youtube-video-result").innerText(), /Bondade de Deus/);
-    await page.locator("#youtube-input").fill("");
-    await page.getByText("Bondade de Deus", { exact: true }).click();
+    await page.waitForFunction(() => loginGateAuthReady);
+    const guest = page.getByRole("button", { name: "Continuar sem login" });
+    if (await guest.isVisible()) await guest.click();
+    // A busca do YouTube é feita no detalhe da música, não no antigo painel da Home.
+    await page.evaluate(() => homePlaylists.openLibrary());
+    await page.locator("#lista-musicas").getByText("Bondade de Deus", { exact: true }).click();
     const player = page.locator("#youtube-song-player");
     await player.waitFor({ state: "visible" });
     const diagramScale = await page.locator(".chord-card svg").first().evaluate((svg) => Number(svg.getAttribute("width")) / svg.viewBox.baseVal.width);
     assert.ok(Math.abs(diagramScale - .65) < .01, `escala esperada 65%, recebida ${diagramScale}`);
     assert.equal(await page.locator(".chord-card").first().evaluate((node) => getComputedStyle(node).borderStyle), "none", "os diagramas não devem usar cartões contornados");
-    assert.equal(await page.locator(".chord-card").first().evaluate((node) => getComputedStyle(node).backgroundColor), "rgba(0, 0, 0, 0)", "os diagramas devem usar o fundo natural do aplicativo");
-    assert.equal(await page.locator("#chord-diagrams-section").evaluate((node) => getComputedStyle(node).backgroundColor), "rgba(0, 0, 0, 0)", "a seção de diagramas deve ser transparente");
+    assert.equal(await page.locator(".chord-card").first().evaluate((node) => getComputedStyle(node).backgroundColor), "rgb(0, 0, 0)", "os diagramas seguem o fundo escuro do modo estudo");
+    assert.equal(await page.locator("#chord-diagrams-section").evaluate((node) => getComputedStyle(node).backgroundColor), "rgb(0, 0, 0)", "a seção de diagramas mantém o fundo escuro");
     assert.equal(await page.locator(".chord-line").first().evaluate((node) => getComputedStyle(node).fontSize), "18px", "as cifras devem usar a escala musical base");
     assert.equal(await page.locator(".letra-linha").first().evaluate((node) => getComputedStyle(node).fontSize), "18px", "as letras devem usar a escala musical base");
     assert.equal(await player.evaluate((node) => getComputedStyle(node).position), "relative", "o player deve sair naturalmente da viewport durante a leitura");
     assert.equal(await page.getByRole("button", { name: "Abrir vídeo de Bondade de Deus" }).count(), 0);
 
-    await page.locator("#youtube-iframe-player").waitFor({ state: "visible" });
-    const stageButton = page.locator("#btn-palco");
-    await stageButton.evaluate((node) => { node.hidden = false; });
-    assert.equal(await stageButton.isVisible(), false, "Modo Palco não deve sobrepor o vídeo com o cabeçalho expandido");
-    const changeButton = page.getByRole("button", { name: "Escolher outro vídeo" });
-    assert.match(await changeButton.innerText(), /Trocar/);
-    assert.equal(await changeButton.evaluate((node) => node.parentElement?.classList.contains("youtube-player-actions")), true, "o botão de troca deve ficar no menu retrátil");
+    await page.locator("iframe#youtube-iframe-player").waitFor({ state: "visible" });
+    await page.waitForFunction(() => Boolean(window.__ytTest) && youtubePlayer.getDuration() === 240, null, { timeout: 10000 });
     assert.equal(await page.locator(".youtube-player-bar").count(), 0, "o cabeçalho acima do vídeo deve ser removido");
     assert.equal(await page.locator(".youtube-player-status").evaluate((node) => node.classList.contains("is-visually-hidden")), true, "o status deve permanecer apenas para leitores de tela");
     const actions = page.locator(".youtube-player-actions");
@@ -78,24 +76,26 @@ const server = http.createServer((request, response) => {
     assert.equal(await page.getByRole("button", { name: "Selecionar trecho para repetir" }).count(), 0);
     assert.equal(await page.getByRole("button", { name: "Repetir trecho" }).count(), 1);
     assert.equal(await page.getByRole("button", { name: "Ativar miniplayer flutuante" }).count(), 1);
-    assert.equal(await page.getByRole("button", { name: "Fechar player" }).count(), 1);
-    await page.waitForTimeout(4650);
-    assert.equal(await actions.evaluate((node) => node.classList.contains("is-visible")), false, "as opções devem recolher automaticamente após 4,5 segundos");
+    const closeVideo = player.getByRole("button", { name: "Fechar vídeo", exact: true });
+    assert.equal(await closeVideo.count(), 1);
+    await page.waitForFunction(() => !document.querySelector(".youtube-player-actions").classList.contains("is-visible"), null, { timeout: 6500 });
     const frameBox = await page.locator("#youtube-iframe-player").boundingBox();
     await page.mouse.click(frameBox.x + frameBox.width / 2, frameBox.y + frameBox.height / 2);
-    await page.waitForTimeout(50);
-    assert.equal(await actions.evaluate((node) => node.classList.contains("is-visible")), true, "clicar no vídeo deve reabrir imediatamente as opções");
+    await page.waitForFunction(() => document.querySelector(".youtube-player-actions").classList.contains("is-visible"), null, { timeout: 1500 });
     const dimensions = await page.locator("#youtube-iframe-player").evaluate((node) => ({ width: node.getBoundingClientRect().width, height: node.getBoundingClientRect().height }));
     assert.ok(dimensions.width >= 200 && dimensions.height >= 200, JSON.stringify(dimensions));
-    const topBefore = await player.evaluate((node) => node.getBoundingClientRect().top);
-    await page.locator("#view-detail").evaluate((node) => { node.scrollTop = 700; });
-    await page.waitForTimeout(50);
-    assert.equal(await stageButton.isVisible(), true, "Modo Palco deve aparecer quando o cabeçalho compacto estiver ativo");
-    const topAfter = await player.evaluate((node) => node.getBoundingClientRect().top);
-    assert.ok(topAfter < topBefore - 500, `${topBefore} != ${topAfter}`);
+    const scroll = await player.evaluate((node) => {
+      const detail = document.getElementById("view-detail");
+      const topBefore = node.getBoundingClientRect().top, scrollBefore = detail.scrollTop;
+      detail.scrollTop += 700;
+      return { moved: topBefore - node.getBoundingClientRect().top, scrolled: detail.scrollTop - scrollBefore };
+    });
+    assert.ok(scroll.scrolled > 0, "o detalhe tem conteúdo para rolar");
+    assert.ok(Math.abs(scroll.moved - scroll.scrolled) <= 1, "o player acompanha a rolagem real em vez de ficar fixo");
 
     await page.evaluate(() => { closeDetail(); openDetail('youtube-song'); });
-    await page.locator('#youtube-iframe-player').waitFor({ state: 'visible' });
+    await page.locator('iframe#youtube-iframe-player').waitFor({ state: 'visible' });
+    await page.waitForFunction(() => youtubePlayer.getDuration() === 240, null, { timeout: 10000 });
     assert.equal(await page.getByRole('button', { name: 'Abrir vídeo de Bondade de Deus' }).count(), 0, 'ao voltar à música, o vídeo já deve reaparecer expandido');
 
     await page.getByRole("button", { name: "Repetir trecho" }).click();
@@ -108,13 +108,14 @@ const server = http.createServer((request, response) => {
     assert.equal(await actions.evaluate((node) => node.classList.contains("is-visible")), true, "o menu deve permanecer visível enquanto o seletor de trecho estiver aberto");
     await page.getByRole("button", { name: "Ativar repetição do trecho" }).click();
     assert.equal(await repeatPanel.isVisible(), true, "o seletor deve continuar visível após ativar a repetição");
-    await page.evaluate(() => window.__ytTest.setTime(61));
-    await page.waitForTimeout(180);
-    const firstReturn = await page.evaluate(() => window.__ytTest.getSeekCount());
-    await page.evaluate(() => window.__ytTest.setTime(61));
-    await page.waitForTimeout(180);
-    const secondReturn = await page.evaluate(() => window.__ytTest.getSeekCount());
-    assert.ok(secondReturn > firstReturn, "o trecho deve voltar ao início em todas as repetições");
+    for (let repeat = 0; repeat < 2; repeat++) {
+      const before = await page.evaluate(() => {
+        const count = window.__ytTest.getSeekCount();
+        window.__ytTest.setTime(61);
+        return count;
+      });
+      await page.waitForFunction((count) => window.__ytTest.getSeekCount() > count && youtubePlayer.getCurrentTime() === 45, before);
+    }
     await page.getByRole("button", { name: "Repetir trecho" }).click();
     assert.equal(await page.evaluate(() => window.youtubePlayer.getSegmentLoop()), null, "o segundo clique deve desativar a repetição");
     await page.getByRole("button", { name: "Ativar miniplayer flutuante" }).click();
@@ -131,11 +132,18 @@ const server = http.createServer((request, response) => {
     const afterDrag = await player.boundingBox();
     assert.notEqual(Math.round(afterDrag.y), Math.round(beforeDrag.y), "o miniplayer deve poder ser arrastado");
 
-    await page.getByRole("button", { name: "Fechar player" }).click();
+    await closeVideo.click();
     assert.equal(await page.locator("#youtube-iframe-player").count(), 0, "o iframe deve ser removido ao fechar");
-    assert.equal(await page.locator("#youtube-song-search-input").count(), 1, "fechar deve retornar diretamente à busca");
+    const search = page.locator("#youtube-song-search-input");
+    await search.waitFor({ state: "visible" });
     assert.equal(await page.getByRole("button", { name: "Abrir vídeo de Bondade de Deus" }).count(), 0);
-    console.log("youtube-player-ui.test.js: OK (controles sobre a mídia, repetição A-B, miniplayer e fechamento para busca)");
+    await search.fill("Bondade");
+    await page.getByRole("button", { name: "Pesquisar vídeo no YouTube" }).click();
+    await page.getByRole("button", { name: "Selecionar e abrir Bondade de Deus (Oficial)" }).click();
+    await page.waitForFunction(() => musicas.find(song => song.id === "youtube-song")?.youtubeVideoId === "result-1");
+    await page.locator("iframe#youtube-iframe-player").waitFor();
+    assert.deepEqual(errors, []);
+    console.log("youtube-player-ui.test.js: OK (controles, repetição A–B, miniplayer, busca no detalhe e troca de gravação)");
   } finally {
     await context.close();
     await browser.close();

@@ -20,6 +20,16 @@ assert.ok(!entries.some(entry => entry.startsWith("./assets/login/") && entry.en
 assert.ok(entries.every(entry => fs.existsSync(path.resolve(root, entry.split("?")[0]))), "arquivos do cache existem");
 const body = entry => fs.statSync(path.resolve(root, entry.split("?")[0])).size;
 assert.ok(entries.filter(entry => entry.startsWith("./assets/login/")).reduce((total, entry) => total + body(entry), 0) < 500_000);
+assert.ok(!entries.some(entry => /^\.\/assets\/search\/(?:musicas|eventos|playlists|medley)(?:-album)?\.(?:svg|webp)(?:\?|$)/.test(entry)), "variantes antigas não entram no cache inicial");
+for (const card of ["musicas", "eventos", "playlists", "medley"]) {
+  for (const format of ["webp", "jpg"]) assert.ok(entries.includes(`./assets/search/${card}-editorial-20261202.${format}`), "artes atuais e alternativas disponíveis offline");
+}
+const optimizedBackgrounds = ["chat-cables-background", "playlist-hero-background"];
+for (const image of optimizedBackgrounds) {
+  const optimized = `./assets/${image}.webp`, original = `./assets/${image}.png`;
+  assert.ok(entries.includes(optimized) && !entries.includes(original), "pré-carrega apenas a versão leve");
+  assert.ok(body(optimized) < body(original));
+}
 
 const server = http.createServer((request, response) => {
   const origin = "http://127.0.0.1:" + server.address().port;
@@ -103,6 +113,23 @@ const server = http.createServer((request, response) => {
     await page.reload({ waitUntil:"domcontentloaded" });
     await page.waitForFunction(() => typeof homePlaylists?.openLibrary === "function");
     await page.getByRole("button",{name:"Continuar sem login"}).click();
+    await page.evaluate(() => openPrimarySearchTab());
+    const art = page.locator(".roudy-search-shortcut-graphic");
+    assert.equal(await art.count(), 4);
+    for (const card of await art.all()) {
+      assert.equal(await card.getAttribute("loading"), "lazy");
+      await card.scrollIntoViewIfNeeded();
+      const dimensions = await card.evaluate(async image => { await image.decode(); return [image.naturalWidth, image.naturalHeight]; });
+      assert.ok(dimensions.every(value => value > 0), "a arte atual aparece na primeira visita à Busca já offline");
+    }
+    assert.deepEqual(await page.evaluate(async images => Promise.all(images.map(async image => {
+      const source = new Image();
+      source.src = `/assets/${image}.webp`;
+      await source.decode();
+      return [source.naturalWidth, source.naturalHeight];
+    })), optimizedBackgrounds), [[1644, 3750], [941, 1672]], "fundos mantêm suas dimensões e abrem sem rede");
+    assert.match(await page.evaluate(() => eventChatBackgroundImage("pattern")), /chat-cables-background\.webp/);
+    await page.evaluate(() => roudySearchMenu.close());
     assert.equal(await page.evaluate(() => musicas.some(song=>song.id==="pwa-preserve-song")), true);
     assert.equal(await page.evaluate(() => storage.ready.then(()=>storage.get("sc_personal_song_caches_v1",{})["audit-owner"][0].id)), "pwa-preserve-song");
     await page.evaluate(() => openDetail("pwa-preserve-song"));
@@ -111,7 +138,7 @@ const server = http.createServer((request, response) => {
     await chord.tap();
     await page.getByRole("button",{name:"Pausar acorde G",exact:true}).waitFor();
     assert.deepEqual(errors, []);
-    console.log("performance-progressive-ui: OK (atualização, biblioteca e busca, cifra, dados anteriores e áudio offline)");
+    console.log("performance-progressive-ui: OK (atualização, biblioteca, artes da Busca, fundos, cifra, dados anteriores e áudio offline)");
   } finally {
     await browser?.close();
     server.close();
