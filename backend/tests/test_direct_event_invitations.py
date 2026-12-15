@@ -138,3 +138,44 @@ def test_leader_sees_pending_invitations_until_answered(client, app):
     assert client.get(url, headers=auth("signed-outsider")).status_code == 403
     assert reply(client, created.get_json()["id"]).status_code == 200
     assert client.get(url, headers=auth("signed-leader-user")).get_json()["invitations"] == []
+
+
+def test_leader_cancels_pending_invitation(client, app):
+    setup(client, app)
+    invitation = invite(client).get_json()["id"]
+    url = BASE + f"/events/event-sunday/direct-invitations/{invitation}"
+    assert client.delete(url, headers=auth("signed-member-user")).status_code == 403
+    assert client.delete(url, headers=auth("signed-outsider")).status_code == 403
+    cancelled = client.delete(url, headers=auth("signed-leader-user"))
+    assert cancelled.status_code == 200 and cancelled.get_json() == {"status": "cancelled"}
+    assert client.delete(url, headers=auth("signed-leader-user")).status_code == 200
+    assert client.get(BASE + "/direct-invitations", headers=auth("signed-member-user")).get_json()["invitations"] == []
+    pending = client.get(BASE + "/events/event-sunday/direct-invitations", headers=auth("signed-leader-user")).get_json()
+    assert pending["invitations"] == []
+    late = reply(client, invitation)
+    assert late.status_code == 410 and "convite_cancelado" in str(late.get_json())
+    assert client.get(BASE + "/events/event-sunday", headers=auth("signed-member-user")).status_code == 403
+    assert invite(client).status_code == 201
+
+
+def test_cancel_after_accept_is_refused(client, app):
+    setup(client, app)
+    invitation = invite(client).get_json()["id"]
+    assert reply(client, invitation).status_code == 200
+    url = BASE + f"/events/event-sunday/direct-invitations/{invitation}"
+    assert client.delete(url, headers=auth("signed-leader-user")).status_code == 409
+
+
+def test_leader_changes_role_and_removes_member(client, app):
+    setup(client, app)
+    assert reply(client, invite(client).get_json()["id"]).status_code == 200
+    event = client.get(BASE + "/events/event-sunday", headers=auth("signed-leader-user")).get_json()
+    members = [dict(m, role="Baixo") if m["id"] == "member-user" else m for m in event["members"]]
+    payload = dict(event, members=members)
+    changed = client.put(BASE + "/events/event-sunday", headers=auth("signed-leader-user"), json=payload)
+    assert changed.status_code == 200, changed.get_json()
+    assert [m["role"] for m in changed.get_json()["members"] if m["id"] == "member-user"] == ["Baixo"]
+    payload = dict(changed.get_json(), members=[m for m in changed.get_json()["members"] if m["id"] != "member-user"])
+    removed = client.put(BASE + "/events/event-sunday", headers=auth("signed-leader-user"), json=payload)
+    assert removed.status_code == 200, removed.get_json()
+    assert client.get(BASE + "/events/event-sunday", headers=auth("signed-member-user")).status_code == 403

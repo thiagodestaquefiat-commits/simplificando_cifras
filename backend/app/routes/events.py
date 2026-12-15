@@ -1287,6 +1287,31 @@ def list_event_pending_invitations(event_id):
     return jsonify({"invitations": pending})
 
 
+@blueprint.delete("/events/<event_id>/direct-invitations/<invitation_id>")
+@authenticated
+@limiter.limit("30 per minute", key_func=lambda: g.current_user.id)
+def cancel_direct_invitation(event_id, invitation_id):
+    """Thiago, 15/12/2026: o líder convidou pessoas erradas e não tinha como desfazer.
+    Só o líder cancela; o convite fica marcado como cancelado (não é apagado)."""
+    _account_required()
+    event = Event.query.filter_by(id=event_id).with_for_update().first()
+    if event is None:
+        raise ApiError("evento_nao_encontrado", "Evento não encontrado.", 404)
+    _leader(event, g.current_user.id)
+    invitation = (DirectEventInvitation.query.filter_by(id=invitation_id, event_id=event.id)
+                  .populate_existing().with_for_update().first())
+    if invitation is None:
+        raise ApiError("convite_invalido", "Convite não encontrado.", 404)
+    if invitation.status == "cancelled":
+        return jsonify({"status": "cancelled"})
+    if invitation.status != "pending":
+        raise ApiError("convite_respondido", "Essa pessoa já respondeu o convite.", 409)
+    invitation.status = "cancelled"
+    invitation.responded_at = datetime.now(timezone.utc)
+    db.session.commit()
+    return jsonify({"status": "cancelled"})
+
+
 @blueprint.get("/direct-invitations")
 @authenticated
 @limiter.limit("60 per minute", key_func=lambda: g.current_user.id)
@@ -1324,6 +1349,8 @@ def respond_direct_invitation(invitation_id):
             return jsonify({"event": _serialize_event(event, g.current_user.id)})
         if invitation.status == "rejected" and action == "reject":
             return jsonify({"status": "rejected"})
+        if invitation.status == "cancelled":
+            raise ApiError("convite_cancelado", "O líder cancelou este convite.", 410)
         raise ApiError("convite_respondido", "O convite já foi respondido.", 409)
     if _utc(invitation.expires_at) <= datetime.now(timezone.utc) or invitation.created_by != event.leader_id:
         raise ApiError("convite_expirado", "Convite expirado. Peça um novo convite ao líder.", 410)

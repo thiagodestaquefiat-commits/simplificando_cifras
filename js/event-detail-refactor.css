@@ -513,3 +513,9 @@
 .event-pending-invite-name{overflow:hidden;color:#f3f4f6;font-size:15px;font-weight:600;text-overflow:ellipsis;white-space:nowrap}
 .event-pending-invite-role{color:#a1a1aa;font-size:13px}
 .event-pending-invite-status{flex:0 0 auto;padding:4px 10px;border-radius:999px;background:rgba(250,204,21,.12);color:#facc15;font-size:12px;font-weight:600}
+/* Integrantes e convites (15/12/2026): o líder toca para trocar a função, remover ou cancelar o convite. */
+.event-pending-invite[role="button"]{cursor:pointer;-webkit-tap-highlight-color:transparent}
+.event-pending-invite[role="button"]:active{background:#202124}
+.event-pending-invite[role="button"]:focus-visible{outline:2px solid rgb(72 153 255);outline-offset:2px}
+.event-member-role-options{max-height:min(52vh,420px);overflow-y:auto;overscroll-behavior:contain}
+.event-member-role-options button[aria-current="true"]{color:#fff;font-weight:700}

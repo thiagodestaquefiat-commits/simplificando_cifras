@@ -33,7 +33,7 @@
 <link rel="stylesheet" href="js/account-tools.css?v=4">
 <link rel="stylesheet" href="js/account-profile.css?v=5">
 <link rel="stylesheet" href="js/event-member-profile.css?v=2">
-  <link rel="stylesheet" href="js/event-detail-refactor.css?v=154">
+  <link rel="stylesheet" href="js/event-detail-refactor.css?v=155">
 <link rel="stylesheet" href="css/qr-stage-light.css?v=3">
 <link rel="stylesheet" href="js/event-chat-song.css?v=8">
 <link rel="stylesheet" href="js/account-contribution.css?v=14">
@@ -1622,7 +1622,7 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}html{overscroll
 <script src="js/smart-scroll.js?v=9"></script>
 <script src="js/scroll-diagnostics.js?v=1"></script>
 <script src="js/sync-realtime.js?v=2"></script>
-<script src="js/event-collaboration-client.js?v=26"></script>
+<script src="js/event-collaboration-client.js?v=27"></script>
 <script src="js/push-notifications.js?v=1"></script>
 <script src="js/event-share.js?v=7"></script>
 <script src="js/preparation-receipts.js?v=2"></script>
@@ -1675,7 +1675,9 @@ function shiftToken(tok,s){
       const suf=tok.slice(cn.length);
       const isMinor=cn.length>1&&cn.endsWith('m');
       const root=isMinor?cn.slice(0,-1):cn;
-      const newRoot=shiftNote(root,s);
+      let newRoot=shiftNote(root,s);
+      // Tom menor: G#m é a grafia mais usada (Abm quase não aparece em cifra). Thiago, 15/12/2026.
+      if(isMinor&&newRoot==='Ab')newRoot='G#';
       if(suf.startsWith('/')){return newRoot+(isMinor?'m':'')+'/'+shiftNote(suf.slice(1),s);}
       return newRoot+(isMinor?'m':'')+suf;
     }
@@ -6546,7 +6548,7 @@ function eventParticipantsMarkup(event){
   const cards=members.map((member,index)=>{
     const leader=String(member.id)===String(event.leaderId),role=String(eventMemberRole(member,event.leaderId)||'').trim(),representative=index<visibleLimit;
     const currentOrbit=leader?-1:orbitIndex++;
-    return `<li class="event-member-card${leader?' is-leader':''}${representative?'':' is-constellation-hidden'}" data-member-index="${index}" data-orbit-index="${currentOrbit}" data-representative="${representative?'true':'false'}"${leader?' data-leader="true"':''}><button class="event-member-avatar event-member-avatar-button${member.avatarUrl?'':' roudy-avatar-fallback '+eventAvatarPaletteClass(member.id||member.name)}" type="button" onclick="openEventMemberProfile('${eventEsc(member.id)}',false)" aria-label="Ver perfil de ${eventEsc(member.name)}">${eventMemberAvatar(member)}</button>${leader?'<span class="event-leader-orbit-label" aria-hidden="true">LÍDER</span>':''}<span class="event-member-copy"><span class="event-member-name">${eventEsc(member.name)}</span>${role?`<span class="event-member-role">${eventEsc(role)}</span>`:''}</span></li>`;
+    return `<li class="event-member-card${leader?' is-leader':''}${representative?'':' is-constellation-hidden'}" data-member-index="${index}" data-orbit-index="${currentOrbit}" data-representative="${representative?'true':'false'}"${leader?' data-leader="true"':''}><button class="event-member-avatar event-member-avatar-button${member.avatarUrl?'':' roudy-avatar-fallback '+eventAvatarPaletteClass(member.id||member.name)}" type="button" onclick="openEventMemberActions('${eventEsc(member.id)}',this)" aria-label="${eventEsc(member.name)}: opções do integrante">${eventMemberAvatar(member)}</button>${leader?'<span class="event-leader-orbit-label" aria-hidden="true">LÍDER</span>':''}<span class="event-member-copy"><span class="event-member-name">${eventEsc(member.name)}</span>${role?`<span class="event-member-role">${eventEsc(role)}</span>`:''}</span></li>`;
   }).join('');
   const isCurrentMember=members.some(member=>String(member.id)===String(appCurrentUser.id)),canLeave=isCurrentMember&&String(event.leaderId)!==String(appCurrentUser.id);
   const leave=canLeave?`<div class="event-leave-card"><button type="button" class="event-leave-button" onclick="leaveEvent('${eventEsc(event.id)}',this)">Sair da escala</button></div>`:'';
@@ -6560,7 +6562,7 @@ function eventPendingInvitesAllowed(event){return Boolean(event&&currentAuthStat
 function eventPendingInvitesRows(event){
   const cached=eventPendingInvites.get(String(event.id));
   if(!eventPendingInvitesAllowed(event)||!cached||cached.owner!==appCurrentUser.id||!cached.list.length)return '';
-  const rows=cached.list.map(item=>{const role=item.role?eventInviteRoleDisplayName(item.role):'';const avatar=item.avatarUrl?`<img src="${eventEsc(item.avatarUrl)}" alt="" loading="lazy">`:eventEsc(String(item.name||'?').trim().charAt(0).toLocaleUpperCase('pt-BR'));return `<li class="event-pending-invite"><span class="event-pending-invite-avatar${item.avatarUrl?'':' roudy-avatar-fallback '+eventAvatarPaletteClass(item.userId||item.name)}" aria-hidden="true">${avatar}</span><span class="event-pending-invite-copy"><span class="event-pending-invite-name">${eventEsc(item.name||'Integrante')}</span>${role?`<span class="event-pending-invite-role">${eventEsc(role)}</span>`:''}</span><span class="event-pending-invite-status">Aguardando</span></li>`;}).join('');
+  const rows=cached.list.map(item=>{const role=item.role?eventInviteRoleDisplayName(item.role):'';const avatar=item.avatarUrl?`<img src="${eventEsc(item.avatarUrl)}" alt="" loading="lazy">`:eventEsc(String(item.name||'?').trim().charAt(0).toLocaleUpperCase('pt-BR'));return `<li class="event-pending-invite" role="button" tabindex="0" aria-label="${eventEsc(item.name||'Integrante')}: convite aguardando resposta. Toque para cancelar" onclick="openEventInviteActions('${eventEsc(event.id)}','${eventEsc(item.id)}',this)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openEventInviteActions('${eventEsc(event.id)}','${eventEsc(item.id)}',this)}"><span class="event-pending-invite-avatar${item.avatarUrl?'':' roudy-avatar-fallback '+eventAvatarPaletteClass(item.userId||item.name)}" aria-hidden="true">${avatar}</span><span class="event-pending-invite-copy"><span class="event-pending-invite-name">${eventEsc(item.name||'Integrante')}</span>${role?`<span class="event-pending-invite-role">${eventEsc(role)}</span>`:''}</span><span class="event-pending-invite-status">Aguardando</span></li>`;}).join('');
   return `<h3 class="event-pending-invites-title">Aguardando resposta</h3><ul class="event-pending-invites-list">${rows}</ul>`;
 }
 function eventPendingInvitesMarkup(event){return `<div class="event-pending-invites" data-event-pending="${eventEsc(event.id)}">${eventPendingInvitesRows(event)}</div>`;}
@@ -6618,6 +6620,82 @@ function setupEventParticipantsMorph(){
   eventParticipantsMorphCleanup=()=>{view.removeEventListener('scroll',requestRender);window.removeEventListener('resize',requestRender);if(frame)cancelAnimationFrame(frame);};
 }
 function openEventMemberEditor(id){openEventInviteSheet(id)}
+// Thiago, 15/12/2026: o líder só conseguia adicionar integrantes. Agora, ao tocar num integrante,
+// o líder pode trocar a função ou remover da escala; tocar num convite pendente permite cancelá-lo.
+// Usa a mesma folha de opções da música da escala. Remover e cancelar sempre pedem confirmação.
+const eventMembershipBusy=new Set();
+function eventViewerIsLeader(event){return Boolean(event&&event.remoteVersion!=null&&eventModel.canEditShared(event,eventPermissionActor(event).id));}
+function openEventMemberActions(memberId,trigger){
+  const event=findEvent(currentSdId),member=event&&(event.members||[]).find(value=>String(value.id)===String(memberId));
+  if(!event||!member)return;
+  const isLeaderCard=String(member.id)===String(event.leaderId);
+  if(!eventViewerIsLeader(event)||isLeaderCard){openEventMemberProfile(memberId,false);return;}
+  const layer=ensureEventSongMenuLayer(),role=eventMemberRole(member,event.leaderId)||'Integrante';
+  eventSongMenuState={eventId:event.id,memberId:member.id,trigger:trigger||document.activeElement};
+  layer.innerHTML=`<section class="event-song-menu-sheet" role="dialog" aria-modal="true" aria-label="Opções de ${eventEsc(member.name)}" onclick="event.stopPropagation()"><div class="event-song-menu-handle" aria-hidden="true"></div><header><strong>${eventEsc(member.name||'Integrante')}</strong><span>${eventEsc(role)}</span></header><div class="event-song-menu-group"><button type="button" onclick="eventMemberMenuProfile()">${eventSongMenuIcon('person')}<span>Ver perfil</span></button><button type="button" onclick="eventMemberMenuRoles()">${eventSongMenuIcon('band')}<span>Trocar função</span></button><button type="button" class="event-song-menu-danger" onclick="eventMemberMenuRemove()">${eventSongMenuIcon('trash')}<span>Remover da escala</span></button></div><button type="button" class="event-song-menu-cancel" onclick="closeEventSongMenu()">Cancelar</button></section>`;
+  layer.setAttribute('aria-hidden','false');requestAnimationFrame(()=>layer.classList.add('is-open'));
+}
+function eventMemberMenuProfile(){const state=eventSongMenuState;if(!state?.memberId)return;closeEventSongMenu({restoreFocus:false});setTimeout(()=>openEventMemberProfile(state.memberId,false),180);}
+function eventMemberMenuRoles(){
+  const state=eventSongMenuState,event=state&&findEvent(state.eventId),member=event&&(event.members||[]).find(value=>String(value.id)===String(state.memberId));
+  const sheet=document.querySelector('#event-song-menu-layer .event-song-menu-sheet');if(!member||!sheet)return;
+  const current=String(member.role||''),roles=eventInviteRoles();
+  const buttons=roles.map((role,index)=>`<button type="button" data-role-index="${index}"${role===current?' aria-current="true"':''}>${eventInviteRoleIcon(role).replace('<svg ','<svg aria-hidden="true" ')}<span>${eventEsc(eventInviteRoleDisplayName(role))}${role===current?' ✓':''}</span></button>`).join('');
+  sheet.innerHTML=`<div class="event-song-menu-handle" aria-hidden="true"></div><header><strong>Trocar função</strong><span>${eventEsc(member.name||'Integrante')}</span></header><div class="event-song-menu-group event-member-role-options">${buttons}</div><button type="button" class="event-song-menu-cancel" onclick="closeEventSongMenu()">Cancelar</button>`;
+  sheet.querySelectorAll('[data-role-index]').forEach(button=>button.addEventListener('click',()=>{const role=roles[Number(button.dataset.roleIndex)];if(role)eventMemberApplyRole(role);}));
+  sheet.querySelector('[aria-current="true"]')?.scrollIntoView?.({block:'nearest'});
+}
+function eventMemberApplyRole(role){
+  const state=eventSongMenuState;if(!state?.memberId)return;closeEventSongMenu({restoreFocus:false});
+  updateEventMembership(state.eventId,members=>members.map(value=>String(value.id)===String(state.memberId)?{...value,role}:value),'Função alterada.');
+}
+function eventMemberMenuRemove(){
+  const state=eventSongMenuState,event=state&&findEvent(state.eventId),member=event&&(event.members||[]).find(value=>String(value.id)===String(state.memberId));if(!member)return;
+  closeEventSongMenu({restoreFocus:false});
+  if(!appConfirm(`Remover ${member.name||'este integrante'} da escala? Ele deixará de ver a escala e de receber os avisos dela.`))return;
+  updateEventMembership(state.eventId,members=>members.filter(value=>String(value.id)!==String(state.memberId)),'Integrante removido da escala.');
+}
+async function updateEventMembership(eventId,change,message){
+  const owner=appCurrentUser.id,key=String(eventId);if(eventMembershipBusy.has(key))return;
+  let event=findEvent(eventId);if(!eventViewerIsLeader(event)){showToast('Somente o líder pode alterar os integrantes.');return;}
+  if(navigator.onLine===false){showToast('Conecte-se à internet para alterar os integrantes.');return;}
+  eventMembershipBusy.add(key);
+  try{
+    if(event.pendingShared){await syncEventsNow(true);if(owner!==appCurrentUser.id)return;event=findEvent(eventId);if(!event||event.pendingShared){showToast('⚠️ A escala ainda não foi enviada. Tente de novo quando a conexão voltar.');return;}}
+    // Parte sempre da lista do servidor: quem aceitou o convite agora não pode sumir.
+    const remote=await eventCollaboration.getEvent(eventId,appCurrentUser);if(owner!==appCurrentUser.id)return;
+    if(String(remote.leaderId)!==String(appCurrentUser.id)){showToast('Somente o líder pode alterar os integrantes.');return;}
+    const members=change(remote.members||[]);
+    let candidate=eventModel.create({...event,members,leaderId:remote.leaderId,remoteVersion:remote.remoteVersion,syncState:'pending',pendingShared:true});
+    candidate=eventModel.withSharedChange(candidate,appCurrentUser,'event.updated','Atualizou os integrantes da escala');
+    const saved=await eventCollaboration.saveSharedEvent(candidate,appCurrentUser);
+    if(owner!==appCurrentUser.id||!await commitEvents(eventRepository.upsert(setlists,saved).events))return;
+    showToast(message);
+    if(String(currentSdId)===key&&document.getElementById('view-sd').style.display==='flex'){const position=document.getElementById('view-sd').scrollTop;openSD(saved.id);document.getElementById('view-sd').scrollTop=position;}
+  }catch(error){showToast('⚠️ '+(error?.message||'Não foi possível alterar os integrantes.'));}
+  finally{eventMembershipBusy.delete(key);}
+}
+function openEventInviteActions(eventId,invitationId,trigger){
+  const event=findEvent(eventId),invite=eventPendingInvites.get(String(eventId))?.list?.find(value=>String(value.id)===String(invitationId));
+  if(!event||!invite||!eventViewerIsLeader(event))return;
+  const layer=ensureEventSongMenuLayer(),role=invite.role?eventInviteRoleDisplayName(invite.role):'';
+  eventSongMenuState={eventId:event.id,invitationId:invite.id,trigger:trigger||document.activeElement};
+  layer.innerHTML=`<section class="event-song-menu-sheet" role="dialog" aria-modal="true" aria-label="Convite de ${eventEsc(invite.name||'Integrante')}" onclick="event.stopPropagation()"><div class="event-song-menu-handle" aria-hidden="true"></div><header><strong>${eventEsc(invite.name||'Integrante')}</strong><span>Convite aguardando resposta${role?' · '+eventEsc(role):''}</span></header><div class="event-song-menu-group"><button type="button" class="event-song-menu-danger" onclick="eventInviteMenuCancel()">${eventSongMenuIcon('trash')}<span>Cancelar convite</span></button></div><button type="button" class="event-song-menu-cancel" onclick="closeEventSongMenu()">Voltar</button></section>`;
+  layer.setAttribute('aria-hidden','false');requestAnimationFrame(()=>layer.classList.add('is-open'));
+}
+async function eventInviteMenuCancel(){
+  const state=eventSongMenuState;if(!state?.invitationId)return;
+  const key=String(state.eventId),cached=eventPendingInvites.get(key),invite=cached?.list?.find(value=>String(value.id)===String(state.invitationId));
+  closeEventSongMenu({restoreFocus:false});
+  if(!invite||!appConfirm(`Cancelar o convite de ${invite.name||'este integrante'}? O convite deixa de aparecer para ele.`))return;
+  try{
+    await eventCollaboration.cancelEventInvitation(key,invite.id);
+    const current=eventPendingInvites.get(key);if(current)eventPendingInvites.set(key,{...current,list:current.list.filter(value=>String(value.id)!==String(invite.id))});
+    const event=findEvent(key),slot=document.querySelector(`#view-sd .event-pending-invites[data-event-pending="${CSS.escape(key)}"]`);if(event&&slot)slot.innerHTML=eventPendingInvitesRows(event);
+    showToast('Convite cancelado.');
+    if(event)refreshEventPendingInvites(event,true);
+  }catch(error){showToast('⚠️ '+(error?.message||'Não foi possível cancelar o convite.'));}
+}
 
 async function leaveEvent(id,button){
   const event=findEvent(id);if(!event)return;
@@ -7129,7 +7207,7 @@ function renderEventChatButton(event){
 let eventSongEditCloseTimer=null;
 let eventSongMenuState=null;
 function eventSongMenuIcon(name){
-  const icons={study:'<path d="M4 5.5c3-1.2 5.7-.8 8 1.2v13c-2.3-2-5-2.4-8-1.2zM20 5.5c-3-1.2-5.7-.8-8 1.2v13c2.3-2 5-2.4 8-1.2z"/>',edit:'<path d="M4 20l4.2-1 10.6-10.6a2.4 2.4 0 0 0-3.4-3.4L4.8 15.6 4 20Z"/><path d="m14 6 4 4"/>',band:'<circle cx="9" cy="8" r="3"/><path d="M3.5 19c.5-4 2.4-6 5.5-6s5 2 5.5 6M17 9a2.5 2.5 0 0 1 0 5M16.5 14.5c2.5.2 3.8 1.7 4 4.5"/>',move:'<path d="M12 3v18M8 7l4-4 4 4M8 17l4 4 4-4"/>',trash:'<path d="M4 7h16M9 7V4h6v3m-9 0 1 14h10l1-14M10 11v6m4-6v6"/>',plus:'<circle cx="12" cy="12" r="9"/><path d="M12 7v10M7 12h10"/>',youtube:'<rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10 9 5 3-5 3z"/>',share:'<path d="M12 4v11m0-11 4 4m-4-4L8 8M5 12v7h14v-7"/>'};
+  const icons={study:'<path d="M4 5.5c3-1.2 5.7-.8 8 1.2v13c-2.3-2-5-2.4-8-1.2zM20 5.5c-3-1.2-5.7-.8-8 1.2v13c2.3-2 5-2.4 8-1.2z"/>',edit:'<path d="M4 20l4.2-1 10.6-10.6a2.4 2.4 0 0 0-3.4-3.4L4.8 15.6 4 20Z"/><path d="m14 6 4 4"/>',band:'<circle cx="9" cy="8" r="3"/><path d="M3.5 19c.5-4 2.4-6 5.5-6s5 2 5.5 6M17 9a2.5 2.5 0 0 1 0 5M16.5 14.5c2.5.2 3.8 1.7 4 4.5"/>',move:'<path d="M12 3v18M8 7l4-4 4 4M8 17l4 4 4-4"/>',trash:'<path d="M4 7h16M9 7V4h6v3m-9 0 1 14h10l1-14M10 11v6m4-6v6"/>',plus:'<circle cx="12" cy="12" r="9"/><path d="M12 7v10M7 12h10"/>',youtube:'<rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10 9 5 3-5 3z"/>',share:'<path d="M12 4v11m0-11 4 4m-4-4L8 8M5 12v7h14v-7"/>',person:'<circle cx="12" cy="8" r="3.5"/><path d="M5 20c.6-4 3.1-6 7-6s6.4 2 7 6"/>'};
   return `<svg viewBox="0 0 24 24" aria-hidden="true">${icons[name]||''}</svg>`;
 }
 function ensureEventSongMenuLayer(){let layer=document.getElementById('event-song-menu-layer');if(layer)return layer;layer=document.createElement('div');layer.id='event-song-menu-layer';layer.className='event-song-menu-layer';layer.setAttribute('aria-hidden','true');layer.addEventListener('click',()=>closeEventSongMenu());document.body.appendChild(layer);return layer;}
