@@ -2,7 +2,7 @@ const NAVIGATION_TIMEOUT_MS = 3000;
 // MANUTENÇÃO: Cache dos arquivos do PWA: instalação, troca de versão e atendimento offline.
 // MANUTENÇÃO: Não é o banco da playlist; mudanças de cache não devem apagar dados pessoais.
 // MANUTENÇÃO: Atualize a versão e os recursos necessários quando mudar arquivos carregados pela interface.
-const CACHE_NAME = "simplificando-cifras-v1107-event-members";
+const CACHE_NAME = "simplificando-cifras-v1109-playlist-search";
 const APP_CACHE_PREFIX = "simplificando-cifras-v";
 // Compatibility marker: simplificando-cifras-v645-seletor-artes-evento
 // Compatibility marker: simplificando-cifras-v630-biblioteca-compacta
@@ -67,7 +67,7 @@ const ASSETS = [
   "./js/context-card-reveal.js?v=1",
   "./js/context-card-presentation.js?v=1",
   "./css/event-share-variants.css?v=7",
-  "./js/event-detail-refactor.css?v=155",
+  "./js/event-detail-refactor.css?v=156",
   "./assets/chat-wallpaper-roudy-revised.svg",
   "./assets/icons/roudy-rd-premium.svg",
   "./assets/chat-wallpaper-roudy-art.svg",
@@ -90,8 +90,8 @@ const ASSETS = [
   "./assets/search/rd.svg",
   "./assets/search/nota_musical_suave.svg",
   "./assets/search/nota_musical_vermelha_suave.svg",
-  "./css/home-playlists.css?v=62",
-  "./js/home-playlists.js?v=61",
+  "./css/home-playlists.css?v=64",
+  "./js/home-playlists.js?v=63",
   "./js/user-playlists.js?v=12",
   "./js/notification-center.js?v=10",
   "./js/playlist-collaboration.js?v=7",
@@ -108,7 +108,7 @@ const ASSETS = [
   "./css/song-reading.css?v=ambient3",
   "./js/ai/ai-harmonic-summary.js?v=21",
   "./css/topbar-labels.css?v=17",
-  "./js/youtube-player-ui.js?v=27",
+  "./js/youtube-player-ui.js?v=28",
   "./js/smart-scroll.js?v=9",
   "./js/chord-preview.js?v=2",
   "./assets/chord-preview-guitar-v1.wav",

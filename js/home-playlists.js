@@ -285,9 +285,19 @@
       const matches = entries.filter(({song}) => song && searchText(song.title + " " + (song.artist || "")).includes(query));
       global.roudyProgressiveList?.cancel(list);
       list.innerHTML = matches.map(renderRow).join("") || '<p class="home-playlist-search-empty" role="status">Nenhuma música encontrada nesta playlist.</p>';
+      // Thiago, 15/12/2026: com poucos resultados a lista ficava curta, escondida atrás da barra de baixo,
+      // e não dava para rolar até ela. Durante a busca a lista ganha altura para a tela poder subir.
+      list.classList?.toggle("is-filtering", Boolean(query));
+    };
+    const showResults = () => {
+      const first = list.firstElementChild || list;
+      input.blur?.();
+      global.requestAnimationFrame?.(() => first.scrollIntoView?.({ block: "center", behavior: "smooth" }));
     };
     input.value = playlistQuery;
     input.addEventListener("input", filter);
+    input.enterKeyHint = "search";
+    input.addEventListener("keydown", event => { if (event.key === "Enter" && input.value.trim()) { event.preventDefault(); showResults(); } }, {signal});
     region.querySelector("button").onclick = () => { input.value = ""; filter(); input.focus(); };
     setProgress(playlistSearchProgress);
     if (playlistQuery) filter();
@@ -317,6 +327,8 @@
       if (Math.max(Math.abs(touch.clientX - gesture.x), Math.abs(dy)) < 5) return;
       if (Math.abs(touch.clientX - gesture.x) > Math.abs(dy)) { gesture = null; return; }
       if (dy <= 0 && gesture.initial === 0) return;
+      // Com uma busca ativa, arrastar para cima é rolar até os resultados, não fechar a busca.
+      if (dy <= 0 && playlistQuery) { gesture = null; return; }
       if (event.cancelable) event.preventDefault();
       suppressClickUntil = Date.now() + 400;
       region.classList.add("is-dragging");
@@ -968,6 +980,8 @@
   function filterAdd(value) {
     addQuery = String(value || "").trim().toLocaleLowerCase("pt-BR");
     renderAddList();
+    const list = document.getElementById("home-playlist-add-list");
+    if (list) list.scrollTop = 0;
   }
 
   function renderAddList() {

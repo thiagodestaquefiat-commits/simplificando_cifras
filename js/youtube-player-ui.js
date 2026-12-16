@@ -18,6 +18,9 @@
   let activePlayerContainer = null;
   let iframeFocusHandler = null;
   let excludedVideoId = null;
+  // Thiago, 15/12/2026: o texto digitado voltava sozinho para "título + artista" e o teclado fechava
+  // a cada resultado, então não dava para procurar outras versões. A busca guarda o que a pessoa digitou.
+  let typedQuery = { songId: null, value: "" };
   const CONTROLS_DURATION = 4500;
 
   function element(id) { return global.document.getElementById(id); }
@@ -322,8 +325,10 @@
     actions.setAttribute("aria-label", "Opções do vídeo");
     const repeat = createAction("↻", "Repetir trecho", "repeat", () => handleRepeatAction(status, repeat));
     const mini = createAction("▱", "Miniplayer", "floating", toggleFloating, "Ativar miniplayer flutuante");
+    const other = createAction("", "Outra versão", "search", showManualSearch, "Procurar outra versão no YouTube");
+    other.querySelector(".youtube-player-action-icon").innerHTML = '<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg>';
     const close = createAction("×", "Fechar", "close", closeExpanded, "Fechar vídeo");
-    actions.append(repeat, mini, close);
+    actions.append(repeat, mini, other, close);
     const grip = global.document.createElement("div");
     grip.className = "youtube-player-floating-grip";
     grip.setAttribute("aria-label", "Arrastar miniplayer");
@@ -363,8 +368,10 @@
     input.id = "youtube-song-search-input";
     input.type = "search";
     input.placeholder = "Música ou artista";
-    input.value = global.youtubeSongLinker.searchQuery(getSong());
-    input.addEventListener("input", scheduleSearch);
+    const song = getSong();
+    input.value = typedQuery.songId === String(song?.id) ? typedQuery.value : global.youtubeSongLinker.searchQuery(song);
+    input.setAttribute("enterkeyhint", "search");
+    input.addEventListener("input", () => { typedQuery = { songId: String(getSong()?.id || ""), value: input.value }; });
     input.addEventListener("keydown", (event) => {
       if (event.key !== "Enter") return;
       event.preventDefault();
@@ -382,6 +389,15 @@
       status.textContent = message;
       container.append(status);
     }
+    if (currentVideos.length) renderResults(container, currentVideos);
+  }
+
+  // Atualiza só a lista e o aviso: o campo de busca continua o mesmo (com o texto e o teclado abertos).
+  function showResults(message) {
+    const container = element("youtube-song-player");
+    if (!container || !container.querySelector("#youtube-song-search-input")) { render(message); return; }
+    container.querySelector(".youtube-song-results")?.remove();
+    setSearchBusy(message, false);
     if (currentVideos.length) renderResults(container, currentVideos);
   }
 
@@ -457,7 +473,8 @@
     global.youtubePlayer.pause();
     currentVideos = [];
     manualMode = true;
-    render("Pesquise e selecione outra gravação.");
+    render("Digite o nome da música, outro artista ou o tipo de versão (ao vivo, acústico, cover…).");
+    global.requestAnimationFrame(() => { const input = element("youtube-song-search-input"); if (input) { input.focus(); input.select(); } });
   }
   function scheduleSearch() {
     clearTimeout(searchTimer);
@@ -477,14 +494,14 @@
     requestController = new AbortController();
     setSearchBusy("Pesquisando no YouTube…", true);
     try {
-      const videos = await global.youtubeApi.searchVideos(query, 8, { signal: requestController.signal });
+      const videos = await global.youtubeApi.searchVideos(query, 10, { signal: requestController.signal });
       if (version !== requestVersion || !getSong() || !isCurrent()) return { ok: false, reason: 'context-changed' };
       currentVideos = videos;
       if (excludedVideoId) currentVideos = currentVideos.filter((video) => String(video.youtubeVideoId || "") !== excludedVideoId);
-      if (version === requestVersion && getSong()) render(currentVideos.length ? "Selecione a gravação correta." : "Nenhum vídeo encontrado.");
+      if (version === requestVersion && getSong()) showResults(currentVideos.length ? "Escolha a gravação que você quer estudar." : "Nenhum vídeo encontrado. Tente outro nome, artista ou versão.");
       return { ok: true, count: currentVideos.length };
     } catch (error) {
-      if (version === requestVersion && error?.name !== "AbortError") render(readableError(error));
+      if (version === requestVersion && error?.name !== "AbortError") showResults(readableError(error));
       return { ok: false, reason: error?.name === 'AbortError' ? 'cancelled' : 'search-failed' };
     }
   }

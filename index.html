@@ -33,7 +33,7 @@
 <link rel="stylesheet" href="js/account-tools.css?v=4">
 <link rel="stylesheet" href="js/account-profile.css?v=5">
 <link rel="stylesheet" href="js/event-member-profile.css?v=2">
-  <link rel="stylesheet" href="js/event-detail-refactor.css?v=155">
+  <link rel="stylesheet" href="js/event-detail-refactor.css?v=156">
 <link rel="stylesheet" href="css/qr-stage-light.css?v=3">
 <link rel="stylesheet" href="js/event-chat-song.css?v=8">
 <link rel="stylesheet" href="js/account-contribution.css?v=14">
@@ -1174,7 +1174,7 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}html{overscroll
 <link rel="stylesheet" href="css/roudy-forms.css?v=12">
 <link rel="stylesheet" href="js/medley-editor.css?v=33">
 <link rel="stylesheet" href="css/responsive.css?v=1">
-<link rel="stylesheet" href="css/home-playlists.css?v=62">
+<link rel="stylesheet" href="css/home-playlists.css?v=64">
 <link rel="stylesheet" href="css/login-gate.css?v=23">
 <link rel="stylesheet" href="css/search-menu.css?v=99">
 <link rel="stylesheet" href="css/stage-mode-reference.css?v=20">
@@ -1590,7 +1590,7 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}html{overscroll
 <script src="js/youtube-api.js?v=8"></script>
 <script src="js/youtube-song-linker.js?v=2"></script>
 <script src="js/youtube-player.js?v=10"></script>
-<script src="js/youtube-player-ui.js?v=27"></script>
+<script src="js/youtube-player-ui.js?v=28"></script>
 <script src="js/youtube-ui.js?v=3"></script>
 <script src="js/export-library.js?v=4"></script>
 <script src="js/library-recovery.js?v=4"></script>
@@ -1647,7 +1647,7 @@ window.roudyQrLibs={code:()=>window.QRCode?Promise.resolve():window.roudyLoadScr
  <script src="js/notification-center.js?v=10"></script>
 <script src="js/user-playlists.js?v=12"></script>
 <script src="js/song-share.js?v=3"></script>
- <script src="js/home-playlists.js?v=61"></script>
+ <script src="js/home-playlists.js?v=63"></script>
 <script src="js/playlist-collaboration.js?v=7"></script>
 <script src="js/personal-playlist-sync.js?v=8"></script>
 <script>try{personalPlaylistSync.start();}catch(error){console.error(error);}</script>
@@ -1772,10 +1772,13 @@ async function saveCurrentDetailChanges(options,baseline,state){
     const event=findEvent(context.eventId),item=event?.repertoire.find(i=>String(i.id)===String(context.itemId));
     const hasPersonal=Boolean(item)&&eventModel.effectiveRepertoireItem(event,item.id,appCurrentUser.id)?.effective.scope==='personal';
     const toneChanged=Number(state.semitones)!==Number(detailEditBaseline.semitones);
-    if(!hasPersonal&&!toneChanged){detailEditBaseline=state;return {ok:true,skipped:true};}
+    if(detailVideoChanged(state,baseline)){writeEventVideoPref(context,state.video);await saveDetailVideoToLibrary(currentDetailId,state.video);}
+    if(!hasPersonal&&!toneChanged){if(detailEditBaseline===baseline)detailEditBaseline=state;return {ok:true,skipped:!detailVideoChanged(state,baseline),scope:'event-video'};}
     return song?await saveContextEventSong(context,eventSongCopy({...song,...state.video},{...state,capo:storedCapo}),options):{ok:false};}
   if(detailPlaylistContext&&window.homePlaylists){
     if(!homePlaylists.saveItemPlayback(detailPlaylistContext,state)||!await userPlaylists.confirmWrites())return {ok:false};
+    // O vídeo não é ajuste da playlist: vai para a música da biblioteca, que a playlist segue.
+    if(detailVideoChanged(state,baseline)&&!userPlaylists.get(detailPlaylistContext.ownerId||appCurrentUser.id,detailPlaylistContext.playlistId)?.collaboration)await saveDetailVideoToLibrary(currentDetailId,state.video);
     if(detailEditBaseline===baseline){
       if(currentDetailSongOverride)currentDetailSongOverride={...currentDetailSongOverride,playbackSettings:{...(currentDetailSongOverride.playbackSettings||{}),...state,video:undefined}};
       detailEditBaseline=state;updateDetailSaveButton();
@@ -2461,6 +2464,23 @@ const EVENT_CAPO_PREFS_KEY='sc_event_capo_prefs_v1';
 function eventCapoPrefKey(context){return context?[String(appCurrentUser?.id||''),String(context.eventId),String(context.itemId)].join('|'):'';}
 function readEventCapoPref(context){const value=(storage.get(EVENT_CAPO_PREFS_KEY,{})||{})[eventCapoPrefKey(context)];return Number.isInteger(value)?value:null;}
 function writeEventCapoPref(context,capo){const key=eventCapoPrefKey(context);if(!key)return;const prefs={...(storage.get(EVENT_CAPO_PREFS_KEY,{})||{}),[key]:capo};storage.set(EVENT_CAPO_PREFS_KEY,prefs);}
+// Vídeo do YouTube escolhido na música da escala (Thiago, 15/12/2026: o vídeo sumia ao sair e voltar).
+// Fica salvo por pessoa/escala/música neste aparelho e, se a música também está na biblioteca, nela também
+// (assim sincroniza com os outros aparelhos). Não muda a versão da banda nem cria versão pessoal.
+const EVENT_VIDEO_PREFS_KEY='sc_event_video_prefs_v1';
+const DETAIL_VIDEO_FIELDS=['youtubeThumbnailUrl','youtubeVideoId','youtubeUrl','youtubeChannelTitle'];
+function detailVideoFields(video){return Object.fromEntries(DETAIL_VIDEO_FIELDS.map(field=>[field,video?.[field]||null]));}
+function readEventVideoPref(context){const value=(storage.get(EVENT_VIDEO_PREFS_KEY,{})||{})[eventCapoPrefKey(context)];return value&&typeof value==='object'?detailVideoFields(value):null;}
+function writeEventVideoPref(context,video){const key=eventCapoPrefKey(context);if(!key)return;storage.set(EVENT_VIDEO_PREFS_KEY,{...(storage.get(EVENT_VIDEO_PREFS_KEY,{})||{}),[key]:detailVideoFields(video)});}
+function detailVideoChanged(state,baseline){return JSON.stringify(detailVideoFields(state?.video))!==JSON.stringify(detailVideoFields(baseline?.video));}
+// Guarda o vídeo na música da biblioteca com o mesmo id (playlist e escala apontam para ela).
+async function saveDetailVideoToLibrary(songId,video){
+  const source=musicas.find(item=>String(item.id)===String(songId));if(!source)return false;
+  const fields=detailVideoFields(video);if(DETAIL_VIDEO_FIELDS.every(field=>(source[field]||null)===fields[field]))return true;
+  const result=songRepository.update(musicas,source.id,fields);
+  if(!await commitSongs(result.songs,{quiet:true}))return false;
+  renderMusicas();return true;
+}
 // Velocidade da rolagem também é escolha de cada músico: no evento fica neste aparelho, por pessoa e
 // por música do evento (não muda a versão da banda). Fora do evento continua salva na própria música.
 const EVENT_SCROLL_PREFS_KEY='sc_event_scroll_prefs_v1';
@@ -3398,6 +3418,12 @@ function openDetail(id,options={}){
   storage.set(HOME_CARD_LAST_SONG_KEY,{songId:baseSong.id,openedAt:new Date().toISOString(),...(eventEntry?{eventId:eventEntry.event.id,repertoireItemId:eventEntry.item.id}:{})});
   recordRecentlyOpenedSong(baseSong.id);
   currentDetailSongOverride=contextualSong?songMetadata.repair(contextualSong):null;
+  if(detailEventContext&&currentDetailSongOverride){
+    // Vídeo da escala: o escolhido aqui por esta pessoa; senão o da cópia; senão o da mesma música na biblioteca.
+    const pref=readEventVideoPref(detailEventContext),library=musicas.find(song=>String(song.id)===String(currentDetailSongOverride.id));
+    const video=pref||(!currentDetailSongOverride.youtubeVideoId&&library?.youtubeVideoId?detailVideoFields(library):null);
+    if(video)currentDetailSongOverride={...currentDetailSongOverride,...video};
+  }
   const m=currentDetailSongOverride||songMetadata.repair(baseSong);
   renderContextualHomeCard();
   detailEditBaseline={};
@@ -6767,6 +6793,18 @@ function ensureEventAdminSheet(){
   sheet.addEventListener('pointerup',finish);sheet.addEventListener('pointercancel',finish);
   return layer;
 }
+// Thiago, 16/12/2026: no "Adicionar músicas", com o teclado aberto o Android empurrava a folha para cima e
+// os primeiros resultados ficavam escondidos (só apareciam ao fechar o teclado). Com teclado, a folha passa
+// a caber na parte visível da tela, e a lista volta para o primeiro resultado a cada letra digitada.
+function syncEventAdminSheetViewport(){
+  const layer=document.getElementById('event-admin-sheet-layer'),viewport=window.visualViewport;if(!layer)return;
+  const keyboard=Boolean(viewport&&layer.classList.contains('is-open')&&window.innerHeight-viewport.height>120);
+  layer.classList.toggle('has-keyboard',keyboard);
+  if(keyboard){layer.style.setProperty('--event-sheet-viewport-top',`${Math.round(viewport.offsetTop)}px`);layer.style.setProperty('--event-sheet-viewport-height',`${Math.round(viewport.height)}px`);}
+  else{layer.style.removeProperty('--event-sheet-viewport-top');layer.style.removeProperty('--event-sheet-viewport-height');}
+}
+window.visualViewport?.addEventListener('resize',syncEventAdminSheetViewport,{passive:true});
+window.visualViewport?.addEventListener('scroll',syncEventAdminSheetViewport,{passive:true});
 function closeEventAdminSheet(){
   const layer=document.getElementById('event-admin-sheet-layer');if(!layer)return;
   if(eventAdminDrag?.timer)clearTimeout(eventAdminDrag.timer);eventAdminDrag=null;document.body.classList.remove('is-event-admin-reordering');
@@ -6828,7 +6866,7 @@ function installEventAddFilterDrag(){
   control.addEventListener('pointerup',finish);control.addEventListener('pointercancel',finish);
   control.addEventListener('click',click=>{if(!eventAddFilterSuppressClick)return;click.preventDefault();click.stopImmediatePropagation()},true);
 }
-function filterEventAddSongs(value){if(eventAdminSheetState?.type!=='add')return;eventAdminSheetState.query=String(value||'').trim().toLocaleLowerCase('pt-BR');renderEventAddSongs();}
+function filterEventAddSongs(value){if(eventAdminSheetState?.type!=='add')return;eventAdminSheetState.query=String(value||'').trim().toLocaleLowerCase('pt-BR');renderEventAddSongs();const list=document.getElementById('event-admin-song-list');if(list)list.scrollTop=0;}
 function setEventAddSongsFilter(filter){
   const state=eventAdminSheetState;if(state?.type!=='add'||!['playlist','recent','repertoires','playlists'].includes(filter))return;state.filter=filter;
   document.querySelectorAll('[data-event-song-filter]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.eventSongFilter===filter)));requestAnimationFrame(()=>updateEventAddFilterIndicator());renderEventAddSongs();
