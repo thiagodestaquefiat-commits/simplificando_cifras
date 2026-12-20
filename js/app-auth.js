@@ -108,10 +108,24 @@
   }
 
   function sessionStorageKey(){return config.supabaseUrl?'sb-'+new URL(config.supabaseUrl).hostname.split('.')[0]+'-auth-token':null;}
+  // Login só uma vez: a sessão salva no aparelho vale mesmo sem a configuração pública em memória
+  // (servidor lento ou dormindo, cache da configuração vazio). Sem isso a pessoa já logada via o login de novo.
+  function readSavedSession(key){
+    try{const saved=key&&JSON.parse(global.localStorage.getItem(key)||'null');return saved?.access_token&&saved.user?.id?saved:null;}catch(_){return null;}
+  }
+  function findSavedSession(){
+    const direct=config.enabled?readSavedSession(sessionStorageKey()):null;
+    if(direct)return direct;
+    try{const storage=global.localStorage;for(let index=0;index<storage.length;index+=1){const key=storage.key(index);if(/^sb-.+-auth-token$/.test(key||'')){const saved=readSavedSession(key);if(saved)return saved;}}}catch(_){/* sem armazenamento local: sem sessão salva */}
+    return null;
+  }
+  function clearSavedSession(){
+    // Sair apaga a sessão do aparelho mesmo quando ela foi restaurada sem a configuração pública.
+    try{const storage=global.localStorage,key=config.enabled?sessionStorageKey():null;if(key)storage.removeItem(key);const stale=[];for(let index=0;index<storage.length;index+=1){const name=storage.key(index);if(/^sb-.+-auth-token$/.test(name||''))stale.push(name);}stale.forEach(name=>storage.removeItem(name));}catch(_){/* sem armazenamento local */}
+  }
   function restoreOfflineSession(){
-    if(!config.enabled)return false;
-    const key=sessionStorageKey(),saved=key&&JSON.parse(global.localStorage.getItem(key)||'null');
-    if(!saved?.access_token||!saved.user?.id)return false;
+    const saved=findSavedSession();
+    if(!saved)return false;
     // Leitura local da sessão existente, sem criar login nem renovar tokens.
     session=saved;offlineSession=true;emit();return true;
   }
@@ -164,9 +178,7 @@
       // Internet ruim (celular "online" sem rede de verdade, ou token vencido sem conseguir renovar):
       // se a sessão continua salva neste aparelho, segue com ela offline. Assim a biblioteca da conta
       // abre e as músicas aparecem; o login é confirmado sozinho quando a internet voltar.
-      if (config.enabled) {
-        try { if (restoreOfflineSession()) { scheduleOfflineRetry(); return getState(); } } catch (_) { /* sem sessão salva: segue o erro normal */ }
-      }
+      try { if (restoreOfflineSession()) { scheduleOfflineRetry(); return getState(); } } catch (_) { /* sem sessão salva: segue o erro normal */ }
       config = { ...config, error: "Não foi possível concluir o login. Tente novamente." };
       emit();
       return getState();
@@ -296,7 +308,7 @@
   }
 
   async function signOut() {
-    if(offlineSession){const key=sessionStorageKey();if(key)global.localStorage.removeItem(key);client?.auth?.stopAutoRefresh?.();authSubscription?.unsubscribe?.();authSubscription=null;client=null;session=null;offlineSession=false;emit();return;}
+    if(offlineSession){clearSavedSession();client?.auth?.stopAutoRefresh?.();authSubscription?.unsubscribe?.();authSubscription=null;client=null;session=null;offlineSession=false;emit();return;}
     if (!client) return;
     const result = await client.auth.signOut({ scope: "local" });
     if (result.error) throw result.error;

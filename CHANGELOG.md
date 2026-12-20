@@ -2,6 +2,8 @@
 
 ## Não lançado — Leitura no palco e Letra + Cifras
 
+- Abertura: some a tela "Verificando sua sessão…". Com login salvo o app abre direto (a tela de acesso nem é desenhada e suas fotos não são baixadas; a sessão é confirmada em segundo plano e o login só volta se ela não valer mais); sem login salvo, o login já aparece pronto. Só no retorno do login (?code=) a espera continua.
+- Login só uma vez: quem já entrou continua logado mesmo sem a configuração de login em cache e com o servidor lento ou dormindo (antes caía na tela de login); "Sair" apaga a sessão salva do aparelho também nesse caso.
 - Modo Palco: blocos do Resumo Harmônico mais compactos, na mesma escala do modo estudo (menos espaço interno, sem o rótulo azul do trecho, acordes e letra proporcionais ao tamanho de fonte escolhido).
 - Letra + Cifras: fonte monoespaçada para o acorde ficar exatamente sobre a sílaba, linhas mais juntas (acorde colado à letra, respiro entre versos) e tamanho ajustado automaticamente para a linha mais longa caber na tela sem quebrar.
 - Modo Palco: abre direto na visualização escolhida pelo usuário (Resumo Harmônico ou Letra + Cifras), sem botões de troca no palco. A escolha é a última aba usada no modo estudo, fica salva por usuário e vale para todas as músicas do repertório (músicas sem Letra + Cifras abrem no resumo).

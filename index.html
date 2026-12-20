@@ -9,6 +9,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>ROUDY</title>
+<script>
+// Abertura rápida: com login salvo neste aparelho, a tela de acesso nem é desenhada (e suas fotos nem são baixadas).
+(function(){try{var q=new URLSearchParams(location.search);if(q.get('testLogin')==='1'||q.has('code'))return;var has=Object.keys(localStorage).some(function(n){if(!/^sb-.+-auth-token$/.test(n))return false;var s=JSON.parse(localStorage.getItem(n)||'null');return !!(s&&s.access_token&&s.user&&s.user.id);});if(has)document.documentElement.classList.add('login-saved');}catch(_){}})();
+</script>
 <link rel="stylesheet" href="css/roudy-tokens.css?v=1">
 <link rel="stylesheet" href="css/event-chat-audio.css?v=5">
 <link rel="stylesheet" href="css/bug-report.css?v=3">
@@ -1175,7 +1179,7 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}html{overscroll
 <link rel="stylesheet" href="js/medley-editor.css?v=33">
 <link rel="stylesheet" href="css/responsive.css?v=1">
 <link rel="stylesheet" href="css/home-playlists.css?v=64">
-<link rel="stylesheet" href="css/login-gate.css?v=23">
+<link rel="stylesheet" href="css/login-gate.css?v=24">
 <link rel="stylesheet" href="css/search-menu.css?v=99">
 <link rel="stylesheet" href="css/stage-mode-reference.css?v=20">
 <link rel="stylesheet" href="css/song-section-heading.css?v=1">
@@ -1613,7 +1617,7 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}html{overscroll
 <script src="js/editor/song-editor.js"></script>
 <script src="js/ai/api-config.js?v=10"></script>
 <script src="js/song-reports.js?v=1"></script>
-<script src="js/app-auth.js?v=24"></script>
+<script src="js/app-auth.js?v=25"></script>
 <script src="js/profile-cover.js?v=3"></script>
 <script src="js/ui-i18n.js?v=17"></script>
 <script src="js/tuner.js?v=5"></script>
@@ -5781,7 +5785,13 @@ function openGuestLibraryImportPrompt({count=0,userId=null}={}){
 }
 async function confirmGuestLibraryImport(button){if(button)button.disabled=true;try{showToast('Sincronizando músicas locais…');await librarySync.migrateLegacy();closeModal();showToast('✅ Músicas adicionadas à sua conta.');renderMusicas();}catch(error){if(button)button.disabled=false;showToast('⚠️ '+(error.message||'Não foi possível adicionar as músicas agora.'));}}
 async function keepGuestLibrarySeparate(button){if(button)button.disabled=true;try{await librarySync.declineMigration();closeModal();showToast('As músicas locais continuam salvas neste dispositivo.');renderMusicas();}catch(error){if(button)button.disabled=false;showToast('⚠️ '+(error.message||'Não foi possível carregar sua conta.'));}}
-function renderLoginGate(state=currentAuthState){const gate=document.getElementById('login-gate'),actions=document.getElementById('login-gate-actions'),status=document.getElementById('login-gate-status');if(!gate)return;if((state.authenticated&&!loginGatePreview)||loginGatePassed){gate.hidden=true;return;}gate.hidden=false;if(!loginGateAuthReady){actions.hidden=true;status.hidden=false;status.textContent='Verificando sua sessão…';return;}actions.hidden=false;status.hidden=true;status.textContent='';}
+function renderLoginGate(state=currentAuthState){const gate=document.getElementById('login-gate'),actions=document.getElementById('login-gate-actions'),status=document.getElementById('login-gate-status');if(!gate)return;
+  if((state.authenticated&&!loginGatePreview)||loginGatePassed){gate.hidden=true;return;}
+  // Sem a tela "Verificando sua sessão…": com login salvo o app abre direto (a sessão é confirmada em segundo plano e o login só volta se ela não valer mais); sem login salvo, o login já aparece pronto. Só no retorno do login (?code=) a espera continua.
+  if(!loginGateAuthReady&&!loginGatePreview&&typeof savedLoginUserId==='function'&&savedLoginUserId()){gate.hidden=true;return;}
+  document.documentElement.classList.remove('login-saved');gate.hidden=false;
+  if(!loginGateAuthReady&&new URLSearchParams(location.search).has('code')){actions.hidden=true;status.hidden=false;status.textContent='Verificando sua sessão…';return;}
+  actions.hidden=false;status.hidden=true;status.textContent='';}
 function continueWithoutLogin(){loginGatePassed=true;renderLoginGate();window.homePlaylists?.openPendingSharedPlaylist?.();}
 function openLoginEmail(mode='signin'){
   const form=document.getElementById('login-email-form');form.dataset.mode=mode;form.hidden=false;
