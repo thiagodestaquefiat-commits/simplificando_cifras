@@ -72,3 +72,62 @@ def test_server_serves_several_requests_in_a_single_process():
     procfile, dockerfile = (root / "Procfile").read_text(), (root / "Dockerfile").read_text()
     assert "--worker-class gthread --workers 1 --threads 8" in procfile
     assert '"--worker-class", "gthread", "--workers", "1", "--threads", "8"' in dockerfile
+
+
+def _provider(monkeypatch, answers):
+    """Responde por texto pesquisado; qualquer outro texto dá erro 500, como a busca que falhou."""
+    from urllib.parse import parse_qs, urlparse
+
+    from app.services.cifraclub_provider import CifraClubMusicSourceProvider
+    asked = []
+
+    def get(url, **kwargs):
+        query = parse_qs(urlparse(url).query)["q"][0]
+        asked.append(query)
+        reply = Response()
+        reply.status_code = 200 if query in answers else 500
+        reply.text = answers.get(query, "")
+        return reply
+    monkeypatch.setattr(web_search, "_search_cache", {})
+    monkeypatch.setattr(web_search.httpx, "get", get)
+    return CifraClubMusicSourceProvider(http_client=object()), asked
+
+
+def test_second_try_with_the_distinctive_part_finds_the_medley(monkeypatch):
+    for typed in ("Tu és / águas purificadoras", "Tu és + águas purificadoras", "tu es aguas purificadoras"):
+        part = "águas purificadoras" if "á" in typed else "aguas purificadoras"
+        provider, asked = _provider(monkeypatch, {part: Response.text})
+        found = provider.search(typed)
+        assert [item.source_id for item in found] == ["fulano/tu-es-aguas-purificadoras"], typed
+        assert asked[-1] == part and len(asked) == 2
+
+
+def test_second_try_only_happens_after_a_failure(monkeypatch):
+    provider, asked = _provider(monkeypatch, {"Esperando na janela": Response.text})
+    assert provider.search("Esperando na janela") == []
+    assert asked == ["Esperando na janela"]
+
+
+def test_control_character_in_a_title_does_not_break_the_search():
+    assert web_search._parse_search_documents('{"response":{"docs":[{"txt":"Tu \t És\n"}]}}')
+    assert web_search._parse_search_documents("<html>erro</html>") is None
+
+
+def test_health_shows_the_reason_but_never_the_search_or_the_key(monkeypatch):
+    from conftest import TestConfig
+
+    from app import create_app
+    from app.services import search_diagnostics
+
+    class Proxy:
+        supports_render = True
+
+        def get_text(self, url, **kwargs):
+            raise web_search.MusicSourceUnavailable("ScraperAPI retornou status 500 api_key=SEGREDO")
+    search_diagnostics._events.clear()
+    _provider(monkeypatch, {})
+    assert web_search.cifraclub_search_documents("musica secreta", None, Proxy()) is None
+    response = create_app(TestConfig).test_client().get("/health")
+    reasons = [(item["step"], item["reason"]) for item in response.get_json()["searchFailures"]]
+    assert reasons == [("cifraclub_direct", "status 500"), ("cifraclub_proxy", "MusicSourceUnavailable 500")]
+    assert "secreta" not in response.text and "SEGREDO" not in response.text

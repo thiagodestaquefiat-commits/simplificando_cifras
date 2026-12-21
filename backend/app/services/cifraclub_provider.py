@@ -31,8 +31,33 @@ class CifraClubMusicSourceProvider:
             raise MusicSourceInvalid("Identidade da música inválida")
         return f"{artist}/{song}"
 
+    @staticmethod
+    def _shorter_title(title):
+        """Pedaço mais marcante do nome, para a segunda tentativa: "Tu és / Águas purificadoras" vira
+        "Águas purificadoras"; sem separador, tira as palavras curtas."""
+        parts = [web_search._search_words(part) for part in re.split(r"\s*[/+|&]\s*|\s+[-–—]\s+", str(title or ""))]
+        parts = [part for part in parts if part]
+        if len(parts) < 2:
+            parts = [" ".join(word for word in web_search._search_words(title).split() if len(word) >= 4)]
+        best = max(parts, key=len, default="")
+        return best if len(best) >= 4 and best.casefold() != web_search._search_words(title).casefold() else ""
+
+    def _documents(self, title, artist):
+        """Nome completo; se a pesquisa falhar, só o pedaço marcante; por último, pelo ScraperAPI.
+        Os resultados do pedaço ainda passam pela comparação com o nome completo."""
+        shorter = self._shorter_title(title)
+        if self.search_documents is not web_search.cifraclub_search_documents:
+            docs = self.search_documents(title, artist, self.client)
+            return self.search_documents(shorter, artist, self.client) if docs is None and shorter else docs
+        search = web_search.cifraclub_search_documents
+        docs = search(title, artist, self.client, proxy=False)
+        if docs is None and shorter:
+            docs = search(shorter, artist, self.client, proxy=False)
+        # 3s + 3s + 10s: cabe nos 20s que o app espera.
+        return docs if docs is not None else search(title, artist, self.client, direct=False)
+
     def search(self, title, artist=None):
-        docs = self.search_documents(title, artist, self.client)
+        docs = self._documents(title, artist)
         if docs is None:
             raise MusicSourceUnavailable("A pesquisa musical não respondeu")
         query = web_search.slugify(title)

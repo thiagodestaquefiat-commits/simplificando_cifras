@@ -86,8 +86,10 @@ def create_app(config_object: type[Config] | Config = Config) -> Flask:
 
     @app.get("/health")
     def health():
+        from .services.search_diagnostics import recent
         return jsonify({"status": "ok", "scraperApiConfigured": bool(app.config.get("SCRAPER_API_KEY")),
                         "deepseekConfigured": bool(app.config.get("DEEPSEEK_API_KEY")), "push": True,
+                        "searchFailures": recent(),
                         "appVersion": "v169-resumo-por-voltas"})
 
     from .routes.events import blueprint as events_blueprint

@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from flask import g, jsonify
+from flask import g, jsonify, request
 from pydantic import ValidationError
 from werkzeug.exceptions import HTTPException
 
@@ -58,4 +58,7 @@ def register_error_handlers(app) -> None:
     @app.errorhandler(Exception)
     def handle_unexpected_error(_error: Exception):
         app.logger.exception("Erro interno requestId=%s", g.get("request_id", ""))
+        if request.endpoint in {"shared_songs.list_song_versions", "music_sources.search_music_sources"}:
+            from .services.search_diagnostics import record
+            record(request.endpoint.split(".")[0], _error.__class__.__name__)
         return jsonify(_payload("erro_interno", "Não foi possível concluir a solicitação.")), 500

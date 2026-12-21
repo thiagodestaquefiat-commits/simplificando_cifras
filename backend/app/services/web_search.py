@@ -15,6 +15,7 @@ import json
 
 import httpx
 
+from . import search_diagnostics
 from .music_sources import MusicSourceError, MusicSourceTimeout, MusicSourceUnavailable, MusicSourceInvalid, SafeMusicSourceHttpClient
 
 logger = logging.getLogger(__name__)
@@ -566,7 +567,21 @@ def _pick_cifraclub_doc(docs: list, titulo: str, artista: str | None) -> dict | 
     return (main or exact or matches)[0]
 
 
-def cifraclub_search_documents(titulo: str, artista: str | None = None, http_client=None) -> list | None:
+def _parse_search_documents(body: str) -> list | None:
+    try:
+        text = body.strip()
+        if not text.startswith("{"):  # JSONP: callback({...})
+            text = text[text.find("{"):text.rfind("}") + 1]
+        # strict=False: um título com quebra de linha ou tabulação não pode derrubar a busca inteira.
+        docs = (json.loads(text, strict=False).get("response") or {}).get("docs") or []
+    except (ValueError, AttributeError):
+        return None
+    return docs if isinstance(docs, list) else None
+
+
+def cifraclub_search_documents(titulo: str, artista: str | None = None, http_client=None,
+                               *, direct: bool = True, proxy: bool = True,
+                               proxy_timeout: float = CIFRACLUB_SEARCH_PROXY_TIMEOUT_SECONDS) -> list | None:
     """Search metadata only; no sheet downloads or model generation while typing."""
     query = _search_words(" ".join(part for part in (titulo, artista) if part))
     if not query:
@@ -577,34 +592,37 @@ def cifraclub_search_documents(titulo: str, artista: str | None = None, http_cli
         if cached and cached[0] > time.monotonic():
             return cached[1]
     url = f"{CIFRACLUB_SEARCH_URL}?q={quote_plus(query)}"
-    body = None
-    started = time.monotonic()
-    try:
-        response = httpx.get(url, timeout=CIFRACLUB_SEARCH_TIMEOUT_SECONDS, headers={"Accept": "application/json"})
-        if response.status_code == 200:
-            body = response.text
-        else:
-            logger.warning("cifraclub_search_status=%d", response.status_code)
-    except httpx.HTTPError as error:
-        logger.warning("cifraclub_search_direct_failed=%s", error.__class__.__name__)
-    if body is None and getattr(http_client, "supports_render", False):
+    docs, started = None, time.monotonic()
+
+    def failed(step: str, reason: str) -> None:
+        logger.warning("cifraclub_search_%s_failed=%s", step, reason)
+        search_diagnostics.record(f"cifraclub_{step}", reason, time.monotonic() - started)
+
+    if direct:
+        try:
+            response = httpx.get(url, timeout=CIFRACLUB_SEARCH_TIMEOUT_SECONDS, headers={"Accept": "application/json"})
+            if response.status_code != 200:
+                failed("direct", f"status {response.status_code}")
+            else:
+                docs = _parse_search_documents(response.text)
+                if docs is None:
+                    failed("direct", "resposta invalida")
+        except httpx.HTTPError as error:
+            failed("direct", error.__class__.__name__)
+    if docs is None and proxy and getattr(http_client, "supports_render", False):
+        started = time.monotonic()
         try:
             body, _final = http_client.get_text(url, allowed_hosts=CIFRACLUB_SEARCH_HOSTS,
                                                 allowed_content_types=("application/json", "text/plain"),
-                                                render=False, timeout_seconds=CIFRACLUB_SEARCH_PROXY_TIMEOUT_SECONDS)
+                                                render=False, timeout_seconds=proxy_timeout)
+            docs = _parse_search_documents(body)
+            if docs is None:
+                failed("proxy", "resposta invalida")
         except Exception as error:  # noqa: BLE001 - a busca é um atalho; sem ela segue o fluxo antigo
-            logger.warning("cifraclub_search_proxy_failed=%s", error.__class__.__name__)
-    if body is None:
-        return None
-    try:
-        text = body.strip()
-        if not text.startswith("{"):  # JSONP: callback({...})
-            text = text[text.find("{"):text.rfind("}") + 1]
-        docs = (json.loads(text).get("response") or {}).get("docs") or []
-    except (ValueError, AttributeError):
-        logger.warning("cifraclub_search_invalid_json")
-        return None
-    if not isinstance(docs, list):
+            # Só a classe e, se houver, o status: a mensagem pode trazer o endereço com a chave.
+            status = re.search(r"status (\d{3})", str(error))
+            failed("proxy", error.__class__.__name__ + (f" {status[1]}" if status else ""))
+    if docs is None:
         return None
     logger.info("cifraclub_search_documents query=%r docs=%d after=%.2fs", query, len(docs), time.monotonic() - started)
     with _search_cache_lock:
