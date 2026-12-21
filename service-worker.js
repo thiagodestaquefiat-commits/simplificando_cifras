@@ -2,7 +2,7 @@ const NAVIGATION_TIMEOUT_MS = 3000;
 // MANUTENÇÃO: Cache dos arquivos do PWA: instalação, troca de versão e atendimento offline.
 // MANUTENÇÃO: Não é o banco da playlist; mudanças de cache não devem apagar dados pessoais.
 // MANUTENÇÃO: Atualize a versão e os recursos necessários quando mudar arquivos carregados pela interface.
-const CACHE_NAME = "simplificando-cifras-v1111-barras-do-android";
+const CACHE_NAME = "simplificando-cifras-v1112-busca-mais-rapida";
 const APP_CACHE_PREFIX = "simplificando-cifras-v";
 // Compatibility marker: simplificando-cifras-v645-seletor-artes-evento
 // Compatibility marker: simplificando-cifras-v630-biblioteca-compacta
@@ -82,7 +82,7 @@ const ASSETS = [
   "./css/search-menu.css?v=100",
   "./css/stage-mode-reference.css?v=21",
   "./css/song-section-heading.css?v=1",
-  "./js/search-menu.js?v=100",
+  "./js/search-menu.js?v=101",
   "./js/list-loading.js?v=10",
   "./js/progressive-list.js?v=1",
   "./assets/search/musicas.svg?v=7",
@@ -240,7 +240,7 @@ const ASSETS = [
   "./assets/login/musician-piano.webp",
   "./assets/login/musician-bass.webp",
   "./js/event-chat-selection.js?v=4",
-  "./js/song-search.js?v=3",
+  "./js/song-search.js?v=4",
   "./js/android-back.js?v=4",
   "./js/pull-refresh.js?v=6",
   "./assets/search/musicas-album.webp",

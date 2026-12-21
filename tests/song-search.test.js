@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
-const context={window:{}};vm.runInNewContext(fs.readFileSync('js/song-search.js','utf8'),context);
+const context={window:{},AbortController,setTimeout,clearTimeout};vm.runInNewContext(fs.readFileSync('js/song-search.js','utf8'),context);
 const {create,same,unique}=context.window.songSearch;
 async function main(){
   let songs=[],owner='a',requests=0,syncs=0,fail=false,opened=0,drafts=0,resolveHook=null;
@@ -31,6 +31,11 @@ async function main(){
   const external={kind:'external',title:'Casa',artist:'Banda',providerId:'web',sourceId:'source-unknown-key',searchIdentity:{provider:'web',sourceId:'source-unknown-key'}};
   deps.persist([{id:'existing',title:'Casa',artist:'Banda',key:'C',librarySync:{syncedAt:'now'}}]);
   await api.add(external);assert.equal(songs.length,1);assert.equal(api.state(external),'saved');songs=JSON.parse(localStorage.get(owner));assert.equal(create(deps).state(external),'saved','resolved aliases survive reload without duplicating existing music');
+  { // O catálogo aparece sem esperar a fonte lenta, e uma fonte presa não segura a busca (21/12/2026).
+    const partial=[],hung=create({...deps,songs:()=>[],searchTimeout:60,client:{...deps.client,catalogVersions:async()=>[{id:'c9',title:'Tu és',artist:'Banda',key:'C'}],searchSources:()=>new Promise(()=>{})}});
+    const result=await hung.search('Tu és',undefined,items=>partial.push(items));
+    assert.equal(partial.length,1);assert.equal(partial[0][0].title,'Tu és');assert.equal(result.failed,true);assert.equal(result.items.length,1);
+  }
   songs=[];owner='c';resolveHook=async()=>{owner='d';};await assert.rejects(api.add(item),/conta mudou/);assert.equal(songs.length,0,'account switch cannot save another user result');
   assert.equal(api.suggestions([{title:'Casa ao vivo',artist:'Banda'}],'Casa').length,2);
   assert.equal(api.suggestions([],'Casa').length,0);

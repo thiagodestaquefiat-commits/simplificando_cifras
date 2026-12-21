@@ -24,15 +24,28 @@
     const owner=()=>String(deps.owner()||'');
     const find=item=>deps.songs().find(song=>(item.kind==='local'&&String(song.id)===String(item.id))||same(song,item));
     function state(item){const song=find(item);return !song?'new':deps.confirmed(song)?'saved':'pending';}
-    async function search(query,signal){
+    // Uma fonte que não responde não pode deixar a pessoa esperando para sempre.
+    function limited(call,signal){
+      const controller=new AbortController(),abort=()=>controller.abort();
+      if(signal?.aborted)abort();else signal?.addEventListener('abort',abort,{once:true});
+      let timer;
+      const expired=new Promise((_,reject)=>{timer=setTimeout(()=>{abort();reject(new Error('timeout'));},deps.searchTimeout||20000)});
+      return Promise.race([Promise.resolve().then(()=>call(controller.signal)),expired]).finally(()=>{clearTimeout(timer);signal?.removeEventListener('abort',abort)});
+    }
+    // onPartial recebe o que já chegou (catálogo ROUDY, normalmente) enquanto a outra fonte ainda procura.
+    async function search(query,signal,onPartial){
       const account=owner(),q=normalize(query),local=deps.songs().filter(song=>normalize(song.title+' '+song.artist).includes(q)).map(song=>({...song,kind:'local'}));
       if(q.length<3)return {items:unique(local),failed:false};
       const parts=text(query).split(/\s+[—–-]\s+/),title=parts.shift(),artist=parts.join(' ');
-      const results=await Promise.allSettled([deps.client.catalogVersions(title,artist,{signal}),deps.client.searchSources(query,'',{signal})]);
+      let catalog=[],external=[],waiting=2;
+      const merged=()=>unique([...local,...catalog,...external]);
+      const arrived=()=>{waiting--;if(waiting&&(catalog.length||external.length)&&account===owner()&&!signal?.aborted)onPartial?.(merged());};
+      const results=await Promise.allSettled([
+        limited(inner=>deps.client.catalogVersions(title,artist,{signal:inner}),signal).then(value=>{catalog=value.map(item=>({...item,kind:'catalog',searchIdentity:{catalogId:String(item.id)}}));}).finally(()=>arrived()),
+        limited(inner=>deps.client.searchSources(query,'',{signal:inner}),signal).then(value=>{external=value.map(item=>({...item,kind:'external',searchIdentity:{provider:item.providerId,sourceId:item.sourceId}}));}).finally(()=>arrived())
+      ]);
       if(account!==owner()||signal?.aborted)return {items:[],stale:true};
-      const catalog=results[0].status==='fulfilled'?results[0].value.map(item=>({...item,kind:'catalog',searchIdentity:{catalogId:String(item.id)}})):[];
-      const external=results[1].status==='fulfilled'?results[1].value.map(item=>({...item,kind:'external',searchIdentity:{provider:item.providerId,sourceId:item.sourceId}})):[];
-      return {items:unique([...local,...catalog,...external]),failed:results.some(result=>result.status==='rejected'),needsLogin:results.some(result=>result.status==='rejected'&&result.reason?.kind==='authentication')};
+      return {items:merged(),failed:results.some(result=>result.status==='rejected'),needsLogin:results.some(result=>result.status==='rejected'&&result.reason?.kind==='authentication')};
     }
     async function resolve(item){
       if(item.kind==='local')return {song:item};

@@ -25,6 +25,8 @@ def create_app(config_object: type[Config] | Config = Config) -> Flask:
     app.request_class = SupportMemoryRequest
     app.config.from_object(config_object)
 
+    from .services.write_queue import SerializedWrites
+    app.wsgi_app = SerializedWrites(app.wsgi_app)
     db.init_app(app)
 
     limiter.init_app(app)

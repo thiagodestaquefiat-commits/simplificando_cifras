@@ -4071,7 +4071,15 @@ async function loadPlaylistOnlineResults(query,version){
   try{
     // Catálogo ROUDY (todas as versões: artistas e tons diferentes) + fontes da web, em paralelo.
     const {titulo:catalogTitle,artista:catalogArtist}=splitPlaylistQuery(query);
-    const [versions,candidates]=await Promise.all([harmonicSummaryClient.catalogVersions?harmonicSummaryClient.catalogVersions(catalogTitle,catalogArtist).catch(()=>[]):Promise.resolve([]),harmonicSummaryClient.searchSources(query,'')]);if(version!==playlistOnlineSearchVersion||!playlistSearchMode)return;
+    const current=()=>version===playlistOnlineSearchVersion&&playlistSearchMode;
+    const catalogRequest=harmonicSummaryClient.catalogVersions?harmonicSummaryClient.catalogVersions(catalogTitle,catalogArtist).catch(()=>[]):Promise.resolve([]);
+    // O catálogo ROUDY responde primeiro: mostra na hora, sem esperar a web.
+    let webDone=false;
+    catalogRequest.then(items=>{if(webDone||!items.length||!current())return;panel.replaceChildren();renderPlaylistCatalogVersions(panel,items);playlistSearchStatus(panel,'Buscando mais opções…')});
+    const webRequest=harmonicSummaryClient.searchSources(query,'').then(items=>({items}),error=>({error}));
+    const [versions,web]=await Promise.all([catalogRequest,webRequest]);webDone=true;if(!current())return;
+    if(web.error&&!versions.length)throw web.error;
+    const candidates=web.items||[];
     panel.replaceChildren();
     if(versions.length)renderPlaylistCatalogVersions(panel,versions);
     const label=document.createElement('div');label.className='playlist-search-results-label';label.textContent=versions.length?'Outras fontes':'Adicionar à playlist';panel.appendChild(label);
@@ -8022,8 +8030,8 @@ function openEventChatStyleMenu(trigger, scope='style'){
 }
 </script>
 <script src="js/event-chat-selection.js?v=4"></script>
-<script src="js/song-search.js?v=3"></script>
-<script src="js/search-menu.js?v=100"></script>
+<script src="js/song-search.js?v=4"></script>
+<script src="js/search-menu.js?v=101"></script>
 <script src="js/android-back.js?v=4"></script>
 <script src="js/pull-refresh.js?v=6"></script>
 <script>

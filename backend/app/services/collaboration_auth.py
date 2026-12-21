@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import secrets
+import threading
 import uuid
 from datetime import datetime, timedelta, timezone
 from functools import wraps
@@ -16,10 +17,34 @@ from ..models import CollaborationUser, ExternalIdentity, UserAccessToken
 from .supabase_auth import SupabaseAuthError
 
 LAST_USED_WRITE_INTERVAL = timedelta(minutes=10)
+# No primeiro acesso o app abre com vários pedidos ao mesmo tempo: só um deles cria a pessoa.
+_first_access_lock = threading.Lock()
+
+
+def _register_first_access(subject: str, name: str, avatar_url: str | None) -> CollaborationUser:
+    with _first_access_lock:
+        db.session.rollback()  # enxerga o que outro pedido acabou de gravar
+        identity = ExternalIdentity.query.filter_by(provider="supabase", subject=subject).first()
+        user = db.session.get(CollaborationUser, identity.user_id if identity else subject)
+        if user is None:
+            user = CollaborationUser(id=identity.user_id if identity else subject, name=name, avatar_url=avatar_url)
+            db.session.add(user)
+            db.session.flush()
+        if identity is None:
+            db.session.add(ExternalIdentity(provider="supabase", subject=subject, user_id=user.id))
+        db.session.commit()
+        return user
 
 
 def _digest(token: str) -> str:
     return hashlib.sha256(token.encode("utf-8")).hexdigest()
+
+
+def search_limit_key() -> str:
+    """Limite de buscas por pessoa: atrás do Railway todo mundo chega com o mesmo endereço, e uma pessoa
+    digitando gastava o limite das outras."""
+    header = request.headers.get("Authorization", "").strip()
+    return _digest(header) if header else (request.remote_addr or "127.0.0.1")
 
 
 def token_digest(token: str) -> str:
@@ -69,16 +94,10 @@ def authenticated(handler):
             name = str(metadata.get("full_name") or metadata.get("name") or external.get("email") or "Usuário").strip()[:120]
             avatar_url = str(metadata.get("avatar_url") or metadata.get("picture") or "").strip()[:500] or None
             user = db.session.get(CollaborationUser, user_id)
-            if user is None:
-                user = CollaborationUser(id=user_id, name=name, avatar_url=avatar_url)
-                db.session.add(user)
-                db.session.flush()
-            else:
-                user.name = name or user.name
-                user.avatar_url = avatar_url or user.avatar_url
-            if identity is None:
-                db.session.add(ExternalIdentity(provider="supabase", subject=subject, user_id=user.id))
-                db.session.flush()
+            if user is None or identity is None:
+                user = _register_first_access(subject, name, avatar_url)
+            user.name = name or user.name
+            user.avatar_url = avatar_url or user.avatar_url
             g.current_access_token = None
             from .profile_instruments import sync_profile_instruments
             sync_profile_instruments(user.id, metadata)

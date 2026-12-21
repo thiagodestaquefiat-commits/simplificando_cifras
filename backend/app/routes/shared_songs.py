@@ -6,7 +6,7 @@ from sqlalchemy.exc import IntegrityError
 
 from .. import limiter
 from ..errors import ApiError
-from ..services.collaboration_auth import authenticated
+from ..services.collaboration_auth import authenticated, search_limit_key
 from ..services.shared_songs_service import SharedSongService, normalize_text
 from ..database import db
 from ..models import SharedSong, SharedSongReport
@@ -111,7 +111,7 @@ def _rate_limit() -> str:
 
 
 @blueprint.get("/search")
-@limiter.limit(_rate_limit)
+@limiter.limit(_rate_limit, key_func=search_limit_key)
 @authenticated
 def search_shared_songs():
     title = str(request.args.get("title") or "").strip()[:160]
@@ -136,7 +136,7 @@ def search_shared_songs():
 
 
 @blueprint.get("/versions")
-@limiter.limit(_rate_limit)
+@limiter.limit(_rate_limit, key_func=search_limit_key)
 @authenticated
 def list_song_versions():
     """Versões do catálogo para um nome (artistas e tons diferentes), para a pessoa escolher na busca."""
@@ -152,7 +152,7 @@ def list_song_versions():
 
 
 @blueprint.get("/versions/<song_id>")
-@limiter.limit(_rate_limit)
+@limiter.limit(_rate_limit, key_func=search_limit_key)
 @authenticated
 def get_song_version(song_id):
     """A versão escolhida, no mesmo formato da busca (/api/resumo-harmonico), sem custo de IA."""

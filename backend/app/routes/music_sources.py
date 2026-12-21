@@ -4,7 +4,7 @@ from flask import Blueprint, current_app, jsonify, request
 
 from .. import limiter
 from ..errors import ApiError
-from ..services.collaboration_auth import authenticated
+from ..services.collaboration_auth import authenticated, search_limit_key
 from ..services.music_sources import MusicSourceTimeout, MusicSourceUnavailable
 
 
@@ -16,7 +16,7 @@ def _rate_limit() -> str:
 
 
 @blueprint.post("/search")
-@limiter.limit(_rate_limit)
+@limiter.limit(_rate_limit, key_func=search_limit_key)
 @authenticated
 def search_music_sources():
     payload = request.get_json(silent=True)

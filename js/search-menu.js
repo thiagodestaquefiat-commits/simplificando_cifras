@@ -213,7 +213,9 @@
     if(!query){feedback(local.length?'':'Busque uma música ou artista.');return}
     if(query.length<3){feedback(local.length?'':'Digite pelo menos 3 letras para pesquisar.');return}
     feedback('Buscando músicas…');target.setAttribute('aria-busy','true');
-    try{const result=await service().search(query,controller.signal);if(id!==requestId||result.stale)return;renderSongs(result.items,query);feedback(result.needsLogin?'Entre na sua conta para continuar a busca.':result.failed?'Não foi possível concluir toda a busca. Confira sua conexão e tente novamente.':result.items.length?'': 'Nenhuma música encontrada. Tente outro nome ou artista.');}
+    // A biblioteca do aparelho aparece na hora; o servidor só é consultado quando a pessoa para de digitar.
+    await new Promise(resolve=>setTimeout(resolve,320));if(id!==requestId)return;
+    try{const result=await service().search(query,controller.signal,items=>{if(id===requestId){renderSongs(items,query);feedback('Buscando mais opções…')}});if(id!==requestId||result.stale)return;renderSongs(result.items,query);feedback(result.needsLogin?'Entre na sua conta para continuar a busca.':result.failed?(result.items.length?'Uma das fontes não respondeu; pode haver mais opções.':'A busca não respondeu. Confira sua conexão e tente de novo.'):result.items.length?'': 'Nenhuma música encontrada. Tente outro nome ou artista.');}
     catch(_){if(id===requestId)feedback('Não foi possível pesquisar agora. Confira sua conexão e tente novamente.')}
     finally{if(id===requestId)target.removeAttribute('aria-busy')}
   }

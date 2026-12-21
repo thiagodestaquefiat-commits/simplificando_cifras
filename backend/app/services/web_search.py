@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import logging
 import re
+import threading
 import time
 import unicodedata
 from concurrent.futures import ThreadPoolExecutor, TimeoutError as FutureTimeout
@@ -474,7 +475,18 @@ def _artist_song_url(titulo: str, artista: str, client, deadline: float | None =
 
 CIFRACLUB_SEARCH_URL = "https://solr.sscdn.co/cc/c7/"
 CIFRACLUB_SEARCH_HOSTS = ("solr.sscdn.co",)
-CIFRACLUB_SEARCH_TIMEOUT_SECONDS = 5.0
+CIFRACLUB_SEARCH_TIMEOUT_SECONDS = 3.0
+CIFRACLUB_SEARCH_PROXY_TIMEOUT_SECONDS = 10
+CIFRACLUB_SEARCH_CACHE_SECONDS = 600
+CIFRACLUB_SEARCH_CACHE_MAX = 300
+_search_cache: dict[str, tuple[float, list]] = {}
+_search_cache_lock = threading.Lock()
+
+
+def _search_words(query: str) -> str:
+    """Só letras e números: na pesquisa do Cifra Club, "+", ":", "(" etc. são comandos, não texto
+    ("Tu és + Águas purificadoras" precisa virar "Tu és Águas purificadoras")."""
+    return " ".join(re.sub(r"[^\w\s'-]|(?<!\w)[-']|[-'](?!\w)|_", " ", str(query or "")).split())
 
 
 @dataclass(frozen=True)
@@ -556,9 +568,14 @@ def _pick_cifraclub_doc(docs: list, titulo: str, artista: str | None) -> dict | 
 
 def cifraclub_search_documents(titulo: str, artista: str | None = None, http_client=None) -> list | None:
     """Search metadata only; no sheet downloads or model generation while typing."""
-    query = " ".join(part for part in (titulo, artista) if part).strip()
+    query = _search_words(" ".join(part for part in (titulo, artista) if part))
     if not query:
         return []
+    cache_key = query.casefold()
+    with _search_cache_lock:
+        cached = _search_cache.get(cache_key)
+        if cached and cached[0] > time.monotonic():
+            return cached[1]
     url = f"{CIFRACLUB_SEARCH_URL}?q={quote_plus(query)}"
     body = None
     started = time.monotonic()
@@ -574,7 +591,7 @@ def cifraclub_search_documents(titulo: str, artista: str | None = None, http_cli
         try:
             body, _final = http_client.get_text(url, allowed_hosts=CIFRACLUB_SEARCH_HOSTS,
                                                 allowed_content_types=("application/json", "text/plain"),
-                                                render=False, timeout_seconds=15)
+                                                render=False, timeout_seconds=CIFRACLUB_SEARCH_PROXY_TIMEOUT_SECONDS)
         except Exception as error:  # noqa: BLE001 - a busca é um atalho; sem ela segue o fluxo antigo
             logger.warning("cifraclub_search_proxy_failed=%s", error.__class__.__name__)
     if body is None:
@@ -587,7 +604,14 @@ def cifraclub_search_documents(titulo: str, artista: str | None = None, http_cli
     except (ValueError, AttributeError):
         logger.warning("cifraclub_search_invalid_json")
         return None
-    return docs if isinstance(docs, list) else None
+    if not isinstance(docs, list):
+        return None
+    logger.info("cifraclub_search_documents query=%r docs=%d after=%.2fs", query, len(docs), time.monotonic() - started)
+    with _search_cache_lock:
+        if len(_search_cache) >= CIFRACLUB_SEARCH_CACHE_MAX:
+            _search_cache.clear()
+        _search_cache[cache_key] = (time.monotonic() + CIFRACLUB_SEARCH_CACHE_SECONDS, docs)
+    return docs
 
 
 def cifraclub_site_search(titulo: str, artista: str | None = None, http_client=None) -> SiteSearchResult:
