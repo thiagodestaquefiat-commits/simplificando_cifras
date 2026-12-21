@@ -5,7 +5,7 @@
 .bug-report-screen::before{position:absolute;inset:0;z-index:-1;content:"";background:url('../assets/support-instruments.svg') 12px 20px/280px 320px repeat;opacity:.045;pointer-events:none}
 .bug-report-screen .account-drawer-subheader{background:#050607;border:0}
 .bug-report-screen .account-drawer-subheader h2{font-size:17px;font-weight:650}
-.bug-report-screen .bug-report-content{min-height:0;padding:24px 22px calc(36px + env(safe-area-inset-bottom));background:transparent}
+.bug-report-screen .bug-report-content{min-height:0;padding:24px 22px calc(36px + var(--roudy-safe-bottom,env(safe-area-inset-bottom)));background:transparent}
 .bug-report-screen #bug-report-form{width:100%;max-width:440px;margin:0 auto}
 .bug-report-intro{text-align:center;margin:0 0 25px}
 .bug-report-symbol{display:grid;place-items:center;width:46px;height:46px;margin:0 auto 16px;border:1px solid #23313c;border-radius:16px;color:#69b9f4;background:#0c141b}

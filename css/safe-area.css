@@ -1,0 +1,24 @@
+/* Só vale quando js/safe-area.js reconhece o app desenhado por baixo das barras do Android.
+   As telas que já usam a margem de segurança recebem --roudy-safe-*; aqui ficam as que não reservavam espaço. */
+html.under-system-bars{scroll-padding-top:var(--roudy-safe-top)}
+html.under-system-bars .app{padding-right:var(--roudy-safe-right);padding-left:var(--roudy-safe-left)}
+/* Home, Escalas e Medley */
+html.under-system-bars #view-main>.topbar{padding-top:calc(10px + var(--roudy-safe-top))!important}
+html.under-system-bars #view-main[data-active-tab="musicas"]>.topbar{min-height:calc(var(--playlist-header-height) + var(--roudy-safe-top));padding-top:calc(15px + var(--roudy-safe-top))!important}
+html.under-system-bars #view-main[data-active-tab="setlists"]>.topbar{min-height:calc(82px + var(--roudy-safe-top));padding-top:calc(22px + var(--roudy-safe-top))!important}
+/* Telas de tela cheia: uma faixa preta atrás da barra de status; o conteúdo começa logo abaixo */
+html.under-system-bars .detail-view:not(.stage-mode),
+html.under-system-bars .song-player-expanded,
+html.under-system-bars #event-chat-view,
+html.under-system-bars .event-member-profile,
+html.under-system-bars .song-editor-overlay{border-top:var(--roudy-safe-top) solid #000}
+/* Janelas que sobem de baixo */
+html.under-system-bars .modal-overlay{padding-top:var(--roudy-safe-top);padding-bottom:var(--roudy-safe-bottom)}
+html.under-system-bars{--roudy-bars:calc(var(--roudy-safe-top) + var(--roudy-safe-bottom))}
+/* a janela já fica entre as barras: o que está dentro dela não soma a margem de novo */
+html.under-system-bars #modal-overlay .modal{--roudy-safe-top:0px;--roudy-safe-bottom:0px;min-height:0;max-height:calc(100dvh - var(--roudy-bars))}
+html.under-system-bars #modal-overlay .modal:has(.profile-account-page){min-height:calc(100dvh - var(--roudy-bars))}
+html.under-system-bars #modal-overlay:has(.chat-appearance-page) .modal{height:calc(100dvh - var(--roudy-bars))}
+html.under-system-bars .add-song-event-sheet{padding-bottom:calc(14px + var(--roudy-safe-bottom))}
+html.under-system-bars .song-editor-actions{padding-bottom:calc(12px + var(--roudy-safe-bottom))}
+html.under-system-bars .youtube-repeat-panel{bottom:calc(16px + var(--roudy-safe-bottom))}

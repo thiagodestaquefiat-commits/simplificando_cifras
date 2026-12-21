@@ -7,7 +7,7 @@
     width: 100% !important;
     height: 126px !important;
     min-height: 126px !important;
-    padding: calc(4px + env(safe-area-inset-top)) 4px 4px !important;
+    padding: calc(4px + var(--roudy-safe-top,env(safe-area-inset-top))) 4px 4px !important;
     grid-template-columns: 40px 52px minmax(0, 1fr) 52px 78px !important;
     grid-template-rows: 48px 70px !important;
     column-gap: 2px !important;
@@ -20,7 +20,7 @@
   #view-detail.stage-mode.stage-scroll-compact .stage-performance-header {
     height: 126px !important;
     min-height: 126px !important;
-    padding: calc(4px + env(safe-area-inset-top)) 4px 4px !important;
+    padding: calc(4px + var(--roudy-safe-top,env(safe-area-inset-top))) 4px 4px !important;
     grid-template-columns: 40px 52px minmax(0, 1fr) 52px 78px !important;
     grid-template-rows: 48px 70px !important;
     column-gap: 2px !important;
@@ -86,7 +86,7 @@
     z-index: 2;
     grid-column: auto !important;
     grid-row: auto !important;
-    top: calc(4px + env(safe-area-inset-top)) !important;
+    top: calc(4px + var(--roudy-safe-top,env(safe-area-inset-top))) !important;
     left: 50% !important;
     width: min(40vw, 152px) !important;
     height: 48px;
@@ -343,7 +343,7 @@
 
   #view-detail.stage-mode .detail-body {
     overflow: visible !important;
-    padding: 14px 38px max(28px, env(safe-area-inset-bottom)) !important;
+    padding: 14px 38px max(28px, var(--roudy-safe-bottom,env(safe-area-inset-bottom))) !important;
   }
 
   #view-detail.stage-mode.stage-scroll-compact .detail-body { padding-top: 22px !important; }

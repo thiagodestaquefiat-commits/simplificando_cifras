@@ -13,7 +13,7 @@
 
   const style = document.createElement("style");
   style.textContent = `
-.roudy-ptr{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 8px);z-index:400;width:38px;height:38px;margin-left:-19px;border-radius:50%;
+.roudy-ptr{position:fixed;left:50%;top:calc(var(--roudy-safe-top,env(safe-area-inset-top)) + 8px);z-index:400;width:38px;height:38px;margin-left:-19px;border-radius:50%;
   background:#15181d;border:1px solid rgba(255,255,255,.12);box-shadow:0 6px 18px rgba(0,0,0,.45);display:grid;place-items:center;
   opacity:0;transform:translateY(-60px);pointer-events:none;transition:opacity .15s ease}
 .roudy-ptr svg{width:22px;height:22px;color:#4c8dff}
