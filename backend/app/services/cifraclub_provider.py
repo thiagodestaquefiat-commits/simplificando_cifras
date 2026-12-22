@@ -52,20 +52,28 @@ class CifraClubMusicSourceProvider:
         search = web_search.cifraclub_search_documents
         started = time.monotonic()
         docs = search(title, artist, self.client, proxy=False)
-        # O pedaço marcante só ajuda quando a pesquisa direta respondeu rápido e falhou nesse nome;
-        # quando ela recusa o servidor (400) ou demora, todo o tempo vai para o ScraperAPI.
-        if docs is None and shorter and time.monotonic() - started < 1.0 and not self._direct_refused():
-            docs = search(shorter, artist, self.client, proxy=False)
         if docs is not None:
             return docs
+        if getattr(web_search.search_state, "solr_rejected", False):
+            # O Cifra Club quebrou com esse texto (erro interno deles): outras formas do mesmo nome,
+            # cada uma leva ~0,3s. O ScraperAPI não adianta: chega no mesmo erro.
+            folded = web_search.slugify(title).replace("-", " ")
+            for variant, kwargs in ((title, {"phrase": True, "label": "_frase"}),
+                                    (folded, {"label": "_sem_acento"}),
+                                    (shorter, {"label": "_pedaco"})):
+                if not variant or time.monotonic() - started > 6:
+                    continue
+                docs = search(variant, artist, self.client, proxy=False, **kwargs)
+                if docs is not None:
+                    return docs
+            return None
+        if shorter and time.monotonic() - started < 1.0:
+            docs = search(shorter, artist, self.client, proxy=False)
+            if docs is not None:
+                return docs
         left = web_search.CIFRACLUB_SEARCH_BUDGET_SECONDS - (time.monotonic() - started)
         return search(title, artist, self.client, direct=False,
                       proxy_timeout=max(5.0, min(web_search.CIFRACLUB_SEARCH_PROXY_TIMEOUT_SECONDS, left)))
-
-    @staticmethod
-    def _direct_refused():
-        last = (search_diagnostics.recent() or [{}])[-1]
-        return last.get("step") == "cifraclub_direct" and str(last.get("reason", "")).startswith("status 4")
 
     def search(self, title, artist=None):
         docs = self._documents(title, artist)

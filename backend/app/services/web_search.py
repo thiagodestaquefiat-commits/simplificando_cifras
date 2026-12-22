@@ -492,6 +492,24 @@ CIFRACLUB_SEARCH_HEADERS = {
 CIFRACLUB_SEARCH_CACHE_SECONDS = 600
 CIFRACLUB_SEARCH_CACHE_MAX = 300
 _search_cache: dict[str, tuple[float, list]] = {}
+# 22/12/2026: o 400 vem do próprio mecanismo de pesquisa do Cifra Club (SolrException) para certos nomes.
+# Não é bloqueio: o ScraperAPI recebe o mesmo erro e só gastava 17s. Quem chamou lê isto e tenta outro texto.
+search_state = threading.local()
+
+
+def _solr_error(body: str, query: str) -> str | None:
+    """Mensagem do erro do Solr, sem o texto pesquisado; None se não for erro do Solr."""
+    if "SolrException" not in str(body or ""):
+        return None
+    try:
+        error = json.loads(body, strict=False).get("error") or {}
+        message = str(error.get("msg") or error.get("metadata") or "")
+    except (ValueError, AttributeError):
+        message = str(body)
+    for word in sorted({query, *query.split()}, key=len, reverse=True):
+        if len(word) >= 3:
+            message = re.sub(re.escape(word), "*", message, flags=re.IGNORECASE)
+    return " ".join(message.split())[:220] or "SolrException"
 _search_cache_lock = threading.Lock()
 
 
@@ -592,9 +610,13 @@ def _parse_search_documents(body: str) -> list | None:
 
 def cifraclub_search_documents(titulo: str, artista: str | None = None, http_client=None,
                                *, direct: bool = True, proxy: bool = True,
-                               proxy_timeout: float = CIFRACLUB_SEARCH_PROXY_TIMEOUT_SECONDS) -> list | None:
+                               proxy_timeout: float = CIFRACLUB_SEARCH_PROXY_TIMEOUT_SECONDS,
+                               phrase: bool = False, label: str = "") -> list | None:
     """Search metadata only; no sheet downloads or model generation while typing."""
+    search_state.solr_rejected = False
     query = _search_words(" ".join(part for part in (titulo, artista) if part))
+    if phrase and query:
+        query = f'"{query}"'
     if not query:
         return []
     cache_key = query.casefold()
@@ -613,9 +635,13 @@ def cifraclub_search_documents(titulo: str, artista: str | None = None, http_cli
         try:
             response = httpx.get(url, timeout=CIFRACLUB_SEARCH_TIMEOUT_SECONDS, headers=CIFRACLUB_SEARCH_HEADERS)
             if response.status_code != 200:
-                # O começo da resposta diz por que recusou; sem o texto pesquisado.
-                hint = " ".join(str(response.text or "")[:160].replace(query, "*").split())[:100]
-                failed("direct", f"status {response.status_code}" + (f": {hint}" if hint else ""))
+                solr = _solr_error(response.text, query.strip('"'))
+                if solr:
+                    search_state.solr_rejected = True
+                    failed("direct" + label, f"solr {response.status_code}: {solr}")
+                else:
+                    hint = " ".join(str(response.text or "")[:160].replace(query, "*").split())[:100]
+                    failed("direct" + label, f"status {response.status_code}" + (f": {hint}" if hint else ""))
             else:
                 docs = _parse_search_documents(response.text)
                 if docs is None:
@@ -623,8 +649,8 @@ def cifraclub_search_documents(titulo: str, artista: str | None = None, http_cli
         except httpx.HTTPError as error:
             failed("direct", error.__class__.__name__)
     if docs is not None:
-        search_diagnostics.success("cifraclub_direct")
-    elif proxy and getattr(http_client, "supports_render", False):
+        search_diagnostics.success("cifraclub_direct" + label)
+    elif proxy and not search_state.solr_rejected and getattr(http_client, "supports_render", False):
         started = time.monotonic()
         try:
             body, _final = http_client.get_text(url, allowed_hosts=CIFRACLUB_SEARCH_HOSTS,

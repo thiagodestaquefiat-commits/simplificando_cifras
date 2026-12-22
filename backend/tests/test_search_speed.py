@@ -133,16 +133,67 @@ def test_health_shows_the_reason_but_never_the_search_or_the_key(monkeypatch):
     assert "secreta" not in response.text and "SEGREDO" not in response.text
 
 
-def test_refused_direct_search_gives_the_scraper_almost_all_the_time(monkeypatch):
-    """22/12/2026: a pesquisa direta dava 400 e o ScraperAPI era cortado em 10s ("Genesis" falhava)."""
+SOLR_400 = ('{"error":{"metadata":["error-class","org.apache.solr.common.SolrException","root-error-class",'
+            '"org.apache.solr.search.SyntaxError"],"msg":"org.apache.solr.search.SyntaxError: Cannot parse aquele lugar","code":400}}')
+
+
+def test_solr_error_tries_other_forms_fast_and_never_waits_for_the_scraper(monkeypatch):
+    """22/12/2026: "Aquele lugar" e "Genesis" quebravam a pesquisa do Cifra Club (400 do Solr) e o ROUDY
+    ainda esperava 17s no ScraperAPI, que recebia o mesmo erro."""
+    from urllib.parse import parse_qs, urlparse
+
     from app.services import search_diagnostics
     from app.services.cifraclub_provider import CifraClubMusicSourceProvider
+    asked = []
 
-    class Refused(Response):
-        status_code = 400
-        text = "Bad Request Genesis"
+    def get(url, **kwargs):
+        query = parse_qs(urlparse(url).query)["q"][0]
+        asked.append(query)
+        reply = Response()
+        if query.startswith('"'):
+            reply.status_code, reply.text = 200, Response.text.replace("Tu És / Águas Purificadoras", "Aquele Lugar").replace("tu-es-aguas-purificadoras", "aquele-lugar")
+        else:
+            reply.status_code, reply.text = 400, SOLR_400
+        return reply
+
+    class Proxy:
+        supports_render = True
+        calls = 0
+
+        def get_text(self, url, **kwargs):
+            Proxy.calls += 1
+            raise AssertionError("não deveria usar o ScraperAPI")
     monkeypatch.setattr(web_search, "_search_cache", {})
-    monkeypatch.setattr(web_search.httpx, "get", lambda url, **kwargs: Refused())
+    monkeypatch.setattr(web_search.httpx, "get", get)
+    search_diagnostics._events.clear()
+    found = CifraClubMusicSourceProvider(http_client=Proxy()).search("Aquele lugar")
+    assert [item.source_id for item in found] == ["fulano/aquele-lugar"]
+    assert asked == ["Aquele lugar", '"Aquele lugar"'] and Proxy.calls == 0
+    reason = search_diagnostics.recent()[0]["reason"]
+    assert reason.startswith("solr 400: org.apache.solr.search.SyntaxError: Cannot parse * *") or "SyntaxError" in reason
+    assert "aquele" not in reason.lower() and "lugar" not in reason.lower()
+
+
+def test_all_forms_failing_ends_quickly(monkeypatch):
+    from app.services.cifraclub_provider import CifraClubMusicSourceProvider
+
+    class Bad(Response):
+        status_code = 400
+        text = SOLR_400
+    monkeypatch.setattr(web_search, "_search_cache", {})
+    monkeypatch.setattr(web_search.httpx, "get", lambda url, **kwargs: Bad())
+    try:
+        CifraClubMusicSourceProvider(http_client=object()).search("Tu és / Águas purificadoras")
+        assert False
+    except web_search.MusicSourceUnavailable:
+        pass
+
+
+def test_network_failure_still_uses_the_scraper(monkeypatch):
+    from app.services.cifraclub_provider import CifraClubMusicSourceProvider
+
+    def down(url, **kwargs):
+        raise web_search.httpx.ConnectError("x")
 
     class Proxy:
         supports_render = True
@@ -151,13 +202,11 @@ def test_refused_direct_search_gives_the_scraper_almost_all_the_time(monkeypatch
         def get_text(self, url, **kwargs):
             self.timeouts.append(kwargs["timeout_seconds"])
             return Response.text, url
-    search_diagnostics._events.clear()
+    monkeypatch.setattr(web_search, "_search_cache", {})
+    monkeypatch.setattr(web_search.httpx, "get", down)
     proxy = Proxy()
-    found = CifraClubMusicSourceProvider(http_client=proxy).search("Tu és / águas purificadoras")
-    assert found and len(proxy.timeouts) == 1 and proxy.timeouts[0] >= 15
-    reason = search_diagnostics.recent()[0]["reason"]
-    assert reason.startswith("status 400: Bad Request") and "Genesis" in reason or "*" in reason
-    assert search_diagnostics.successes()["cifraclub_proxy"]["count"] >= 1
+    assert CifraClubMusicSourceProvider(http_client=proxy).search("Tu és / águas purificadoras")
+    assert len(proxy.timeouts) == 1
 
 
 def test_direct_search_looks_like_the_site():
