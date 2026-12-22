@@ -10,7 +10,7 @@ from .music_sources import (
     MusicSourceCandidate, MusicSourceInvalid, MusicSourceResult,
     MusicSourceUnavailable, SafeMusicSourceHttpClient,
 )
-from . import web_search
+from . import search_diagnostics, web_search
 
 
 class CifraClubMusicSourceProvider:
@@ -50,11 +50,22 @@ class CifraClubMusicSourceProvider:
             docs = self.search_documents(title, artist, self.client)
             return self.search_documents(shorter, artist, self.client) if docs is None and shorter else docs
         search = web_search.cifraclub_search_documents
+        started = time.monotonic()
         docs = search(title, artist, self.client, proxy=False)
-        if docs is None and shorter:
+        # O pedaço marcante só ajuda quando a pesquisa direta respondeu rápido e falhou nesse nome;
+        # quando ela recusa o servidor (400) ou demora, todo o tempo vai para o ScraperAPI.
+        if docs is None and shorter and time.monotonic() - started < 1.0 and not self._direct_refused():
             docs = search(shorter, artist, self.client, proxy=False)
-        # 3s + 3s + 10s: cabe nos 20s que o app espera.
-        return docs if docs is not None else search(title, artist, self.client, direct=False)
+        if docs is not None:
+            return docs
+        left = web_search.CIFRACLUB_SEARCH_BUDGET_SECONDS - (time.monotonic() - started)
+        return search(title, artist, self.client, direct=False,
+                      proxy_timeout=max(5.0, min(web_search.CIFRACLUB_SEARCH_PROXY_TIMEOUT_SECONDS, left)))
+
+    @staticmethod
+    def _direct_refused():
+        last = (search_diagnostics.recent() or [{}])[-1]
+        return last.get("step") == "cifraclub_direct" and str(last.get("reason", "")).startswith("status 4")
 
     def search(self, title, artist=None):
         docs = self._documents(title, artist)

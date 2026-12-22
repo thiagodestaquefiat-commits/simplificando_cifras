@@ -477,7 +477,18 @@ def _artist_song_url(titulo: str, artista: str, client, deadline: float | None =
 CIFRACLUB_SEARCH_URL = "https://solr.sscdn.co/cc/c7/"
 CIFRACLUB_SEARCH_HOSTS = ("solr.sscdn.co",)
 CIFRACLUB_SEARCH_TIMEOUT_SECONDS = 3.0
-CIFRACLUB_SEARCH_PROXY_TIMEOUT_SECONDS = 10
+# Desde 21/12/2026 a pesquisa direta responde 400 para o servidor do Railway e tudo depende do ScraperAPI,
+# que às vezes leva mais de 10s. O app espera 20s: o desvio pode usar quase todo esse tempo.
+CIFRACLUB_SEARCH_BUDGET_SECONDS = 18.0
+CIFRACLUB_SEARCH_PROXY_TIMEOUT_SECONDS = 17
+CIFRACLUB_SEARCH_HEADERS = {
+    "Accept": "application/json, text/javascript, */*; q=0.01",
+    "User-Agent": ("Mozilla/5.0 (Linux; Android 14; SM-A145M) AppleWebKit/537.36 (KHTML, like Gecko) "
+                   "Chrome/131.0.0.0 Mobile Safari/537.36"),
+    "Referer": "https://www.cifraclub.com.br/",
+    "Origin": "https://www.cifraclub.com.br",
+    "Accept-Language": "pt-BR,pt;q=0.9",
+}
 CIFRACLUB_SEARCH_CACHE_SECONDS = 600
 CIFRACLUB_SEARCH_CACHE_MAX = 300
 _search_cache: dict[str, tuple[float, list]] = {}
@@ -600,16 +611,20 @@ def cifraclub_search_documents(titulo: str, artista: str | None = None, http_cli
 
     if direct:
         try:
-            response = httpx.get(url, timeout=CIFRACLUB_SEARCH_TIMEOUT_SECONDS, headers={"Accept": "application/json"})
+            response = httpx.get(url, timeout=CIFRACLUB_SEARCH_TIMEOUT_SECONDS, headers=CIFRACLUB_SEARCH_HEADERS)
             if response.status_code != 200:
-                failed("direct", f"status {response.status_code}")
+                # O começo da resposta diz por que recusou; sem o texto pesquisado.
+                hint = " ".join(str(response.text or "")[:160].replace(query, "*").split())[:100]
+                failed("direct", f"status {response.status_code}" + (f": {hint}" if hint else ""))
             else:
                 docs = _parse_search_documents(response.text)
                 if docs is None:
                     failed("direct", "resposta invalida")
         except httpx.HTTPError as error:
             failed("direct", error.__class__.__name__)
-    if docs is None and proxy and getattr(http_client, "supports_render", False):
+    if docs is not None:
+        search_diagnostics.success("cifraclub_direct")
+    elif proxy and getattr(http_client, "supports_render", False):
         started = time.monotonic()
         try:
             body, _final = http_client.get_text(url, allowed_hosts=CIFRACLUB_SEARCH_HOSTS,
@@ -618,6 +633,8 @@ def cifraclub_search_documents(titulo: str, artista: str | None = None, http_cli
             docs = _parse_search_documents(body)
             if docs is None:
                 failed("proxy", "resposta invalida")
+            else:
+                search_diagnostics.success("cifraclub_proxy", time.monotonic() - started)
         except Exception as error:  # noqa: BLE001 - a busca é um atalho; sem ela segue o fluxo antigo
             # Só a classe e, se houver, o status: a mensagem pode trazer o endereço com a chave.
             status = re.search(r"status (\d{3})", str(error))

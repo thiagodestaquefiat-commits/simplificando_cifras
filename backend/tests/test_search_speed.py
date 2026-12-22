@@ -131,3 +131,35 @@ def test_health_shows_the_reason_but_never_the_search_or_the_key(monkeypatch):
     reasons = [(item["step"], item["reason"]) for item in response.get_json()["searchFailures"]]
     assert reasons == [("cifraclub_direct", "status 500"), ("cifraclub_proxy", "MusicSourceUnavailable 500")]
     assert "secreta" not in response.text and "SEGREDO" not in response.text
+
+
+def test_refused_direct_search_gives_the_scraper_almost_all_the_time(monkeypatch):
+    """22/12/2026: a pesquisa direta dava 400 e o ScraperAPI era cortado em 10s ("Genesis" falhava)."""
+    from app.services import search_diagnostics
+    from app.services.cifraclub_provider import CifraClubMusicSourceProvider
+
+    class Refused(Response):
+        status_code = 400
+        text = "Bad Request Genesis"
+    monkeypatch.setattr(web_search, "_search_cache", {})
+    monkeypatch.setattr(web_search.httpx, "get", lambda url, **kwargs: Refused())
+
+    class Proxy:
+        supports_render = True
+        timeouts = []
+
+        def get_text(self, url, **kwargs):
+            self.timeouts.append(kwargs["timeout_seconds"])
+            return Response.text, url
+    search_diagnostics._events.clear()
+    proxy = Proxy()
+    found = CifraClubMusicSourceProvider(http_client=proxy).search("Tu és / águas purificadoras")
+    assert found and len(proxy.timeouts) == 1 and proxy.timeouts[0] >= 15
+    reason = search_diagnostics.recent()[0]["reason"]
+    assert reason.startswith("status 400: Bad Request") and "Genesis" in reason or "*" in reason
+    assert search_diagnostics.successes()["cifraclub_proxy"]["count"] >= 1
+
+
+def test_direct_search_looks_like_the_site():
+    assert web_search.CIFRACLUB_SEARCH_HEADERS["Referer"] == "https://www.cifraclub.com.br/"
+    assert "python" not in web_search.CIFRACLUB_SEARCH_HEADERS["User-Agent"].lower()
