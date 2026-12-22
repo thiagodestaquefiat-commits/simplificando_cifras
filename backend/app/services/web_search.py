@@ -611,9 +611,10 @@ def _parse_search_documents(body: str) -> list | None:
 def cifraclub_search_documents(titulo: str, artista: str | None = None, http_client=None,
                                *, direct: bool = True, proxy: bool = True,
                                proxy_timeout: float = CIFRACLUB_SEARCH_PROXY_TIMEOUT_SECONDS,
-                               phrase: bool = False, label: str = "") -> list | None:
+                               phrase: bool = False, label: str = "", extra: str = "") -> list | None:
     """Search metadata only; no sheet downloads or model generation while typing."""
     search_state.solr_rejected = False
+    search_state.solr_message = ""
     query = _search_words(" ".join(part for part in (titulo, artista) if part))
     if phrase and query:
         query = f'"{query}"'
@@ -624,7 +625,7 @@ def cifraclub_search_documents(titulo: str, artista: str | None = None, http_cli
         cached = _search_cache.get(cache_key)
         if cached and cached[0] > time.monotonic():
             return cached[1]
-    url = f"{CIFRACLUB_SEARCH_URL}?q={quote_plus(query)}"
+    url = f"{CIFRACLUB_SEARCH_URL}?q={quote_plus(query)}{extra}"
     docs, started = None, time.monotonic()
 
     def failed(step: str, reason: str) -> None:
@@ -638,6 +639,7 @@ def cifraclub_search_documents(titulo: str, artista: str | None = None, http_cli
                 solr = _solr_error(response.text, query.strip('"'))
                 if solr:
                     search_state.solr_rejected = True
+                    search_state.solr_message = solr
                     failed("direct" + label, f"solr {response.status_code}: {solr}")
                 else:
                     hint = " ".join(str(response.text or "")[:160].replace(query, "*").split())[:100]

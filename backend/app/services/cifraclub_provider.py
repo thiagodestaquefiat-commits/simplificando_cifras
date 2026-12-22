@@ -54,6 +54,17 @@ class CifraClubMusicSourceProvider:
         docs = search(title, artist, self.client, proxy=False)
         if docs is not None:
             return docs
+        if "cannot find model" in getattr(web_search.search_state, "solr_message", ""):
+            # 22/12/2026: a pesquisa do Cifra Club tenta reordenar os resultados com um modelo que sumiu
+            # do servidor deles ("cannot find model cc_search_20260721"), em parte das buscas. Pede a mesma
+            # pesquisa sem essa reordenação (cada tentativa ~0,3s); o /health mostra qual forma funcionou.
+            for extra, label in (("&rq=", "_sem_ordenacao"), ("&rq=&ltr=false&rerank=false", "_sem_ltr"),
+                                 ("&defType=edismax&rq=", "_edismax")):
+                docs = search(title, artist, self.client, proxy=False, extra=extra, label=label)
+                if docs is not None:
+                    return docs
+                if "cannot find model" not in getattr(web_search.search_state, "solr_message", ""):
+                    break
         if getattr(web_search.search_state, "solr_rejected", False):
             # O Cifra Club quebrou com esse texto (erro interno deles): outras formas do mesmo nome,
             # cada uma leva ~0,3s. O ScraperAPI não adianta: chega no mesmo erro.

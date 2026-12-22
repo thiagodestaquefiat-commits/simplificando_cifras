@@ -212,3 +212,30 @@ def test_network_failure_still_uses_the_scraper(monkeypatch):
 def test_direct_search_looks_like_the_site():
     assert web_search.CIFRACLUB_SEARCH_HEADERS["Referer"] == "https://www.cifraclub.com.br/"
     assert "python" not in web_search.CIFRACLUB_SEARCH_HEADERS["User-Agent"].lower()
+
+
+def test_missing_ranking_model_asks_again_without_reranking(monkeypatch):
+    """22/12/2026: "cannot find model cc_search_20260721" quebrava "Equalize", "Genesis", "Aquele lugar"."""
+    from urllib.parse import urlparse
+
+    from app.services import search_diagnostics
+    from app.services.cifraclub_provider import CifraClubMusicSourceProvider
+    missing = '{"error":{"metadata":["error-class","org.apache.solr.common.SolrException"],"msg":"cannot find model cc_search_20260721","code":400}}'
+    asked = []
+
+    def get(url, **kwargs):
+        asked.append(urlparse(url).query)
+        reply = Response()
+        if "rq=" in url:
+            reply.text = Response.text.replace("Tu És / Águas Purificadoras", "Equalize").replace("tu-es-aguas-purificadoras", "equalize")
+        else:
+            reply.status_code, reply.text = 400, missing
+        return reply
+    monkeypatch.setattr(web_search, "_search_cache", {})
+    monkeypatch.setattr(web_search.httpx, "get", get)
+    search_diagnostics._events.clear()
+    search_diagnostics._successes.clear()
+    found = CifraClubMusicSourceProvider(http_client=object()).search("Equalize")
+    assert [item.source_id for item in found] == ["fulano/equalize"]
+    assert asked == ["q=Equalize", "q=Equalize&rq="]
+    assert search_diagnostics.successes()["cifraclub_direct_sem_ordenacao"]["count"] == 1
