@@ -12,7 +12,7 @@ from .harmonic_normalizer import (block_needs_condensing, ensure_client_chords, 
                                   is_section_name, normalize_response, render_full_chord_sheet)
 from .content_extractor import clean_musical_text
 from .local_sheet_parser import apply_summary_rule, parse_chord_sheet
-from .key_inference import infer_key, transpose_note
+from .key_inference import infer_key, key_conflicts, transpose_note
 from .web_search import find_chord_sheet, search_chord_context
 from .providers import DeepSeekProvider, ProviderError, ProviderRefusal
 from .shared_songs_service import CATALOG_FULL_SHEET_SOURCES, SharedSongService
@@ -270,10 +270,15 @@ class IaService:
         shape_key = getattr(web_hit, "shape_key", None)
         capo = getattr(web_hit, "capo", None)
         estimated = False
+        chords = [chord for bloco in normalized.harmonicSummary.blocos for chord in bloco.acordes]
+        written_key = shape_key or (transpose_note(real_key, -(capo or 0)) if real_key else None)
+        if key_conflicts(written_key, chords):
+            # O leitor pegou um "tom" solto do HTML (ex.: C) que não combina com a cifra (D A E).
+            logger.warning("page_key_conflict key=%s shape=%s capo=%s", real_key, shape_key, capo)
+            real_key = shape_key = None
         if not real_key:
             # Página sem o tom legível (no Cifra Club ele é montado por JavaScript): estima pelos
             # acordes escritos (a forma) e soma o capotraste. Ex.: acordes em C + capo 2 -> D.
-            chords = [chord for bloco in normalized.harmonicSummary.blocos for chord in bloco.acordes]
             shape_key = shape_key or infer_key(chords)
             if shape_key:
                 real_key = transpose_note(shape_key, capo or 0)
@@ -294,6 +299,23 @@ class IaService:
             note = f"Tom estimado pelos acordes: {real_key}; confira."
         if note and note not in normalized.observacoes:
             normalized.observacoes.insert(0, note)
+
+    @staticmethod
+    def _fill_missing_key(normalized: ResumoHarmonicoResponse) -> None:
+        """Arquivo, foto ou texto sem tom (ou com tom que não combina): estima pelos acordes.
+
+        Antes o tom vazio chegava ao app e virava "C".
+        """
+        chords = [chord for bloco in normalized.harmonicSummary.blocos for chord in bloco.acordes]
+        capo = normalized.capotraste or 0
+        if normalized.tom and not (key_conflicts(transpose_note(normalized.tom, -capo), chords)
+                                   and key_conflicts(normalized.tom, chords)):
+            return
+        shape_key = infer_key(chords)
+        if not shape_key:
+            return
+        normalized.tom = transpose_note(shape_key, capo)
+        normalized.observacoes.insert(0, f"Tom estimado pelos acordes: {normalized.tom}; confira.")
 
     def _web_quota_message(self, user_id) -> str:
         describe = getattr(self._web_quota, "message", None)
@@ -467,6 +489,8 @@ class IaService:
             if not reconstructed:
                 raise ApiError("resposta_estruturada_invalida", "A cifra completa não pôde ser reconstruída.", 502)
             normalized.fullChordSheet.content = reconstructed
+        if not web_hit:
+            self._fill_missing_key(normalized)
         normalized.artista = normalized.artista or source_metadata.get("artist")
         normalized.bpm = source_metadata.get("bpm")
         normalized.composer = normalized.composer or source_metadata.get("composer")

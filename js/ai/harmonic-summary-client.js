@@ -148,6 +148,10 @@
     });
     const confidenceLabel = { alta: "alta", media: "média", baixa: "baixa" }[data.confianca];
     const observations = Array.isArray(data.observacoes) ? data.observacoes.map((item) => clean(item, 500)).filter(Boolean) : [];
+    const capo = Number.isInteger(data.capotraste) ? data.capotraste : 0;
+    // Sem tom informado, estima pelos acordes (forma + capotraste) em vez de assumir "C".
+    const shapeKey = data.tom ? null : global.keyInference?.infer(data.harmonicSummary.blocos.flatMap((trecho) => trecho.acordes));
+    const songKey = clean(data.tom || (shapeKey ? global.keyInference.transpose(shapeKey, capo) : "") || "C", 12);
     return global.songFormat.normalize({
       id: `ai-${Date.now()}`,
       title: clean(data.titulo, 160),
@@ -156,9 +160,9 @@
       bpmSource: data.bpmSource,
       bpmResetVersion: data.bpmResetVersion,
       composer: clean(data.composer,300),
-      originalKey: clean(data.tom || "C", 12),
-      currentKey: clean(data.tom || "C", 12),
-      capo: Number.isInteger(data.capotraste) ? data.capotraste : 0,
+      originalKey: songKey,
+      currentKey: songKey,
+      capo,
       instrument: instrument || "guitar",
       source: "ai",
       sourceInfo: source && typeof source === "object" ? source : { type: "online", name: null, url: null },

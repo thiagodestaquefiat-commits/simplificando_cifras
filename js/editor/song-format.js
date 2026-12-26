@@ -161,12 +161,19 @@
     return { id: cleanText(section?.id || id("section"), 100), type, label: hideLabel ? "" : cleanText(section?.label || TYPE_LABELS[type] || `Seção ${index + 1}`, 120), hideLabel, lines };
   }
 
+  // Música sem tom salvo: estima pelos acordes escritos + capotraste (antes virava "C" sem avisar).
+  function estimatedKey(value) {
+    const chords = (Array.isArray(value.sections) ? value.sections : []).flatMap((section) => (section?.lines || []).flatMap((line) => (line?.chords || []).map((item) => item?.chord)));
+    const shape = global.keyInference?.infer(chords);
+    return shape ? global.keyInference.transpose(shape, parseCapo(value.capo)) : "";
+  }
+
   function normalize(input, defaults) {
     const now = new Date().toISOString();
     const prepared = global.songMetadata?.repair(input || {}) || input || {};
     const value = global.tablature?.prepareSong(prepared) || prepared;
     const fallback = defaults || {};
-    const originalKey = cleanText(value.originalKey || value.key || fallback.originalKey || "C", 12);
+    const originalKey = cleanText(value.originalKey || value.key || fallback.originalKey || estimatedKey(value) || "C", 12);
     return {
       id: value.id == null ? id("song") : value.id,
       title: cleanText(value.title || "", 160), artist: cleanText(value.artist || "", 160), composer: cleanText(value.composer || "",300),

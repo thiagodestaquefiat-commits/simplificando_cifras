@@ -2,7 +2,7 @@ const NAVIGATION_TIMEOUT_MS = 3000;
 // MANUTENÇÃO: Cache dos arquivos do PWA: instalação, troca de versão e atendimento offline.
 // MANUTENÇÃO: Não é o banco da playlist; mudanças de cache não devem apagar dados pessoais.
 // MANUTENÇÃO: Atualize a versão e os recursos necessários quando mudar arquivos carregados pela interface.
-const CACHE_NAME = "simplificando-cifras-v1112-busca-mais-rapida";
+const CACHE_NAME = "simplificando-cifras-v1113-medley-em-blocos";
 const APP_CACHE_PREFIX = "simplificando-cifras-v";
 // Compatibility marker: simplificando-cifras-v645-seletor-artes-evento
 // Compatibility marker: simplificando-cifras-v630-biblioteca-compacta
@@ -132,7 +132,8 @@ const ASSETS = [
   "./js/song-model.js?v=9",
   "./js/song-artwork.js?v=2",
   "./js/sheet-music.js?v=2",
-  "./js/editor/song-format.js?v=20",
+  "./js/key-inference.js?v=1",
+  "./js/editor/song-format.js?v=21",
   "./js/event-repository.js?v=11",
   "./js/closing-suggestions.js?v=6",
   "./index.html",
@@ -148,7 +149,7 @@ const ASSETS = [
   "./js/account-contribution.css?v=15",
   "./css/editorial-typography.css?v=6",
   "./css/roudy-color-system-preview.css?v=26",
-  "./js/medley-editor.css?v=34",
+  "./js/medley-editor.css?v=35",
   "./css/login-gate.css?v=25",
   "./js/login-signin.js?v=3",
   "./js/event-scroll-lock.js?v=1",
@@ -206,7 +207,7 @@ const ASSETS = [
   "./js/editor/song-editor.js",
   "./js/ai/api-config.js?v=10",
   "./js/song-reports.js?v=1",
-  "./js/ai/harmonic-summary-client.js?v=21",
+  "./js/ai/harmonic-summary-client.js?v=22",
   "./js/summary-organizer.js?v=6",
   "./js/ai/camera-capture.js?v=6",
   "./manifest.webmanifest?v=15",

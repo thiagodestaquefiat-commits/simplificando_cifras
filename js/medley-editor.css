@@ -31,3 +31,14 @@
 
 /* Song selection is a plain list, without an enclosing card. */
 .medley-sheet .medley-choice-list:has([onclick^="selectMedleySong"]){border:0;border-radius:0;background:transparent}
+
+/* Editar trecho: 16px evita o zoom automático do iPhone ao tocar no campo. */
+.medley-block-editor input,.medley-block-editor textarea,.medley-save-dialog input{font-size:16px}
+.medley-block-editor textarea{min-height:104px;white-space:pre;overflow-x:auto}
+.medley-block-hint{margin:8px 0 14px;color:#96969c;font-size:12px;line-height:1.45}
+.medley-actions button:disabled{opacity:.35;cursor:default}
+.medley-editing-name{margin-top:8px;color:#c0c0c4;font-size:13px;font-weight:600;overflow-wrap:anywhere}
+.event-song-edit-key-only{display:flex;min-height:44px;margin:4px 0 12px;align-items:center;gap:10px;color:#a1a1aa;font:500 13px/1.4 var(--font-ui);cursor:pointer}
+.event-song-edit-key-only input{width:20px;height:20px;flex:0 0 20px;accent-color:#0789e7}
+#event-song-edit-medley{margin:0 0 16px}
+#event-song-edit-medley[hidden]{display:none}

@@ -2,6 +2,10 @@
 
 ## Não lançado — Leitura no palco e Letra + Cifras
 
+- Medley: a letra não é mais transposta ("Deus me chamou" virava "Beus me chamou") e o medley é salvo no tom em que os acordes estão.
+- Medley: escolher várias partes de uma vez, editar letra e acordes em campos separados no tom da tela, subir/descer pelo menu ⋯ e reabrir um medley salvo em blocos ("Editar em blocos"), na biblioteca e na escala.
+- Tom: conferido com os acordes na busca; música sem tom usa o tom estimado em vez de "C"; na escala dá para corrigir só o nome do tom, sem mudar os acordes.
+
 - Abertura: some a tela "Verificando sua sessão…". Com login salvo o app abre direto (a tela de acesso nem é desenhada e suas fotos não são baixadas; a sessão é confirmada em segundo plano e o login só volta se ela não valer mais); sem login salvo, o login já aparece pronto. Só no retorno do login (?code=) a espera continua.
 - Login só uma vez: quem já entrou continua logado mesmo sem a configuração de login em cache e com o servidor lento ou dormindo (antes caía na tela de login); "Sair" apaga a sessão salva do aparelho também nesse caso.
 - Modo Palco: blocos do Resumo Harmônico mais compactos, na mesma escala do modo estudo (menos espaço interno, sem o rótulo azul do trecho, acordes e letra proporcionais ao tamanho de fonte escolhido).
